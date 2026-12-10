@@ -154,12 +154,13 @@ fn discourse_texts(dom: &Dom, tree: Node) -> Vec<String> {
 fn render_text(raw: &str) -> String {
     let raw = remove_control_characters(&unescape_html(raw));
     if HTML_MARKUP.is_match(&raw) {
+        // The markup as the content of a page's body, in a `div` of its own.
         let mut dom = Dom::new();
-        if let Some(root) = load_html(&mut dom, &format!("<html><body><div>{raw}</div></body></html>")) {
-            let body = dom.children(root).iter().copied().find(|child| dom.is(*child, "body"));
-            if let Some(div) = body.and_then(|body| dom.first_child(body)) {
-                return block_text(&mut dom, div);
-            }
+        if let Some(root) = load_html(&mut dom, &format!("<html><body>{raw}</body></html>"))
+            && let Some(body) = dom.children(root).iter().copied().find(|child| dom.is(*child, "body"))
+        {
+            dom.set_tag(body, "div");
+            return block_text(&mut dom, body);
         }
     }
     trim(&raw)

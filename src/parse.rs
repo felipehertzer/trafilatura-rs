@@ -6,6 +6,10 @@
 //! `<noscript>` holds its markup as text, then parsed as a fragment of its own; one in the body
 //! is parsed in place, its markup open until its elements close as anywhere else, so its tags
 //! reach the tree builder under a name of their own (`NOSCRIPT_IN_BODY`).
+//!
+//! A `<select>` holds its options only, as libxml2 and HTML before 2025 parse it: other tags in
+//! it are left out (with the newer rules an unclosed `<a>` in an option reopens around the rest of
+//! the page).
 
 use std::cell::Cell;
 use std::sync::LazyLock;
@@ -98,12 +102,18 @@ enum Place {
     Body,
 }
 
-/// The tree builder, its `<noscript>` tags renamed past the head.
+/// The tree builder, its `<noscript>` tags renamed past the head, and only the tags a `<select>`
+/// holds kept in one.
 struct NoscriptTags<Sink: TreeSink> {
     builder: TreeBuilder<Sink::Handle, Sink>,
     place: Cell<Place>,
     raw_text_of: Cell<Option<LocalName>>,
+    in_select: Cell<bool>,
 }
+
+/// The tags a `<select>` keeps; the last three close it.
+const SELECT_TAGS: &[&str] =
+    &["option", "optgroup", "hr", "select", "script", "template", "input", "keygen", "textarea"];
 
 /// The start tags the head holds; any other one ends it.
 const HEAD_TAGS: &[&str] = &[
@@ -115,6 +125,11 @@ impl<Sink: TreeSink> TokenSink for NoscriptTags<Sink> {
     type Handle = Sink::Handle;
 
     fn process_token(&self, token: Token, line_number: u64) -> TokenSinkResult<Self::Handle> {
+        if let Token::TagToken(tag) = &token
+            && self.left_out_of_select(tag)
+        {
+            return TokenSinkResult::Continue;
+        }
         let token = match (self.place.get(), token) {
             (Place::HeadText, Token::TagToken(tag)) if tag.kind == TagKind::EndTag => {
                 let raw_text_of = self.raw_text_of.take();
@@ -163,6 +178,26 @@ impl<Sink: TreeSink> TokenSink for NoscriptTags<Sink> {
     }
 }
 
+impl<Sink: TreeSink> NoscriptTags<Sink> {
+    /// Whether the tag is one to leave out, in a `<select>`; follows whether one is open.
+    fn left_out_of_select(&self, tag: &html5ever::tokenizer::Tag) -> bool {
+        let name = &*tag.name;
+        if !self.in_select.get() {
+            if tag.kind == TagKind::StartTag && name == "select" && !tag.self_closing {
+                self.in_select.set(true);
+            }
+            return false;
+        }
+        if !SELECT_TAGS.contains(&name) {
+            return true;
+        }
+        if name == "select" || (tag.kind == TagKind::StartTag && matches!(name, "input" | "keygen" | "textarea")) {
+            self.in_select.set(false);
+        }
+        false
+    }
+}
+
 /// A `<noscript>` tag under the name of its own.
 fn renamed(token: Token) -> Token {
     match token {
@@ -181,6 +216,7 @@ fn parse_page(html: &str) -> Html {
         builder: TreeBuilder::new(HtmlTreeSink::new(Html::new_document()), options),
         place: Cell::new(Place::Head),
         raw_text_of: Cell::new(None),
+        in_select: Cell::new(false),
     };
     let tokenizer = Tokenizer::new(sink, TokenizerOpts::default());
     let input = BufferQueue::default();
@@ -193,8 +229,8 @@ fn parse_page(html: &str) -> Html {
 /// A name as the tree keeps it: lower-cased, with its prefix if it has one (`xlink:href`).
 fn name(qual: &html5ever::QualName) -> String {
     match &qual.prefix {
-        Some(prefix) => format!("{}:{}", prefix, qual.local).to_lowercase(),
-        None => qual.local.to_lowercase(),
+        Some(prefix) if !prefix.is_empty() => format!("{}:{}", prefix, qual.local).to_lowercase(),
+        _ => qual.local.to_lowercase(),
     }
 }
 
@@ -254,7 +290,9 @@ fn append_children(dom: &mut Dom, node: Node, source: ego_tree::NodeRef<'_, scra
                     dom.set_text(node, Some(joined));
                 }
             },
-            // Template contents, comments, processing instructions and doctypes are left out.
+            // A template's content (html5ever keeps it apart) is its children, as in libxml2's tree.
+            scraper::Node::Fragment => append_children(dom, node, child),
+            // Comments, processing instructions and doctypes are left out.
             _ => {}
         }
     }

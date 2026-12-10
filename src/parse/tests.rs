@@ -12,11 +12,14 @@ fn invalid_characters_and_references_to_them_go() {
 #[test]
 fn a_page_loads_without_comments_and_with_noscript_elements() {
     let mut dom = Dom::new();
-    let root = load_html(&mut dom, "<!doctype html><html><head><title>T</title></head><body><!-- c --><p>x</p><noscript><img src=\"a.jpg\"></noscript><svg viewBox=\"0 0 1 1\"><foreignObject/></svg></body></html>").unwrap();
+    let root = load_html(&mut dom, "<!doctype html><html><head><title>T</title></head><body><!-- c --><p>x</p><noscript><img src=\"a.jpg\"></noscript><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><foreignObject/></svg></body></html>").unwrap();
     assert_eq!(dom.tag(root), "html");
     let markup = dom.to_markup(root);
     assert!(markup.contains("<body><p>x</p><noscript><img src=\"a.jpg\"></img></noscript>"), "{markup}");
-    assert!(markup.contains("<svg viewbox=\"0 0 1 1\"><foreignobject>"), "{markup}");
+    assert!(
+        markup.contains("<svg xmlns=\"http://www.w3.org/2000/svg\" viewbox=\"0 0 1 1\"><foreignobject>"),
+        "{markup}"
+    );
     // No "html" at the start and almost nothing parsed: no document.
     assert!(load_html(&mut dom, "just text").is_none());
     assert!(load_html(&mut dom, "<div>one block</div>").is_none());
@@ -37,4 +40,23 @@ fn a_noscript_in_the_body_holds_its_elements_until_they_close() {
     let root = load_html(&mut dom, "<html><head><title>T</title></head><body><noscript><div id=\"n\"></noscript><p>x</p></div></noscript><p>y</p></body></html>").unwrap();
     let markup = dom.to_markup(root);
     assert!(markup.contains("<body><noscript><div id=\"n\"><p>x</p></div></noscript><p>y</p></body>"), "{markup}");
+}
+
+#[test]
+fn a_template_holds_its_content() {
+    let mut dom = Dom::new();
+    let root = load_html(&mut dom, "<html><head><title>T</title></head><body><p>x</p><template id=\"t\"><div><p>Cookie banner</p></div>tail</template><p>y</p></body></html>").unwrap();
+    let markup = dom.to_markup(root);
+    assert!(markup.contains("<template id=\"t\"><div><p>Cookie banner</p></div>tail</template>"), "{markup}");
+}
+
+#[test]
+fn a_select_holds_its_options_only() {
+    let mut dom = Dom::new();
+    let root = load_html(&mut dom, "<html><head><title>T</title></head><body><select><option><a href=\"\">ALL</option><option>B</option></select><div><p>text</p></div></body></html>").unwrap();
+    let markup = dom.to_markup(root);
+    assert!(
+        markup.contains("<select><option>ALL</option><option>B</option></select><div><p>text</p></div>"),
+        "{markup}"
+    );
 }

@@ -8,6 +8,7 @@
 //! `~~` are characters, not the `regex` crate's nested classes and set operations.
 
 use std::borrow::Cow;
+use std::fmt::Write;
 
 const WORD: &str = r"\p{L}\p{N}_";
 const SPACE: &str = r"\s\x1C-\x1F";
@@ -25,14 +26,14 @@ fn translate(source: &str) -> String {
             && let Some(escaped) = next
         {
             match (escaped, in_class) {
-                ('w', false) => out.push_str(&format!("[{WORD}]")),
+                ('w', false) => _ = write!(out, "[{WORD}]"),
                 ('w', true) => out.push_str(WORD),
-                ('W', _) => out.push_str(&format!("[^{WORD}]")),
-                ('s', false) => out.push_str(&format!("[{SPACE}]")),
+                ('W', _) => _ = write!(out, "[^{WORD}]"),
+                ('s', false) => _ = write!(out, "[{SPACE}]"),
                 ('s', true) => out.push_str(SPACE),
-                ('S', _) => out.push_str(&format!("[^{SPACE}]")),
-                ('b', false) => out.push_str(&format!("(?:(?<=[{WORD}])(?![{WORD}])|(?<![{WORD}])(?=[{WORD}]))")),
-                ('B', false) => out.push_str(&format!("(?:(?<=[{WORD}])(?=[{WORD}])|(?<![{WORD}])(?![{WORD}]))")),
+                ('S', _) => _ = write!(out, "[^{SPACE}]"),
+                ('b', false) => _ = write!(out, "(?:(?<=[{WORD}])(?![{WORD}])|(?<![{WORD}])(?=[{WORD}]))"),
+                ('B', false) => _ = write!(out, "(?:(?<=[{WORD}])(?=[{WORD}])|(?<![{WORD}])(?![{WORD}]))"),
                 _ => {
                     out.push(ch);
                     out.push(escaped);
