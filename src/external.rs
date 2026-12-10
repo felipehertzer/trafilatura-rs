@@ -44,7 +44,7 @@ fn find_chars(haystack: &str, needle: &str) -> Option<usize> {
 
 /// The own extraction is substantial and wholly inside readability's, which holds none of the
 /// article's headings or lists between its paragraphs: readability only adds page chrome.
-fn wraps_own_extraction(
+pub fn wraps_own_extraction(
     dom: &Dom,
     body: Node,
     algo_body: Node,

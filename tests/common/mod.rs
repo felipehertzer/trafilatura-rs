@@ -182,3 +182,16 @@ fn from_surrogate_bytes(bytes: &[u8]) -> String {
     }
     out
 }
+
+/// `bare_extraction(html, **kwargs)`: the options the fork's keyword arguments set, its defaults
+/// otherwise; the document, or None.
+pub fn bare(html: &str, set: impl FnOnce(&mut trafilatura::settings::Options)) -> Option<Document> {
+    let mut options = trafilatura::settings::Options::default();
+    set(&mut options);
+    trafilatura::bare_extraction(html, &options, &[]).map(|(_, document)| document)
+}
+
+/// The text `bare_extraction` gives.
+pub fn bare_text(html: &str, set: impl FnOnce(&mut trafilatura::settings::Options)) -> String {
+    bare(html, set).and_then(|document| document.text).unwrap_or_default()
+}

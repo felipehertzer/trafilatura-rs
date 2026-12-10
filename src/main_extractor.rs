@@ -756,7 +756,9 @@ pub fn in_page_chrome(dom: &Dom, element: Node) -> bool {
     })
 }
 
-fn extract(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String, HashSet<String>) {
+/// The main text of a cleaned page: the first body frame that yields content, its body, text and
+/// the tags it kept.
+pub fn extract(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String, HashSet<String>) {
     let mut potential: HashSet<String> = TAG_CATALOG.iter().map(|tag| (*tag).to_owned()).collect();
     if options.tables {
         potential.extend(["table", "td", "th", "tr"].map(str::to_owned));

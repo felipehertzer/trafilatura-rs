@@ -21,12 +21,12 @@ pub struct Options {
     /// Skip the fallback extractors (readability, jusText) and their comparison.
     pub fast: bool,
     pub focus: Focus,
-    /// Capture the comment sections apart. Not in the crate yet: they are pruned from the page.
+    /// Capture the comment sections apart.
     pub comments: bool,
     pub formatting: bool,
     pub links: bool,
     pub images: bool,
-    /// Keep the tables in the tree. Their own extraction is not in the crate yet.
+    /// Extract the tables.
     pub tables: bool,
     pub with_metadata: bool,
     /// The page's URL; once the page is loaded, the URL its links resolve against.
@@ -43,11 +43,11 @@ impl Default for Options {
         Options {
             fast: false,
             focus: Focus::Balanced,
-            comments: false,
+            comments: true,
             formatting: false,
             links: false,
             images: false,
-            tables: false,
+            tables: true,
             with_metadata: false,
             url: None,
             author_blacklist: HashSet::new(),
