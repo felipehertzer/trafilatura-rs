@@ -2,6 +2,7 @@
 #![allow(dead_code)]
 
 use std::collections::HashSet;
+use std::fmt::Write;
 
 use serde_json::Value;
 use trafilatura::{MetadataOptions, extract_metadata, settings::Document};
@@ -143,7 +144,7 @@ fn write_string(text: &str, out: &mut String) {
             ch if (ch as u32) < 0x20 || (ch as u32) > 0x7f => {
                 let mut units = [0u16; 2];
                 for unit in ch.encode_utf16(&mut units) {
-                    out.push_str(&format!("\\u{unit:04x}"));
+                    let _ = write!(out, "\\u{unit:04x}");
                 }
             }
             ch => out.push(ch),

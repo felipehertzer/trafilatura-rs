@@ -289,7 +289,7 @@ fn test_extract_json_shapes() {
         Some("Example News")
     );
     assert_eq!(
-        parent(&[webpage.clone()], Document::default(), None).sitename.as_deref(),
+        parent(std::slice::from_ref(&webpage), Document::default(), None).sitename.as_deref(),
         Some("My Story - Example News")
     );
     assert_eq!(parent(&[webpage], Document::default(), Some("Example")).sitename, None);
@@ -325,7 +325,7 @@ fn test_json_wrapped() {
         let schema = json!({"@context": "https://schema.org", "@type": "NewsArticle", "headline": "Head Line", "author": "Jane Doe"});
         let found = metadata(&ld_page(&[format!("{prefix}{}{suffix}", dumps(&schema))]));
         assert_eq!((found.title.as_deref(), found.author.as_deref()), (Some("Head Line"), Some("Jane Doe")), "{id}");
-        let mut person = schema.clone();
+        let mut person = schema;
         person["author"] = json!({"@type": "Person", "name": "Jane Doe"});
         let found = metadata(&ld_page(&[format!("{prefix}{}{suffix}", broken(&person))]));
         assert_eq!(
