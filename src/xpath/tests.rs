@@ -66,7 +66,8 @@ fn functions_comparisons_and_axes() {
     assert_eq!(xp("//h2/text()").strings(&dom, root), ["Head", "Second"]);
     assert_eq!(
         tags(&dom, &xp("//*[@data-missing or not(@id)]").select(&dom, root)),
-        ["html#", "head#", "body#", "main#", "a#"]
+        // No head content: no head, as libxml2 builds the page.
+        ["html#", "body#", "main#", "a#"]
     );
     assert_eq!(tags(&dom, &xp("//h2[not(//h1)]").select(&dom, root)).len(), 2);
     assert_eq!(tags(&dom, &xp("//section[.//h2]").select(&dom, root)), ["section#s"]);

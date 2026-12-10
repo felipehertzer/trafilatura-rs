@@ -27,7 +27,7 @@ use crate::tree::{Dom, Node};
 
 /// Characters an XML document cannot hold: the C0 controls other than tab, newline and carriage
 /// return, and U+FFFE and U+FFFF.
-fn is_invalid_xml_char(ch: char) -> bool {
+pub(crate) fn is_invalid_xml_char(ch: char) -> bool {
     matches!(ch, '\u{0}'..='\u{8}' | '\u{b}' | '\u{c}' | '\u{e}'..='\u{1f}' | '\u{fffe}' | '\u{ffff}')
 }
 
@@ -67,24 +67,148 @@ pub fn repair(html: &str) -> String {
     out
 }
 
-/// The page's tree: its `<html>` element in `dom`. None when the input is no HTML document: one
-/// without "html" in its first 50 characters that holds fewer than two elements of its own (the
-/// parser's implied `<head>` and `<body>` aside), such as a single block.
+/// A first line's doctype that holds a slash (an XHTML doctype with its URL): left out, as libxml2
+/// mishandles it.
+static SLASHED_DOCTYPE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^< ?! ?DOCTYPE[^>]*/[^<>]*>").expect("a valid pattern"));
+
+/// Markup that is a whole page: it opens with `<html` or a doctype.
+static WHOLE_PAGE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^[\s\x1C-\x1F]*<(?:html|!doctype)").expect("a valid pattern"));
+
+/// The block-level elements, by which a fragment's container is a `div` or a `span`.
+pub const BLOCK_TAGS: &[&str] = &[
+    "address",
+    "blockquote",
+    "caption",
+    "center",
+    "col",
+    "colgroup",
+    "dd",
+    "del",
+    "dir",
+    "div",
+    "dl",
+    "dt",
+    "fieldset",
+    "form",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "hr",
+    "ins",
+    "isindex",
+    "legend",
+    "li",
+    "menu",
+    "noscript",
+    "ol",
+    "optgroup",
+    "option",
+    "p",
+    "pre",
+    "table",
+    "tbody",
+    "td",
+    "tfoot",
+    "th",
+    "thead",
+    "tr",
+    "ul",
+];
+
+/// The page's tree, or None when the input is no HTML document: one without "html" in its first
+/// 50 characters whose tree holds fewer than two elements of its own, such as a single block.
+///
+/// The tree is the one the extraction was written against: the `<html>` element of a whole page
+/// (or of one with head content); for a fragment, its lone element, or else its content in a
+/// `div` (a `span` without blocks). The characters an XML tree cannot hold are left out.
 pub fn load_html(dom: &mut Dom, html: &str) -> Option<Node> {
     let beginning: String = html.chars().take(50).collect::<String>().to_lowercase();
     let dubious = !beginning.contains("html");
-    let cleaned = repair(html);
-    let parsed = parse_page(&cleaned);
+    let mut cleaned = repair(html);
+    if beginning.contains("doctype") {
+        let (first, rest) =
+            cleaned.split_once('\n').map_or((cleaned.as_str(), None), |(first, rest)| (first, Some(rest)));
+        let first = SLASHED_DOCTYPE.replace(first, "").into_owned();
+        cleaned = match rest {
+            Some(rest) => format!("{first}\n{rest}"),
+            None => format!("{first}\n"),
+        };
+    }
+    let tree = fromstring(dom, &cleaned)?;
+    if dubious && dom.len(tree) < 2 {
+        return None;
+    }
+    Some(tree)
+}
+
+/// Markup as a tree: the `<html>` element of a whole page (or of one with head content); for a
+/// fragment, its lone element, or else its content in a `div` (a `span` without blocks).
+pub fn fromstring(dom: &mut Dom, markup: &str) -> Option<Node> {
+    let whole_page = WHOLE_PAGE.is_match(markup);
+    let (parsed, head_made) = parse_page(markup);
     let document = parsed.tree.root();
     let html_element = document.children().find(|child| child.value().is_element())?;
     let root = convert(dom, html_element);
-    if dubious {
-        let own: usize = dom.children(root).iter().map(|child| dom.len(*child)).sum();
-        if own < 2 {
-            return None;
+    // A head is made by head content only (the parser implies an empty one).
+    if !head_made
+        && let Some(head) = dom.children(root).iter().copied().find(|child| dom.is(*child, "head"))
+        && dom.is_empty(head)
+        && dom.text(head).is_none_or(str::is_empty)
+    {
+        dom.detach(head);
+    }
+    if whole_page || head_made {
+        return Some(root);
+    }
+    match dom.children(root).iter().copied().find(|child| dom.is(*child, "body")) {
+        Some(body) => Some(fragment_root(dom, body)),
+        None => Some(root),
+    }
+}
+
+/// The root of a fragment parsed into `container`: its lone element when no text is around it,
+/// else the container as a `div` (a `span` without block elements).
+pub fn fragment_root(dom: &mut Dom, container: Node) -> Node {
+    let blank = |text: Option<&str>| text.is_none_or(|text| text.trim().is_empty());
+    if dom.len(container) == 1
+        && blank(dom.text(container))
+        && blank(dom.children(container).last().and_then(|last| dom.tail(*last)))
+    {
+        return dom.children(container)[0];
+    }
+    let block = dom.iter(container).into_iter().any(|elem| BLOCK_TAGS.contains(&dom.tag(elem)));
+    dom.set_tag(container, if block { "div" } else { "span" });
+    container
+}
+
+/// A copy of a tree given by a caller, without the characters an XML tree cannot hold.
+pub fn copy_clean_tree(dom: &mut Dom, tree: Node) -> Node {
+    let copy = dom.deep_copy(tree);
+    dom.set_tail(copy, None);
+    for elem in dom.iter(copy) {
+        for tail in [false, true] {
+            let value = if tail { dom.tail(elem) } else { dom.text(elem) };
+            if let Some(value) = value.filter(|value| value.chars().any(is_invalid_xml_char)) {
+                let cleaned: String = value.chars().filter(|ch| !is_invalid_xml_char(*ch)).collect();
+                if tail {
+                    dom.set_tail(elem, Some(cleaned));
+                } else {
+                    dom.set_text(elem, Some(cleaned));
+                }
+            }
         }
     }
-    Some(root)
+    copy
+}
+
+/// Text from bytes: UTF-8, else each invalid sequence as U+FFFD.
+pub fn decode(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).into_owned()
 }
 
 /// The name a `<noscript>` of the body reaches the tree builder under, so that its markup parses
@@ -109,7 +233,12 @@ struct NoscriptTags<Sink: TreeSink> {
     place: Cell<Place>,
     raw_text_of: Cell<Option<LocalName>>,
     in_select: Cell<bool>,
+    /// Whether head content came, which makes the head of the page (as libxml2 makes it).
+    head_made: Cell<bool>,
 }
+
+/// The tags that make a head.
+const HEAD_MAKING_TAGS: &[&str] = &["head", "title", "meta", "link", "style", "script", "base"];
 
 /// The tags a `<select>` keeps; the last three close it.
 const SELECT_TAGS: &[&str] =
@@ -150,6 +279,9 @@ impl<Sink: TreeSink> TokenSink for NoscriptTags<Sink> {
                     return self.builder.process_token(renamed(Token::TagToken(tag)), line_number);
                 }
                 let name = tag.name.clone();
+                if tag.kind == TagKind::StartTag && HEAD_MAKING_TAGS.contains(&&*name) {
+                    self.head_made.set(true);
+                }
                 let result = self.builder.process_token(Token::TagToken(tag), line_number);
                 if matches!(result, TokenSinkResult::RawData(_)) {
                     self.place.set(Place::HeadText);
@@ -209,21 +341,23 @@ fn renamed(token: Token) -> Token {
     }
 }
 
-/// The page's document.
-fn parse_page(html: &str) -> Html {
+/// The page's document, and whether head content made its head.
+fn parse_page(html: &str) -> (Html, bool) {
     let options = TreeBuilderOpts { scripting_enabled: true, ..TreeBuilderOpts::default() };
     let sink = NoscriptTags {
         builder: TreeBuilder::new(HtmlTreeSink::new(Html::new_document()), options),
         place: Cell::new(Place::Head),
         raw_text_of: Cell::new(None),
         in_select: Cell::new(false),
+        head_made: Cell::new(false),
     };
     let tokenizer = Tokenizer::new(sink, TokenizerOpts::default());
     let input = BufferQueue::default();
     input.push_back(StrTendril::from_slice(html));
     while !matches!(tokenizer.feed(&input), TokenizerResult::Done) {}
     tokenizer.end();
-    tokenizer.sink.builder.sink.finish()
+    let head_made = tokenizer.sink.head_made.get();
+    (tokenizer.sink.builder.sink.finish(), head_made)
 }
 
 /// A name as the tree keeps it: lower-cased, with its prefix if it has one (`xlink:href`).

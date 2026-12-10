@@ -19,3 +19,8 @@ pub mod utils;
 pub mod xmlout;
 pub mod xpath;
 pub mod xpaths;
+
+pub use baseline::{baseline, html2txt};
+pub use core::bare_extraction;
+pub use metadata::{MetadataOptions, extract_metadata};
+pub use parse::load_html;

@@ -5,6 +5,7 @@
 //! Moving an element (append, insert) takes its tail along; `remove` drops it with its tail,
 //! `drop_tree` keeps the tail in the document, `drop_tag` keeps the content.
 
+use std::fmt::Write;
 /// An element of a `Dom`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Node(u32);
@@ -274,20 +275,24 @@ impl Dom {
     /// not the element's own tail.
     pub fn itertext(&self, node: Node) -> Vec<&str> {
         let mut found = Vec::new();
-        self.collect_text(node, &mut found, false);
+        // An element to enter, or one whose tail comes next.
+        let mut stack = vec![(node, false)];
+        while let Some((current, leaving)) = stack.pop() {
+            if leaving {
+                if let Some(tail) = self.tail(current) {
+                    found.push(tail);
+                }
+                continue;
+            }
+            if let Some(text) = self.text(current) {
+                found.push(text);
+            }
+            for child in self.children(current).iter().rev() {
+                stack.push((*child, true));
+                stack.push((*child, false));
+            }
+        }
         found
-    }
-
-    fn collect_text<'a>(&'a self, node: Node, found: &mut Vec<&'a str>, with_tail: bool) {
-        if let Some(text) = self.text(node) {
-            found.push(text);
-        }
-        for child in self.children(node) {
-            self.collect_text(*child, found, true);
-        }
-        if with_tail && let Some(tail) = self.tail(node) {
-            found.push(tail);
-        }
     }
 
     /// The element's texts joined.
@@ -424,54 +429,134 @@ impl Dom {
 
     /// A deep copy of the element (its tail too), the root of a new tree.
     pub fn deep_copy(&mut self, node: Node) -> Node {
+        let root = self.copy_one(node);
+        let mut stack = vec![(node, root)];
+        while let Some((source, copy)) = stack.pop() {
+            for child in self.children(source).to_vec() {
+                let child_copy = self.copy_one(child);
+                self.data_mut(child_copy).parent = Some(copy);
+                self.data_mut(copy).children.push(child_copy);
+                stack.push((child, child_copy));
+            }
+        }
+        root
+    }
+
+    /// A new element with the tag, attributes, text and tail of `node`, without children.
+    fn copy_one(&mut self, node: Node) -> Node {
         let copy = self.element("");
-        let source = self.data(node).clone();
-        {
-            let data = self.data_mut(copy);
-            data.tag = source.tag;
-            data.attrs = source.attrs;
-            data.text = source.text;
-            data.tail = source.tail;
-        }
-        for child in source.children {
-            let child_copy = self.deep_copy(child);
-            self.data_mut(child_copy).parent = Some(copy);
-            self.data_mut(copy).children.push(child_copy);
-        }
+        let source = self.data(node);
+        let (tag, attrs, text, tail) =
+            (source.tag.clone(), source.attrs.clone(), source.text.clone(), source.tail.clone());
+        let data = self.data_mut(copy);
+        data.tag = tag;
+        data.attrs = attrs;
+        data.text = text;
+        data.tail = tail;
         copy
     }
 
     /// The element's tree as HTML-like markup, for tests and debugging.
     pub fn to_markup(&self, node: Node) -> String {
         let mut out = String::new();
-        self.write_markup(node, &mut out, false);
+        self.write(
+            node,
+            &mut out,
+            false,
+            |out, tag, attrs, empty| {
+                out.push('<');
+                out.push_str(tag);
+                for (key, value) in attrs {
+                    let _ = write!(out, " {key}=\"{}\"", value.replace('&', "&amp;").replace('"', "&quot;"));
+                }
+                out.push('>');
+                empty
+            },
+            &|text| escape(text),
+            false,
+        );
         out
     }
 
-    fn write_markup(&self, node: Node, out: &mut String, with_tail: bool) {
-        out.push('<');
-        out.push_str(self.tag(node));
-        for (key, value) in self.attrs(node) {
-            out.push(' ');
-            out.push_str(key);
-            out.push_str("=\"");
-            out.push_str(&value.replace('&', "&amp;").replace('"', "&quot;"));
-            out.push('"');
-        }
-        out.push('>');
-        if let Some(text) = self.text(node) {
-            out.push_str(&escape(text));
-        }
-        for child in self.children(node) {
-            self.write_markup(*child, out, true);
-        }
-        out.push_str("</");
-        out.push_str(self.tag(node));
-        out.push('>');
-        if with_tail && let Some(tail) = self.tail(node) {
-            out.push_str(&escape(tail));
+    /// The element as XML, as libxml2 writes it: an element with no text and no children closes
+    /// itself, its tail follows it.
+    pub fn to_xml(&self, node: Node) -> String {
+        let mut out = String::new();
+        self.write(
+            node,
+            &mut out,
+            true,
+            |out, tag, attrs, empty| {
+                out.push('<');
+                out.push_str(tag);
+                for (key, value) in attrs {
+                    let _ = write!(out, " {key}=\"{}\"", escape_attribute(value));
+                }
+                out.push_str(if empty { "/>" } else { ">" });
+                !empty
+            },
+            &escape_xml_text,
+            true,
+        );
+        out
+    }
+
+    /// The tree written out: `open` writes a start tag and tells whether an end tag follows.
+    fn write(
+        &self,
+        node: Node,
+        out: &mut String,
+        with_tail: bool,
+        open: impl Fn(&mut String, &str, &[(String, String)], bool) -> bool,
+        escape_text: &dyn Fn(&str) -> String,
+        closes_empty: bool,
+    ) {
+        // An element to open, or one to close (with its tail when asked).
+        let mut stack = vec![(node, false, with_tail)];
+        while let Some((current, closing, tail)) = stack.pop() {
+            if closing {
+                out.push_str("</");
+                out.push_str(self.tag(current));
+                out.push('>');
+                if tail && let Some(text) = self.tail(current) {
+                    out.push_str(&escape_text(text));
+                }
+                continue;
+            }
+            let empty = self.text(current).is_none() && self.is_empty(current);
+            let closes = open(out, self.tag(current), self.attrs(current), empty);
+            if closes_empty && !closes {
+                if tail && let Some(text) = self.tail(current) {
+                    out.push_str(&escape_text(text));
+                }
+                continue;
+            }
+            if let Some(text) = self.text(current) {
+                out.push_str(&escape_text(text));
+            }
+            stack.push((current, true, tail));
+            for child in self.children(current).iter().rev() {
+                stack.push((*child, false, true));
+            }
         }
     }
+}
+
+/// Text as XML holds it.
+fn escape_xml_text(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('\r', "&#13;")
+}
+
+/// An attribute value as XML holds it.
+fn escape_attribute(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\n', "&#10;")
+        .replace('\r', "&#13;")
+        .replace('\t', "&#9;")
 }
 
 /// An iteration over a tree that the loop body may change, as lxml iterates: the next match is

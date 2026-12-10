@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
+use crate::parse::is_invalid_xml_char;
 use crate::pattern::Pattern;
 use crate::settings::BASIC_CLEAN_XPATH;
 use crate::tree::{Dom, Node};
@@ -262,50 +263,68 @@ impl Walk<'_> {
         }
     }
 
-    fn walk(&mut self, elem: Node) {
+    fn walk(&mut self, root: Node) {
         let dom = self.dom;
-        let tag = dom.tag(elem).to_owned();
-        if elem != self.root && (self.dropped.contains(&elem) || skipped(dom, &tag, elem)) {
-            self.pieces.push(Piece::Text(" ".to_owned()));
-            self.text(dom.tail(elem));
-            return;
-        }
-        if PARAGRAPH_TAGS.contains(&tag.as_str()) {
-            self.close();
-            self.stack.push(tag.clone());
-            if matches!(tag.as_str(), "ol" | "ul" | "dl") {
-                self.list_count += 1;
-                self.lists.push(self.list_count);
+        // An element to start, or one to end (with its tag without a namespace).
+        let mut steps = vec![(root, None::<String>)];
+        while let Some((elem, ending)) = steps.pop() {
+            if let Some(tag) = ending {
+                if PARAGRAPH_TAGS.contains(&tag.as_str()) {
+                    self.close();
+                    self.stack.pop();
+                    if matches!(tag.as_str(), "ol" | "ul" | "dl") {
+                        self.lists.pop();
+                    }
+                } else if INLINE.contains(&tag.as_str()) {
+                    self.pieces.push(Piece::Close);
+                    self.inline.pop();
+                    if tag == "a" {
+                        self.links = false;
+                    }
+                }
+                self.text(dom.tail(elem));
+                continue;
             }
-        } else if tag == "br" {
-            let space = if self.stack.iter().any(|open| open == "pre") { "\n" } else { " " };
-            self.pieces.push(Piece::Text(space.to_owned()));
-        } else if INLINE.contains(&tag.as_str()) {
-            self.pieces.push(Piece::Open(elem));
-            self.inline.push(elem);
-            if tag == "a" {
-                self.links = true;
+            let tag = local_name(dom.tag(elem)).to_owned();
+            if elem != self.root && (self.dropped.contains(&elem) || skipped(dom, &tag, elem)) {
+                self.pieces.push(Piece::Text(" ".to_owned()));
+                self.text(dom.tail(elem));
+                continue;
+            }
+            if PARAGRAPH_TAGS.contains(&tag.as_str()) {
+                self.close();
+                self.stack.push(tag.clone());
+                if matches!(tag.as_str(), "ol" | "ul" | "dl") {
+                    self.list_count += 1;
+                    self.lists.push(self.list_count);
+                }
+            } else if tag == "br" {
+                let space = if self.stack.iter().any(|open| open == "pre") { "\n" } else { " " };
+                self.pieces.push(Piece::Text(space.to_owned()));
+            } else if INLINE.contains(&tag.as_str()) {
+                self.pieces.push(Piece::Open(elem));
+                self.inline.push(elem);
+                if tag == "a" {
+                    self.links = true;
+                }
+            }
+            self.text(dom.text(elem));
+            steps.push((elem, Some(tag)));
+            for child in dom.children(elem).iter().rev() {
+                steps.push((*child, None));
             }
         }
-        self.text(dom.text(elem));
-        for child in dom.children(elem).to_vec() {
-            self.walk(child);
-        }
-        if PARAGRAPH_TAGS.contains(&tag.as_str()) {
-            self.close();
-            self.stack.pop();
-            if matches!(tag.as_str(), "ol" | "ul" | "dl") {
-                self.lists.pop();
-            }
-        } else if INLINE.contains(&tag.as_str()) {
-            self.pieces.push(Piece::Close);
-            self.inline.pop();
-            if tag == "a" {
-                self.links = false;
-            }
-        }
-        self.text(dom.tail(elem));
     }
+}
+
+/// A tag without its namespace (`{http://www.w3.org/1999/xhtml}p` is `p`).
+fn local_name(tag: &str) -> &str {
+    tag.rsplit_once('}').map_or(tag, |(_, local)| local)
+}
+
+/// Text without the characters an XML tree cannot hold.
+fn xml_text(text: &str) -> String {
+    text.chars().filter(|ch| !is_invalid_xml_char(*ch)).collect()
 }
 
 /// A block element holding the inline markup; elements open at the start of the block are
@@ -325,6 +344,7 @@ fn build(dom: &mut Dom, text: &str, kind: &str, pieces: &[Piece]) -> Node {
                 }
             }
             Piece::Text(text) => {
+                let text = xml_text(text);
                 let current = *stack.last().expect("the block");
                 match dom.last_child(current) {
                     Some(last) => {
@@ -338,7 +358,7 @@ fn build(dom: &mut Dom, text: &str, kind: &str, pieces: &[Piece]) -> Node {
                 }
             }
             Piece::Open(node) => {
-                let tag = dom.tag(*node).to_owned();
+                let tag = local_name(dom.tag(*node)).to_owned();
                 let keep: &[&str] = match tag.as_str() {
                     "a" => &["href"],
                     "img" => &["src", "alt", "title", "width", "height"],
@@ -351,7 +371,7 @@ fn build(dom: &mut Dom, text: &str, kind: &str, pieces: &[Piece]) -> Node {
                         !value.is_empty()
                             && (keep.contains(&key.as_str()) || (tag == "img" && key.starts_with("data-src")))
                     })
-                    .cloned()
+                    .map(|(key, value)| (key.clone(), xml_text(value)))
                     .collect();
                 let parent = *stack.last().expect("the block");
                 let child = dom.sub_element(parent, &tag);

@@ -12,6 +12,7 @@ use crate::json_metadata::{
     AUTHOR_LEGAL_FORMS, HTML_STRIP_TAGS, NAME_PARTICLES, extract_json, extract_json_parse_error, is_lower,
     normalize_authors, normalize_json, normalize_json_values, title_case,
 };
+use crate::parse::{decode, load_html};
 use crate::pattern::Pattern;
 use crate::settings::Document;
 use crate::tree::{Dom, Node};
@@ -815,8 +816,26 @@ fn check_authors(authors: &str, blacklist: &HashSet<String>) -> Option<String> {
     Some(kept.join("; ").trim_matches(|ch| ch == ';' || ch == ' ').to_owned())
 }
 
-/// The page's metadata; the authors on `author_blacklist` left out.
-pub fn extract_metadata(
+/// What the metadata extraction is told.
+#[derive(Clone, Debug, Default)]
+pub struct MetadataOptions {
+    /// The page's URL, when the page names none of its own.
+    pub default_url: Option<String>,
+    /// Authors to leave out, compared without case.
+    pub author_blacklist: HashSet<String>,
+}
+
+/// The page's metadata (an empty document for no HTML).
+pub fn extract_metadata(html: impl AsRef<[u8]>, options: &MetadataOptions) -> Document {
+    let mut dom = Dom::new();
+    match load_html(&mut dom, &decode(html.as_ref())) {
+        Some(tree) => extract_metadata_tree(&mut dom, tree, options.default_url.as_deref(), &options.author_blacklist),
+        None => Document::default(),
+    }
+}
+
+/// The metadata of a loaded page; the authors on `author_blacklist` left out.
+pub fn extract_metadata_tree(
     dom: &mut Dom,
     tree: Node,
     default_url: Option<&str>,

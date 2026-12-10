@@ -5,11 +5,11 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-use crate::baseline::{baseline, html2txt};
+use crate::baseline::{baseline_tree, html2txt_tree};
 use crate::external::{compare_extraction, justext_rescue};
 use crate::htmlprocessing::{convert_tags, prune_unwanted_nodes, tree_cleaning};
 use crate::main_extractor::{DEFERRED_ATTR, extract_content};
-use crate::metadata::extract_metadata;
+use crate::metadata::extract_metadata_tree;
 use crate::parse::load_html;
 use crate::pattern::Pattern;
 use crate::settings::{Document, ESCALATION_MAX_LENGTH, Focus, Options};
@@ -131,7 +131,7 @@ pub fn trafilatura_sequence(dom: &mut Dom, tree: Node, options: &Options, url: O
 
     // 3. the baseline on the raw tree, taken only when it has more text
     if char_len(&text) < options.min_extracted_size && options.focus != Focus::Precision {
-        let (baseline_body, baseline_text, baseline_len) = baseline(dom, tree);
+        let (baseline_body, baseline_text, baseline_len) = baseline_tree(dom, tree);
         if baseline_len > char_len(&text) {
             (body, text) = (baseline_body, baseline_text);
         }
@@ -143,7 +143,7 @@ pub fn trafilatura_sequence(dom: &mut Dom, tree: Node, options: &Options, url: O
         && (options.focus == Focus::Balanced || !options.fast)
         && 0 < len_text
         && len_text < ESCALATION_MAX_LENGTH
-        && (len_text as f64) < ESCALATION_PAGE_SHARE * char_len(&html2txt(dom, tree, true)) as f64
+        && (len_text as f64) < ESCALATION_PAGE_SHARE * char_len(&html2txt_tree(dom, tree, true)) as f64
     {
         let mut justext_text = String::new();
         let mut justext_body = None;
@@ -187,7 +187,7 @@ pub fn bare_extraction(html: &str, options: &Options, prune_xpath: &[XPath]) -> 
     let tree = load_html(&mut dom, html)?;
     let url = options.url.clone();
     let mut document = if options.with_metadata {
-        extract_metadata(&mut dom, tree, url.as_deref(), &options.author_blacklist)
+        extract_metadata_tree(&mut dom, tree, url.as_deref(), &options.author_blacklist)
     } else {
         Document::default()
     };

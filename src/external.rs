@@ -9,6 +9,7 @@ use crate::htmlprocessing::{
 };
 use crate::justext::{HEADINGS, extract_paragraphs, tidy_spacing};
 use crate::main_extractor::handle_image;
+use crate::parse::fragment_root;
 use crate::readability;
 use crate::settings::{Focus, Options};
 use crate::tree::{Dom, Node};
@@ -161,34 +162,6 @@ pub fn compare_extraction(dom: &mut Dom, tree: Node, body: Node, text: String, o
     (body, text)
 }
 
-/// The block-level elements of HTML 4, by which a fragment's container is a `div` or a `span`.
-const BLOCK_TAGS: &[&str] = &[
-    "address",
-    "blockquote",
-    "center",
-    "dir",
-    "div",
-    "dl",
-    "fieldset",
-    "form",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "hr",
-    "isindex",
-    "menu",
-    "noframes",
-    "noscript",
-    "ol",
-    "p",
-    "pre",
-    "table",
-    "ul",
-];
-
 /// Readability's article as the extraction takes it over: as a fragment of a page, where a lone
 /// element (without text around it) is that element, a `<body>` of several parts is a `div`
 /// container (a `span` without blocks), and an element with text after it gets such a container.
@@ -202,26 +175,14 @@ fn handed_over(dom: &mut Dom, article: Node) -> Node {
             dom.drop_tag(elem);
         }
     }
-    let is_body = dom.is(article, "body");
-    let (lead, elements) = if is_body {
-        (dom.text(article).map(str::to_owned), dom.children(article).to_vec())
-    } else {
-        (None, vec![article])
-    };
-    let blank = |text: Option<&str>| text.is_none_or(|text| text.trim().is_empty());
-    if elements.len() == 1 && blank(lead.as_deref()) && blank(dom.tail(elements[0])) {
-        return elements[0];
-    }
-    let container = if is_body {
+    let container = if dom.is(article, "body") {
         article
     } else {
         let wrapper = dom.element("body");
         dom.append(wrapper, article);
         wrapper
     };
-    let block = dom.iter(container).into_iter().any(|elem| BLOCK_TAGS.contains(&dom.tag(elem)));
-    dom.set_tag(container, if block { "div" } else { "span" });
-    container
+    fragment_root(dom, container)
 }
 
 /// The fallback's output blocks: paragraphs, headings, quotes, code and list items.

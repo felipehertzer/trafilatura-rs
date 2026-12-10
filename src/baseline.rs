@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 
 use serde_json::Value;
 
-use crate::parse::load_html;
+use crate::parse::{copy_clean_tree, decode, load_html};
 use crate::pattern::Pattern;
 use crate::settings::{BASELINE_INTERFACE_XPATH, BASIC_CLEAN_XPATH, DEDUPE_SCAN_CAP, MIN_DUPLICATE_LENGTH};
 use crate::tree::{Dom, Node};
@@ -166,8 +166,9 @@ fn render_text(raw: &str) -> String {
     trim(&raw)
 }
 
-/// One paragraph per text in a new body, long repeats dropped when `dedupe`.
-fn build_body(dom: &mut Dom, texts: impl IntoIterator<Item = String>, dedupe: bool) -> (Node, String) {
+/// One paragraph per text in a new body, long repeats dropped when `dedupe` (while the text
+/// gathered is under `scan_cap` characters).
+fn build_body(dom: &mut Dom, texts: impl IntoIterator<Item = String>, dedupe: bool, scan_cap: usize) -> (Node, String) {
     let body = dom.element("body");
     let mut joined = String::new();
     for text in texts {
@@ -175,7 +176,7 @@ fn build_body(dom: &mut Dom, texts: impl IntoIterator<Item = String>, dedupe: bo
         if !text.is_empty()
             && (!dedupe
                 || char_len(&text) <= MIN_DUPLICATE_LENGTH
-                || char_len(&joined) > DEDUPE_SCAN_CAP
+                || char_len(&joined) > scan_cap
                 || !joined.contains(&text))
         {
             let paragraph = dom.sub_element(body, "p");
@@ -191,7 +192,7 @@ fn build_body(dom: &mut Dom, texts: impl IntoIterator<Item = String>, dedupe: bo
 
 /// The body built from the texts, if it carries enough content.
 fn attempt(dom: &mut Dom, texts: impl IntoIterator<Item = String>, dedupe: bool) -> Option<(Node, String, usize)> {
-    let (body, text) = build_body(dom, texts, dedupe);
+    let (body, text) = build_body(dom, texts, dedupe, DEDUPE_SCAN_CAP);
     let length = char_len(&text);
     (length > MIN_CONTENT_LENGTH).then_some((body, text, length))
 }
@@ -265,9 +266,23 @@ static TOP_ARTICLES: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(".//arti
 const SCRAPED_TAGS: &[&str] = &["blockquote", "code", "p", "pre", "q", "quote"];
 
 /// The baseline rescue on a copy of `tree`: a body with the text found, the text and its length.
-pub fn baseline(dom: &mut Dom, source: Node) -> (Node, String, usize) {
-    let tree = dom.deep_copy(source);
-    dom.set_tail(tree, None);
+/// The page's text by the simplest means: embedded JSON content (schema.org properties, Discourse
+/// posts), article elements, text paragraphs, teaser descriptions, then the whole body's text,
+/// the first that holds enough. A `<body>` of paragraphs in its own tree, the text and its length;
+/// for no HTML, an empty body.
+pub fn baseline(html: impl AsRef<[u8]>) -> (Dom, Node, String, usize) {
+    let mut dom = Dom::new();
+    let Some(tree) = load_html(&mut dom, &decode(html.as_ref())) else {
+        let body = dom.element("body");
+        return (dom, body, String::new(), 0);
+    };
+    let (body, text, length) = baseline_tree(&mut dom, tree);
+    (dom, body, text, length)
+}
+
+/// `baseline` on a tree, which stays as it is.
+pub fn baseline_tree(dom: &mut Dom, source: Node) -> (Node, String, usize) {
+    let tree = copy_clean_tree(dom, source);
     let (json_bodies, json_teasers) = collect_json_content(dom, tree);
     let rendered: Vec<String> = json_bodies.iter().map(|raw| render_text(raw)).collect();
     if let Some(result) = attempt(dom, rendered, true) {
@@ -353,10 +368,20 @@ const BLOCK_ELEMS: &[&str] = &[
 
 /// The page's text with word boundaries kept at block tags, from the copy of `tree`'s body
 /// html2txt() measures (cleaned when `clean`).
-pub fn html2txt(dom: &mut Dom, tree: Node, clean: bool) -> String {
-    let copy = dom.deep_copy(tree);
-    dom.set_tail(copy, None);
-    // A tree without <body> is itself the content.
+/// The text of a page's body, block boundaries spaced; with `clean`, without what is no text
+/// (scripts, styles, navigation...). Empty for no HTML and for a document without a body (a feed).
+pub fn html2txt(html: impl AsRef<[u8]>, clean: bool) -> String {
+    let mut dom = Dom::new();
+    let Some(tree) = load_html(&mut dom, &decode(html.as_ref())) else { return String::new() };
+    if !dom.iter_tags(tree, &["body"]).into_iter().any(|body| body != tree) {
+        return String::new();
+    }
+    html2txt_tree(&mut dom, tree, clean)
+}
+
+/// `html2txt` on a tree, which stays as it is; a tree without a body is itself the content.
+pub fn html2txt_tree(dom: &mut Dom, tree: Node, clean: bool) -> String {
+    let copy = copy_clean_tree(dom, tree);
     let body = dom.iter_tags(copy, &["body"]).into_iter().find(|body| *body != copy).unwrap_or(copy);
     let body = if clean { basic_cleaning(dom, body) } else { body };
     spaced_text(dom, body)
