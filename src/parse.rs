@@ -1,14 +1,21 @@
 //! HTML into the element tree: html5ever's HTML parser, comments and processing instructions left
 //! out, names lower-cased.
 //!
-//! A `<noscript>` holds elements, as the extraction expects, and one in `<head>` does not end the
-//! head: the page is parsed with scripting on, where a `<noscript>` holds its markup as text, and
-//! that markup is then parsed as a fragment of its own.
+//! A `<noscript>` holds elements, as the extraction expects, and libxml2's tree of it is the one to
+//! match: one in `<head>` does not end the head, so the page is parsed with scripting on, where a
+//! `<noscript>` holds its markup as text, then parsed as a fragment of its own; one in the body
+//! is parsed in place, its markup open until its elements close as anywhere else, so its tags
+//! reach the tree builder under a name of their own (`NOSCRIPT_IN_BODY`).
 
+use std::cell::Cell;
 use std::sync::LazyLock;
 
-use html5ever::tendril::TendrilSink;
-use html5ever::{ParseOpts, QualName, local_name, ns, parse_document, parse_fragment, tree_builder::TreeBuilderOpts};
+use html5ever::tendril::{StrTendril, TendrilSink};
+use html5ever::tokenizer::{BufferQueue, TagKind, Token, TokenSink, TokenSinkResult, Tokenizer, TokenizerOpts};
+use html5ever::tree_builder::{TreeBuilder, TreeSink};
+use html5ever::{
+    LocalName, ParseOpts, QualName, TokenizerResult, local_name, ns, parse_fragment, tree_builder::TreeBuilderOpts,
+};
 use regex::Regex;
 use scraper::{Html, HtmlTreeSink};
 
@@ -63,11 +70,7 @@ pub fn load_html(dom: &mut Dom, html: &str) -> Option<Node> {
     let beginning: String = html.chars().take(50).collect::<String>().to_lowercase();
     let dubious = !beginning.contains("html");
     let cleaned = repair(html);
-    let options = ParseOpts {
-        tree_builder: TreeBuilderOpts { scripting_enabled: true, ..TreeBuilderOpts::default() },
-        ..ParseOpts::default()
-    };
-    let parsed: Html = parse_document(HtmlTreeSink::new(Html::new_document()), options).one(cleaned);
+    let parsed = parse_page(&cleaned);
     let document = parsed.tree.root();
     let html_element = document.children().find(|child| child.value().is_element())?;
     let root = convert(dom, html_element);
@@ -78,6 +81,113 @@ pub fn load_html(dom: &mut Dom, html: &str) -> Option<Node> {
         }
     }
     Some(root)
+}
+
+/// The name a `<noscript>` of the body reaches the tree builder under, so that its markup parses
+/// as elements in place: the tree builder, with scripting on, would take it as text.
+const NOSCRIPT_IN_BODY: &str = "trafilatura-noscript";
+
+/// Where the tokens are, for the `<noscript>` tags.
+#[derive(Clone, Copy, PartialEq)]
+enum Place {
+    /// In the head (or before it).
+    Head,
+    /// In the text of an element of the head, until its end tag (a `<noscript>`, a `<script>`).
+    HeadText,
+    /// Past the head.
+    Body,
+}
+
+/// The tree builder, its `<noscript>` tags renamed past the head.
+struct NoscriptTags<Sink: TreeSink> {
+    builder: TreeBuilder<Sink::Handle, Sink>,
+    place: Cell<Place>,
+    raw_text_of: Cell<Option<LocalName>>,
+}
+
+/// The start tags the head holds; any other one ends it.
+const HEAD_TAGS: &[&str] = &[
+    "html", "head", "title", "base", "basefont", "bgsound", "link", "meta", "noframes", "noscript", "script", "style",
+    "template",
+];
+
+impl<Sink: TreeSink> TokenSink for NoscriptTags<Sink> {
+    type Handle = Sink::Handle;
+
+    fn process_token(&self, token: Token, line_number: u64) -> TokenSinkResult<Self::Handle> {
+        let token = match (self.place.get(), token) {
+            (Place::HeadText, Token::TagToken(tag)) if tag.kind == TagKind::EndTag => {
+                let raw_text_of = self.raw_text_of.take();
+                if raw_text_of.as_ref() == Some(&tag.name) {
+                    self.place.set(Place::Head);
+                } else {
+                    self.raw_text_of.set(raw_text_of);
+                }
+                Token::TagToken(tag)
+            }
+            (Place::Head, Token::TagToken(tag)) => {
+                let ends_head = match tag.kind {
+                    TagKind::StartTag => !HEAD_TAGS.contains(&&*tag.name),
+                    TagKind::EndTag => matches!(&*tag.name, "head" | "body" | "html" | "br"),
+                };
+                if ends_head {
+                    self.place.set(Place::Body);
+                    return self.builder.process_token(renamed(Token::TagToken(tag)), line_number);
+                }
+                let name = tag.name.clone();
+                let result = self.builder.process_token(Token::TagToken(tag), line_number);
+                if matches!(result, TokenSinkResult::RawData(_)) {
+                    self.place.set(Place::HeadText);
+                    self.raw_text_of.set(Some(name));
+                }
+                return result;
+            }
+            (Place::Head, Token::CharacterTokens(text)) => {
+                if !text.chars().all(|ch| matches!(ch, '\t' | '\n' | '\x0c' | '\r' | ' ')) {
+                    self.place.set(Place::Body);
+                }
+                Token::CharacterTokens(text)
+            }
+            (Place::Body, token) => renamed(token),
+            (_, token) => token,
+        };
+        self.builder.process_token(token, line_number)
+    }
+
+    fn end(&self) {
+        self.builder.end();
+    }
+
+    fn adjusted_current_node_present_but_not_in_html_namespace(&self) -> bool {
+        self.builder.adjusted_current_node_present_but_not_in_html_namespace()
+    }
+}
+
+/// A `<noscript>` tag under the name of its own.
+fn renamed(token: Token) -> Token {
+    match token {
+        Token::TagToken(mut tag) if &*tag.name == "noscript" => {
+            tag.name = LocalName::from(NOSCRIPT_IN_BODY);
+            Token::TagToken(tag)
+        }
+        other => other,
+    }
+}
+
+/// The page's document.
+fn parse_page(html: &str) -> Html {
+    let options = TreeBuilderOpts { scripting_enabled: true, ..TreeBuilderOpts::default() };
+    let sink = NoscriptTags {
+        builder: TreeBuilder::new(HtmlTreeSink::new(Html::new_document()), options),
+        place: Cell::new(Place::Head),
+        raw_text_of: Cell::new(None),
+    };
+    let tokenizer = Tokenizer::new(sink, TokenizerOpts::default());
+    let input = BufferQueue::default();
+    input.push_back(StrTendril::from_slice(html));
+    while !matches!(tokenizer.feed(&input), TokenizerResult::Done) {}
+    tokenizer.end();
+    tokenizer.sink.builder.sink.finish()
 }
 
 /// A name as the tree keeps it: lower-cased, with its prefix if it has one (`xlink:href`).
@@ -91,7 +201,7 @@ fn name(qual: &html5ever::QualName) -> String {
 fn convert(dom: &mut Dom, source: ego_tree::NodeRef<'_, scraper::Node>) -> Node {
     let scraper::Node::Element(element) = source.value() else { unreachable!("an element") };
     let tag = name(&element.name);
-    let node = dom.element(&tag);
+    let node = dom.element(if tag == NOSCRIPT_IN_BODY { "noscript" } else { &tag });
     let mut attrs: Vec<(String, String)> = Vec::with_capacity(element.attrs.len());
     for (key, value) in element.attrs.iter() {
         let key = name(key);

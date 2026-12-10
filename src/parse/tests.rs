@@ -30,3 +30,11 @@ fn a_noscript_in_the_head_leaves_the_head_going() {
     let markup = dom.to_markup(root);
     assert!(markup.contains("<head><title>T</title><noscript><img src=\"p.gif\"></img></noscript><meta name=\"a\" content=\"b\"></meta></head>"), "{markup}");
 }
+
+#[test]
+fn a_noscript_in_the_body_holds_its_elements_until_they_close() {
+    let mut dom = Dom::new();
+    let root = load_html(&mut dom, "<html><head><title>T</title></head><body><noscript><div id=\"n\"></noscript><p>x</p></div></noscript><p>y</p></body></html>").unwrap();
+    let markup = dom.to_markup(root);
+    assert!(markup.contains("<body><noscript><div id=\"n\"><p>x</p></div></noscript><p>y</p></body>"), "{markup}");
+}
