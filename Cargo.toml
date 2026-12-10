@@ -1,0 +1,37 @@
+[package]
+name = "trafilatura-rs"
+version = "0.1.0"
+edition = "2024"
+description = "Main text and metadata of web pages: a Rust port of the felipehertzer/trafilatura fork"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "trafilatura"
+path = "src/lib.rs"
+
+[dependencies]
+ego-tree = "0.11.0"
+fancy-regex = "0.21.0"
+html5ever = "0.40.0"
+regex = "1.13.2"
+scraper = { version = "0.29.0", default-features = false, features = ["deterministic"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+unicode-general-category = "1.1.0"
+unicode-normalization = "0.1.26"
+url = "2.5.9"
+
+[dev-dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+
+[lints.clippy]
+redundant_clone = "warn"
+or_fun_call = "warn"
+format_push_string = "warn"
+trivially_copy_pass_by_ref = "warn"
+needless_pass_by_ref_mut = "warn"
+nonminimal_bool = "warn"

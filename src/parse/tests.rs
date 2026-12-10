@@ -1,0 +1,24 @@
+use super::*;
+
+#[test]
+fn invalid_characters_and_references_to_them_go() {
+    assert_eq!(
+        repair("a\u{1}b&#1;c&#12d&#x0C;e&#13;f&#65;&#123;&#0;"),
+        "abcd\u{0}e&#13;f&#65;&#123;".replace('\u{0}', "")
+    );
+    assert_eq!(repair("plain"), "plain");
+}
+
+#[test]
+fn a_page_loads_without_comments_and_with_noscript_elements() {
+    let mut dom = Dom::new();
+    let root = load_html(&mut dom, "<!doctype html><html><head><title>T</title></head><body><!-- c --><p>x</p><noscript><img src=\"a.jpg\"></noscript><svg viewBox=\"0 0 1 1\"><foreignObject/></svg></body></html>").unwrap();
+    assert_eq!(dom.tag(root), "html");
+    let markup = dom.to_markup(root);
+    assert!(markup.contains("<body><p>x</p><noscript><img src=\"a.jpg\"></img></noscript>"), "{markup}");
+    assert!(markup.contains("<svg viewbox=\"0 0 1 1\"><foreignobject>"), "{markup}");
+    // No "html" at the start and almost nothing parsed: no document.
+    assert!(load_html(&mut dom, "just text").is_none());
+    assert!(load_html(&mut dom, "<div>one block</div>").is_none());
+    assert!(load_html(&mut dom, "<p>a</p><p>b</p><p>c</p>").is_some());
+}

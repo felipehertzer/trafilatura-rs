@@ -1,0 +1,482 @@
+//! The element tree the extraction works on: elements with a tag, ordered attributes, the text
+//! before their first child (`text`) and the text after their end tag (`tail`). Every tree of one
+//! extraction lives in one `Dom`; an element without a parent is the root of its own tree.
+//!
+//! Moving an element (append, insert) takes its tail along; `remove` drops it with its tail,
+//! `drop_tree` keeps the tail in the document, `drop_tag` keeps the content.
+
+/// An element of a `Dom`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Node(u32);
+
+impl Node {
+    /// The element's number in its `Dom`: elements made earlier have smaller numbers.
+    pub fn id(self) -> u32 {
+        self.0
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+struct Data {
+    tag: String,
+    attrs: Vec<(String, String)>,
+    text: Option<String>,
+    tail: Option<String>,
+    parent: Option<Node>,
+    children: Vec<Node>,
+}
+
+/// The elements of one extraction.
+#[derive(Clone, Debug, Default)]
+pub struct Dom {
+    nodes: Vec<Data>,
+}
+
+fn join(existing: Option<&str>, added: &str) -> Option<String> {
+    match existing {
+        Some(existing) => Some(format!("{existing}{added}")),
+        None => Some(added.to_owned()),
+    }
+}
+
+impl Dom {
+    pub fn new() -> Dom {
+        Dom::default()
+    }
+
+    fn data(&self, node: Node) -> &Data {
+        &self.nodes[node.0 as usize]
+    }
+
+    fn data_mut(&mut self, node: Node) -> &mut Data {
+        &mut self.nodes[node.0 as usize]
+    }
+
+    /// A new element, the root of its own tree.
+    pub fn element(&mut self, tag: &str) -> Node {
+        let node = Node(u32::try_from(self.nodes.len()).expect("fewer than 4G elements"));
+        self.nodes.push(Data { tag: tag.to_owned(), ..Data::default() });
+        node
+    }
+
+    /// A new element appended to `parent`.
+    pub fn sub_element(&mut self, parent: Node, tag: &str) -> Node {
+        let node = self.element(tag);
+        self.append(parent, node);
+        node
+    }
+
+    pub fn tag(&self, node: Node) -> &str {
+        &self.data(node).tag
+    }
+
+    pub fn set_tag(&mut self, node: Node, tag: &str) {
+        tag.clone_into(&mut self.data_mut(node).tag);
+    }
+
+    pub fn is(&self, node: Node, tag: &str) -> bool {
+        self.data(node).tag == tag
+    }
+
+    pub fn attrs(&self, node: Node) -> &[(String, String)] {
+        &self.data(node).attrs
+    }
+
+    pub fn get(&self, node: Node, name: &str) -> Option<&str> {
+        self.data(node).attrs.iter().find(|(key, _)| key == name).map(|(_, value)| value.as_str())
+    }
+
+    /// The attribute's value, empty when absent.
+    pub fn get_or_empty(&self, node: Node, name: &str) -> &str {
+        self.get(node, name).unwrap_or("")
+    }
+
+    pub fn has(&self, node: Node, name: &str) -> bool {
+        self.get(node, name).is_some()
+    }
+
+    pub fn set(&mut self, node: Node, name: &str, value: &str) {
+        let attrs = &mut self.data_mut(node).attrs;
+        match attrs.iter_mut().find(|(key, _)| key == name) {
+            Some((_, existing)) => value.clone_into(existing),
+            None => attrs.push((name.to_owned(), value.to_owned())),
+        }
+    }
+
+    pub fn remove_attr(&mut self, node: Node, name: &str) -> Option<String> {
+        let attrs = &mut self.data_mut(node).attrs;
+        let index = attrs.iter().position(|(key, _)| key == name)?;
+        Some(attrs.remove(index).1)
+    }
+
+    pub fn clear_attrs(&mut self, node: Node) {
+        self.data_mut(node).attrs.clear();
+    }
+
+    pub fn set_attrs(&mut self, node: Node, attrs: Vec<(String, String)>) {
+        self.data_mut(node).attrs = attrs;
+    }
+
+    pub fn text(&self, node: Node) -> Option<&str> {
+        self.data(node).text.as_deref()
+    }
+
+    /// The text, empty when there is none.
+    pub fn text_or_empty(&self, node: Node) -> &str {
+        self.text(node).unwrap_or("")
+    }
+
+    pub fn set_text(&mut self, node: Node, text: Option<String>) {
+        self.data_mut(node).text = text;
+    }
+
+    pub fn tail(&self, node: Node) -> Option<&str> {
+        self.data(node).tail.as_deref()
+    }
+
+    pub fn tail_or_empty(&self, node: Node) -> &str {
+        self.tail(node).unwrap_or("")
+    }
+
+    pub fn set_tail(&mut self, node: Node, tail: Option<String>) {
+        self.data_mut(node).tail = tail;
+    }
+
+    pub fn parent(&self, node: Node) -> Option<Node> {
+        self.data(node).parent
+    }
+
+    pub fn children(&self, node: Node) -> &[Node] {
+        &self.data(node).children
+    }
+
+    /// The number of children.
+    pub fn len(&self, node: Node) -> usize {
+        self.data(node).children.len()
+    }
+
+    pub fn is_empty(&self, node: Node) -> bool {
+        self.data(node).children.is_empty()
+    }
+
+    pub fn first_child(&self, node: Node) -> Option<Node> {
+        self.data(node).children.first().copied()
+    }
+
+    pub fn last_child(&self, node: Node) -> Option<Node> {
+        self.data(node).children.last().copied()
+    }
+
+    fn position(&self, node: Node) -> Option<(Node, usize)> {
+        let parent = self.parent(node)?;
+        let index = self.children(parent).iter().position(|child| *child == node).expect("a child of its parent");
+        Some((parent, index))
+    }
+
+    /// The element's index among its parent's children.
+    pub fn index(&self, node: Node) -> Option<usize> {
+        self.position(node).map(|(_, index)| index)
+    }
+
+    pub fn next(&self, node: Node) -> Option<Node> {
+        let (parent, index) = self.position(node)?;
+        self.children(parent).get(index + 1).copied()
+    }
+
+    pub fn previous(&self, node: Node) -> Option<Node> {
+        let (parent, index) = self.position(node)?;
+        index.checked_sub(1).map(|index| self.children(parent)[index])
+    }
+
+    /// The following siblings, nearest first.
+    pub fn following_siblings(&self, node: Node) -> Vec<Node> {
+        match self.position(node) {
+            Some((parent, index)) => self.children(parent)[index + 1..].to_vec(),
+            None => Vec::new(),
+        }
+    }
+
+    /// The preceding siblings, nearest first.
+    pub fn preceding_siblings(&self, node: Node) -> Vec<Node> {
+        match self.position(node) {
+            Some((parent, index)) => self.children(parent)[..index].iter().rev().copied().collect(),
+            None => Vec::new(),
+        }
+    }
+
+    /// The ancestors, nearest first.
+    pub fn ancestors(&self, node: Node) -> Vec<Node> {
+        let mut found = Vec::new();
+        let mut current = self.parent(node);
+        while let Some(parent) = current {
+            found.push(parent);
+            current = self.parent(parent);
+        }
+        found
+    }
+
+    pub fn has_ancestor(&self, node: Node, pred: impl Fn(&str) -> bool) -> bool {
+        let mut current = self.parent(node);
+        while let Some(parent) = current {
+            if pred(self.tag(parent)) {
+                return true;
+            }
+            current = self.parent(parent);
+        }
+        false
+    }
+
+    /// The root of the element's tree.
+    pub fn root(&self, node: Node) -> Node {
+        let mut current = node;
+        while let Some(parent) = self.parent(current) {
+            current = parent;
+        }
+        current
+    }
+
+    /// Whether `ancestor` is `node` or contains it.
+    pub fn contains(&self, ancestor: Node, node: Node) -> bool {
+        let mut current = Some(node);
+        while let Some(found) = current {
+            if found == ancestor {
+                return true;
+            }
+            current = self.parent(found);
+        }
+        false
+    }
+
+    /// The element and its descendants, in document order.
+    pub fn iter(&self, node: Node) -> Vec<Node> {
+        let mut found = Vec::new();
+        let mut stack = vec![node];
+        while let Some(current) = stack.pop() {
+            found.push(current);
+            stack.extend(self.children(current).iter().rev());
+        }
+        found
+    }
+
+    /// The element and its descendants with one of `tags`, in document order.
+    pub fn iter_tags(&self, node: Node, tags: &[&str]) -> Vec<Node> {
+        self.iter(node).into_iter().filter(|found| tags.contains(&self.tag(*found))).collect()
+    }
+
+    /// The descendants, in document order.
+    pub fn descendants(&self, node: Node) -> Vec<Node> {
+        let mut found = self.iter(node);
+        found.remove(0);
+        found
+    }
+
+    /// Every text of the element in document order: its text, then each child's texts and tail;
+    /// not the element's own tail.
+    pub fn itertext(&self, node: Node) -> Vec<&str> {
+        let mut found = Vec::new();
+        self.collect_text(node, &mut found, false);
+        found
+    }
+
+    fn collect_text<'a>(&'a self, node: Node, found: &mut Vec<&'a str>, with_tail: bool) {
+        if let Some(text) = self.text(node) {
+            found.push(text);
+        }
+        for child in self.children(node) {
+            self.collect_text(*child, found, true);
+        }
+        if with_tail && let Some(tail) = self.tail(node) {
+            found.push(tail);
+        }
+    }
+
+    /// The element's texts joined.
+    pub fn text_content(&self, node: Node) -> String {
+        self.itertext(node).concat()
+    }
+
+    /// Take `node` out of its parent, with its tail.
+    pub fn detach(&mut self, node: Node) {
+        if let Some((parent, index)) = self.position(node) {
+            self.data_mut(parent).children.remove(index);
+            self.data_mut(node).parent = None;
+        }
+    }
+
+    /// Append `child` to `parent`, moving it (with its tail) from where it was.
+    pub fn append(&mut self, parent: Node, child: Node) {
+        self.detach(child);
+        self.data_mut(parent).children.push(child);
+        self.data_mut(child).parent = Some(parent);
+    }
+
+    /// Insert `child` at `index` among `parent`'s children (the end when past it).
+    pub fn insert(&mut self, parent: Node, index: usize, child: Node) {
+        self.detach(child);
+        let children = &mut self.data_mut(parent).children;
+        let index = index.min(children.len());
+        children.insert(index, child);
+        self.data_mut(child).parent = Some(parent);
+    }
+
+    /// Put `other` right after `node` (after its tail); each keeps its own tail.
+    pub fn add_next(&mut self, node: Node, other: Node) {
+        if let Some((parent, index)) = self.position(node) {
+            self.detach(other);
+            let index = self.index(node).unwrap_or(index);
+            self.data_mut(parent).children.insert(index + 1, other);
+            self.data_mut(other).parent = Some(parent);
+        }
+    }
+
+    /// Put `other` right before `node`.
+    pub fn add_previous(&mut self, node: Node, other: Node) {
+        if let Some((parent, _)) = self.position(node) {
+            self.detach(other);
+            let index = self.index(node).expect("still a child");
+            self.data_mut(parent).children.insert(index, other);
+            self.data_mut(other).parent = Some(parent);
+        }
+    }
+
+    /// Remove `node` from its parent with its tail.
+    pub fn remove(&mut self, node: Node) {
+        self.detach(node);
+    }
+
+    /// Remove `node` and its subtree, keeping its tail in the document: on the previous sibling's
+    /// tail, or the parent's text.
+    pub fn drop_tree(&mut self, node: Node) {
+        let Some((parent, index)) = self.position(node) else { return };
+        if let Some(tail) = self.data_mut(node).tail.take() {
+            self.attach_text_before(parent, index, &tail);
+        }
+        self.detach(node);
+    }
+
+    /// Add `text` where the content at `index` of `parent` starts: the previous child's tail, or
+    /// the parent's text.
+    fn attach_text_before(&mut self, parent: Node, index: usize, text: &str) {
+        if index == 0 {
+            let joined = join(self.text(parent), text);
+            self.data_mut(parent).text = joined;
+        } else {
+            let previous = self.children(parent)[index - 1];
+            let joined = join(self.tail(previous), text);
+            self.data_mut(previous).tail = joined;
+        }
+    }
+
+    /// Remove the element's tag, keeping its text, children and tail in its place.
+    pub fn drop_tag(&mut self, node: Node) {
+        let Some((parent, index)) = self.position(node) else { return };
+        let text = self.data_mut(node).text.take();
+        let tail = self.data_mut(node).tail.take();
+        let children = std::mem::take(&mut self.data_mut(node).children);
+        if let Some(text) = text {
+            self.attach_text_before(parent, index, &text);
+        }
+        let parent_children = &mut self.nodes[parent.0 as usize].children;
+        parent_children.splice(index..=index, children.iter().copied());
+        for child in &children {
+            self.data_mut(*child).parent = Some(parent);
+        }
+        self.data_mut(node).parent = None;
+        if let Some(tail) = tail {
+            let after = index + children.len();
+            self.attach_text_before(parent, after, &tail);
+        }
+    }
+
+    /// Unwrap every descendant of `node` whose tag `matches` (the element itself is kept).
+    pub fn strip_tags(&mut self, node: Node, matches: impl Fn(&str) -> bool) {
+        for found in self.descendants(node) {
+            if matches(self.tag(found)) {
+                self.drop_tag(found);
+            }
+        }
+    }
+
+    /// Remove every descendant of `node` whose tag `matches`, with its tail or keeping it.
+    pub fn strip_elements(&mut self, node: Node, matches: impl Fn(&str) -> bool, with_tail: bool) {
+        for found in self.descendants(node) {
+            if self.parent(found).is_some() && self.contains(node, found) && matches(self.tag(found)) {
+                if with_tail {
+                    self.remove(found);
+                } else {
+                    self.drop_tree(found);
+                }
+            }
+        }
+    }
+
+    /// Remove the element's children, text, tail and attributes.
+    pub fn clear(&mut self, node: Node) {
+        for child in self.children(node).to_vec() {
+            self.data_mut(child).parent = None;
+        }
+        let data = self.data_mut(node);
+        data.children.clear();
+        data.attrs.clear();
+        data.text = None;
+        data.tail = None;
+    }
+
+    /// A deep copy of the element (its tail too), the root of a new tree.
+    pub fn deep_copy(&mut self, node: Node) -> Node {
+        let copy = self.element("");
+        let source = self.data(node).clone();
+        {
+            let data = self.data_mut(copy);
+            data.tag = source.tag;
+            data.attrs = source.attrs;
+            data.text = source.text;
+            data.tail = source.tail;
+        }
+        for child in source.children {
+            let child_copy = self.deep_copy(child);
+            self.data_mut(child_copy).parent = Some(copy);
+            self.data_mut(copy).children.push(child_copy);
+        }
+        copy
+    }
+
+    /// The element's tree as HTML-like markup, for tests and debugging.
+    pub fn to_markup(&self, node: Node) -> String {
+        let mut out = String::new();
+        self.write_markup(node, &mut out, false);
+        out
+    }
+
+    fn write_markup(&self, node: Node, out: &mut String, with_tail: bool) {
+        out.push('<');
+        out.push_str(self.tag(node));
+        for (key, value) in self.attrs(node) {
+            out.push(' ');
+            out.push_str(key);
+            out.push_str("=\"");
+            out.push_str(&value.replace('&', "&amp;").replace('"', "&quot;"));
+            out.push('"');
+        }
+        out.push('>');
+        if let Some(text) = self.text(node) {
+            out.push_str(&escape(text));
+        }
+        for child in self.children(node) {
+            self.write_markup(*child, out, true);
+        }
+        out.push_str("</");
+        out.push_str(self.tag(node));
+        out.push('>');
+        if with_tail && let Some(tail) = self.tail(node) {
+            out.push_str(&escape(tail));
+        }
+    }
+}
+
+fn escape(text: &str) -> String {
+    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+#[cfg(test)]
+mod tests;

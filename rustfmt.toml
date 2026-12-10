@@ -1,0 +1,5 @@
+# The code's style: lines up to 120 columns, the one-line forms where they fit (rustfmt's defaults wrap at 100 and
+# split short calls and literals over several lines). `cargo fmt --check` holds it (the gate runs it).
+edition = "2024"
+max_width = 120
+use_small_heuristics = "Max"
