@@ -2,6 +2,7 @@
 
 pub mod baseline;
 pub mod core;
+pub mod deduplication;
 pub mod external;
 pub mod htmlprocessing;
 pub mod json_metadata;

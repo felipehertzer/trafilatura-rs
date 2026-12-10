@@ -1,7 +1,79 @@
 //! A compiled regular expression: the `regex` crate, or `fancy-regex` for the patterns that need
 //! a lookaround or a backreference.
+//!
+//! The patterns keep the meaning they were written with: a word character (`\w`) is a letter, a
+//! number or the underscore, not a combining mark or a joiner as in the `regex` crate, and a word
+//! boundary (`\b`) is one between such characters and others (then a lookaround); a space
+//! (`\s`) is also an information separator (U+001C to U+001F); and in brackets, `[`, `&&` and
+//! `~~` are characters, not the `regex` crate's nested classes and set operations.
 
 use std::borrow::Cow;
+
+const WORD: &str = r"\p{L}\p{N}_";
+const SPACE: &str = r"\s\x1C-\x1F";
+
+/// The source in the `regex` crate's syntax, with the classes' meaning kept (see the module).
+fn translate(source: &str) -> String {
+    let chars: Vec<char> = source.chars().collect();
+    let mut out = String::with_capacity(source.len() + 16);
+    let mut in_class = false;
+    let mut index = 0;
+    while index < chars.len() {
+        let ch = chars[index];
+        let next = chars.get(index + 1).copied();
+        if ch == '\\'
+            && let Some(escaped) = next
+        {
+            match (escaped, in_class) {
+                ('w', false) => out.push_str(&format!("[{WORD}]")),
+                ('w', true) => out.push_str(WORD),
+                ('W', _) => out.push_str(&format!("[^{WORD}]")),
+                ('s', false) => out.push_str(&format!("[{SPACE}]")),
+                ('s', true) => out.push_str(SPACE),
+                ('S', _) => out.push_str(&format!("[^{SPACE}]")),
+                ('b', false) => out.push_str(&format!("(?:(?<=[{WORD}])(?![{WORD}])|(?<![{WORD}])(?=[{WORD}]))")),
+                ('B', false) => out.push_str(&format!("(?:(?<=[{WORD}])(?=[{WORD}])|(?<![{WORD}])(?![{WORD}]))")),
+                _ => {
+                    out.push(ch);
+                    out.push(escaped);
+                }
+            }
+            index += 2;
+            continue;
+        }
+        if in_class {
+            match ch {
+                ']' => {
+                    in_class = false;
+                    out.push(ch);
+                }
+                '[' | '&' | '~' => {
+                    out.push('\\');
+                    out.push(ch);
+                }
+                '-' if next == Some('-') => out.push_str("\\-"),
+                _ => out.push(ch),
+            }
+            index += 1;
+            continue;
+        }
+        out.push(ch);
+        index += 1;
+        if ch == '[' {
+            in_class = true;
+            // A `]` first in the brackets (after a `^`) is a character.
+            if chars.get(index) == Some(&'^') {
+                out.push('^');
+                index += 1;
+            }
+            if chars.get(index) == Some(&']') {
+                out.push_str("\\]");
+                index += 1;
+            }
+        }
+    }
+    out
+}
 
 #[derive(Debug)]
 pub enum Pattern {
@@ -12,7 +84,8 @@ pub enum Pattern {
 impl Pattern {
     /// Compile `source`; `ignore_case` as the `i` flag.
     pub fn new(source: &str, ignore_case: bool) -> Result<Pattern, String> {
-        let flagged = if ignore_case { format!("(?i){source}") } else { source.to_owned() };
+        let translated = translate(source);
+        let flagged = if ignore_case { format!("(?i){translated}") } else { translated };
         match regex::Regex::new(&flagged) {
             Ok(plain) => Ok(Pattern::Plain(plain)),
             Err(_) => {
@@ -147,3 +220,6 @@ impl Pattern {
         parts
     }
 }
+
+#[cfg(test)]
+mod tests;

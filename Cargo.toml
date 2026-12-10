@@ -11,6 +11,8 @@ name = "trafilatura"
 path = "src/lib.rs"
 
 [dependencies]
+base64 = "0.23.1"
+blake2 = "0.11.0"
 caseless = "0.2.2"
 ego-tree = "0.11.0"
 fancy-regex = "0.21.0"
