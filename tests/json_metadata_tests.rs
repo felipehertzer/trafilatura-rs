@@ -146,13 +146,11 @@ fn test_extract_meta_json_entities_and_surrogates() {
             format!(r#"{{"@context": "https://schema.org", "@type": "NewsArticle", "articleSection": "{section}"}}"#);
         let metadata = meta_json(&ld_page(&[payload]), Document::default());
         assert_eq!(metadata.categories, [expected], "{id}");
+        // the JSON output can be encoded as UTF-8 (a Rust string always can)
+        let mut dom = Dom::new();
+        let json = trafilatura::xmlout::build_json_output(&mut dom, &metadata, true);
+        assert!(json.contains(&format!("\"categories\": \"{expected}\"")), "{id}: {json}");
     }
-}
-
-#[test]
-#[ignore = "the JSON output comes with the output formats (TESTS-PLAN step 3)"]
-fn test_extract_meta_json_entities_and_surrogates_json_output() {
-    unimplemented!("build_json_output");
 }
 
 #[test]
@@ -506,9 +504,29 @@ fn test_json_non_string_values_metadata() {
 }
 
 #[test]
-#[ignore = "extract() in every output format comes with the output formats (TESTS-PLAN step 3)"]
 fn test_json_non_string_values() {
-    unimplemented!("extract with output_format txt, xml, xmltei, html, json");
+    let payload = r#"{"@context":"https://schema.org","@type":"NewsArticle","headline":["a","b"],"articleSection":[{"x":1},"News"]}"#;
+    let page = format!(
+        r#"<html><head><script type="application/ld+json">{payload}</script><meta name="keywords" content="a&#1;,b"></head><body><article><p>{}</p></article></body></html>"#,
+        "Some article text here. ".repeat(20)
+    );
+    for format in [
+        trafilatura::Format::Txt,
+        trafilatura::Format::Xml,
+        trafilatura::Format::XmlTei,
+        trafilatura::Format::Html,
+        trafilatura::Format::Json,
+    ] {
+        let result = common::extract(&page, |args| {
+            args.output_format = format;
+            args.with_metadata = true;
+        });
+        assert!(result.is_some_and(|result| !result.is_empty()), "{format:?}");
+    }
+    let found = metadata(&page);
+    assert_eq!(found.title.as_deref(), Some("a"));
+    assert_eq!(found.categories, ["News"]);
+    assert_eq!(found.tags, ["a", "b"]);
 }
 
 #[test]

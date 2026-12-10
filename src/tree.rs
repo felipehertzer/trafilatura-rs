@@ -501,6 +501,80 @@ impl Dom {
         out
     }
 
+    /// The element as libxml2 writes it with formatting on (lxml's `pretty_print`): each child
+    /// element on its own line, indented two spaces a level (up to 30 levels), except inside an
+    /// element holding text, whose content is written as it is. A text, even an empty one, keeps
+    /// an element from closing itself. The element's tail is left out.
+    pub fn to_pretty_xml(&self, node: Node) -> String {
+        let indent = |out: &mut String, level: usize| out.push_str(&"  ".repeat(level.min(30)));
+        let mut out = String::new();
+        // An element to open (its level, whether its parent formats), or one to close (its level,
+        // whether it formats its own content, whether its parent formats).
+        enum Step {
+            Open(Node, usize, bool),
+            Close(Node, usize, bool, bool),
+        }
+        let mut stack = vec![Step::Open(node, 0, true)];
+        while let Some(step) = stack.pop() {
+            match step {
+                Step::Open(current, level, format) => {
+                    if format && level > 0 {
+                        indent(&mut out, level);
+                    }
+                    out.push('<');
+                    out.push_str(self.tag(current));
+                    for (key, value) in self.attrs(current) {
+                        let _ = write!(out, " {key}=\"{}\"", escape_attribute(value));
+                    }
+                    let children = self.children(current);
+                    if self.text(current).is_none() && children.is_empty() {
+                        out.push_str("/>");
+                        if current != node {
+                            if let Some(tail) = self.tail(current) {
+                                out.push_str(&escape_xml_text(tail));
+                            }
+                            if format {
+                                out.push('\n');
+                            }
+                        }
+                        continue;
+                    }
+                    let formats = format
+                        && self.text(current).is_none()
+                        && children.iter().all(|child| self.tail(*child).is_none());
+                    out.push('>');
+                    if formats {
+                        out.push('\n');
+                    }
+                    if let Some(text) = self.text(current) {
+                        out.push_str(&escape_xml_text(text));
+                    }
+                    stack.push(Step::Close(current, level, formats, format));
+                    for child in children.iter().rev() {
+                        stack.push(Step::Open(*child, level + 1, formats));
+                    }
+                }
+                Step::Close(current, level, formats, format) => {
+                    if formats {
+                        indent(&mut out, level);
+                    }
+                    out.push_str("</");
+                    out.push_str(self.tag(current));
+                    out.push('>');
+                    if current != node {
+                        if let Some(tail) = self.tail(current) {
+                            out.push_str(&escape_xml_text(tail));
+                        }
+                        if format {
+                            out.push('\n');
+                        }
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// The tree written out: `open` writes a start tag and tells whether an end tag follows.
     fn write(
         &self,

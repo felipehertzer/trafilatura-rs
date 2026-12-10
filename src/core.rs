@@ -3,19 +3,28 @@
 //! rescue and the recall escalation, each stage engaging only when the one before under-delivered.
 
 use std::collections::HashSet;
+use std::fmt::Write;
 use std::sync::LazyLock;
 
 use crate::baseline::{baseline_tree, html2txt_tree};
+use crate::decoding::decode_file;
+use crate::deduplication::{SeenTexts, content_fingerprint, duplicate_test};
 use crate::external::{compare_extraction, justext_rescue};
 use crate::htmlprocessing::{convert_tags, prune_unwanted_nodes, tree_cleaning};
-use crate::main_extractor::{DEFERRED_ATTR, extract_content};
+use crate::main_extractor::{DEFERRED_ATTR, elem_text, extract_comments, extract_content};
 use crate::metadata::extract_metadata_tree;
 use crate::parse::load_html;
 use crate::pattern::Pattern;
-use crate::settings::{Document, ESCALATION_MAX_LENGTH, Focus, Options};
+use crate::settings::{Document, ESCALATION_MAX_LENGTH, Focus, Format, Options};
 use crate::tree::{Dom, Node};
-use crate::utils::{casefold, char_len, document_base_url};
-use crate::xmlout::xml_to_text;
+use crate::utils::{
+    LANGID, casefold, char_len, check_html_lang, document_base_url, is_printable, language_classifier, language_filter,
+    normalize_unicode, py_isalpha, py_isspace,
+};
+use crate::xmlout::{
+    META_ATTRIBUTES, build_html_output, build_json_output, control_xml_output, delete_element, json_string,
+    keeps_empty, xml_to_csv, xml_to_text,
+};
 use crate::xpath::XPath;
 use crate::xpaths::{
     APPENDED_ARTICLES_XPATH, RAW_TREE_PRUNE_NO_CONTAINER_XPATH, RAW_TREE_PRUNE_XPATH, REMOVE_COMMENTS_AND_LISTS_XPATH,
@@ -108,10 +117,55 @@ fn recall_retry(dom: &mut Dom, tree: Node, options: &Options, url: Option<&str>)
     extract_and_compare(dom, cleaned, tree, options)
 }
 
-/// The main text of a loaded page, with its text: the raw tree pruned (appended articles, page
-/// chrome, comment sections), then the cascade.
-pub fn trafilatura_sequence(dom: &mut Dom, tree: Node, options: &Options, url: Option<&str>) -> (Node, String) {
+/// A stage of the escalation that gives a body and its text.
+pub type Rescue<'a> = Box<dyn FnMut(&mut Dom, Node, &Options) -> (Node, String) + 'a>;
+/// The text of the whole page.
+pub type PageText<'a> = Box<dyn FnMut(&mut Dom, Node) -> String + 'a>;
+/// The recall retry, given the page URL.
+pub type Retry<'a> = Box<dyn FnMut(&mut Dom, Node, &Options, Option<&str>) -> (Node, String) + 'a>;
+
+/// The stages of the recall escalation, which a caller may replace to watch or steer them: the
+/// text of the whole page, the jusText rescue and the recall retry (its options in recall mode).
+pub struct Stages<'a> {
+    pub page_text: PageText<'a>,
+    pub justext: Rescue<'a>,
+    pub retry: Retry<'a>,
+}
+
+impl Default for Stages<'_> {
+    fn default() -> Self {
+        Stages {
+            page_text: Box::new(|dom, tree| html2txt_tree(dom, tree, true)),
+            justext: Box::new(justext_rescue),
+            retry: Box::new(recall_retry),
+        }
+    }
+}
+
+/// The extraction of a loaded page: the main text and the comments, each a body and its text.
+pub struct Extracted {
+    pub body: Node,
+    pub text: String,
+    pub comments_body: Node,
+    pub comments: String,
+}
+
+/// The main text and comments of a loaded page: the raw tree pruned (appended articles, page
+/// chrome, comment sections unless they are captured), then the cascade.
+pub fn trafilatura_sequence(dom: &mut Dom, tree: Node, options: &Options, url: Option<&str>) -> Extracted {
+    trafilatura_sequence_with(dom, tree, options, url, &mut Stages::default())
+}
+
+/// `trafilatura_sequence` with the escalation's stages given.
+pub fn trafilatura_sequence_with(
+    dom: &mut Dom,
+    tree: Node,
+    options: &Options,
+    url: Option<&str>,
+    stages: &mut Stages<'_>,
+) -> Extracted {
     let is_forum = is_forum_thread_page(dom, tree);
+    // raw-tree prune, so that the other extractors inherit it
     let containers = find_appended_containers(dom, tree);
     if !containers.is_empty() {
         prune_appended_articles(dom, tree, url, &containers);
@@ -119,11 +173,28 @@ pub fn trafilatura_sequence(dom: &mut Dom, tree: Node, options: &Options, url: O
     let raw_prune: &[XPath] =
         if containers.is_empty() { &RAW_TREE_PRUNE_NO_CONTAINER_XPATH } else { &RAW_TREE_PRUNE_XPATH };
     prune_unwanted_nodes(dom, tree, raw_prune, false, 0, false);
-    if options.focus == Focus::Precision || !is_forum {
+    // comments off: pruned from the raw tree, so that every stage inherits it (lists are still ol/ul)
+    if !options.comments && (options.focus == Focus::Precision || !is_forum) {
         prune_unwanted_nodes(dom, tree, &REMOVE_COMMENTS_AND_LISTS_XPATH, false, 0, false);
     }
     let mut cleaned_tree = prepare_tree(dom, tree, options, url);
+
+    let mut comments_body = dom.element("body");
+    let mut comments = String::new();
+    let mut forum_posts: Option<Node> = None;
+    if options.comments {
+        (comments_body, comments) = extract_comments(dom, cleaned_tree, options);
+        if !comments.is_empty() && is_forum {
+            // a thread forum: the comments are the posts, the body comes from the raw tree; the
+            // capture is kept aside, salvaged below if the cascade drops the posts
+            forum_posts = Some(comments_body);
+            comments_body = dom.element("body");
+            comments = String::new();
+            cleaned_tree = prepare_tree(dom, tree, options, url);
+        }
+    }
     if options.focus == Focus::Precision && !is_forum {
+        // after the conversion, lists are <list> here
         cleaned_tree = prune_unwanted_nodes(dom, cleaned_tree, &REMOVE_COMMENTS_XPATH, false, 0, false);
     }
 
@@ -131,9 +202,18 @@ pub fn trafilatura_sequence(dom: &mut Dom, tree: Node, options: &Options, url: O
 
     // 3. the baseline on the raw tree, taken only when it has more text
     if char_len(&text) < options.min_extracted_size && options.focus != Focus::Precision {
-        let (baseline_body, baseline_text, baseline_len) = baseline_tree(dom, tree);
+        // captured comments come apart: out of the dump
+        let source = if comments.is_empty() {
+            tree
+        } else {
+            let copy = dom.deep_copy(tree);
+            prune_unwanted_nodes(dom, copy, &REMOVE_COMMENTS_AND_LISTS_XPATH, false, 0, false)
+        };
+        let (baseline_body, baseline_text, baseline_len) = baseline_tree(dom, source);
         if baseline_len > char_len(&text) {
             (body, text) = (baseline_body, baseline_text);
+            // the dump saw the whole page: missing posts are page furniture, not lost
+            forum_posts = None;
         }
     }
 
@@ -143,22 +223,34 @@ pub fn trafilatura_sequence(dom: &mut Dom, tree: Node, options: &Options, url: O
         && (options.focus == Focus::Balanced || !options.fast)
         && 0 < len_text
         && len_text < ESCALATION_MAX_LENGTH
-        && (len_text as f64) < ESCALATION_PAGE_SHARE * char_len(&html2txt_tree(dom, tree, true)) as f64
+        && (len_text as f64) < ESCALATION_PAGE_SHARE * char_len(&(stages.page_text)(dom, tree)) as f64
     {
+        // comment sections out of the escalation input when captured (ol/ul lists too when some
+        // were); not on a thread forum, where the retry rescues the posts
+        let escalation_tree = if is_forum || !options.comments {
+            tree
+        } else {
+            let copy = dom.deep_copy(tree);
+            let prune: &[XPath] =
+                if comments.is_empty() { &REMOVE_COMMENTS_XPATH } else { &REMOVE_COMMENTS_AND_LISTS_XPATH };
+            prune_unwanted_nodes(dom, copy, prune, false, 0, false)
+        };
         let mut justext_text = String::new();
         let mut justext_body = None;
         if !options.fast {
-            let (found_body, found_text) = justext_rescue(dom, tree, options);
+            let (found_body, found_text) = (stages.justext)(dom, escalation_tree, options);
             (justext_body, justext_text) = (Some(found_body), found_text);
         }
         if char_len(&justext_text) as f64 > ESCALATION_JUSTEXT_RATIO * len_text as f64 {
             (body, text) = (justext_body.expect("jusText ran"), justext_text);
+            forum_posts = None;
         } else if options.focus != Focus::Recall {
             let recall_options = Options { focus: Focus::Recall, ..options.clone() };
-            let (retry_body, retry_text) = recall_retry(dom, tree, &recall_options, url);
+            let (retry_body, retry_text) = (stages.retry)(dom, escalation_tree, &recall_options, url);
             let retry_len = char_len(&retry_text);
             if retry_len >= options.min_extracted_size && retry_len as f64 > ESCALATION_ACCEPT_RATIO * len_text as f64 {
                 (body, text) = (retry_body, retry_text);
+                forum_posts = None;
             }
         }
     }
@@ -176,27 +268,94 @@ pub fn trafilatura_sequence(dom: &mut Dom, tree: Node, options: &Options, url: O
         }
         text = dom.itertext(body).join(" ").trim().to_owned();
     }
-    (body, text)
+
+    if let Some(posts) = forum_posts {
+        // a gate (escalation length, precision) kept the cascade from the posts: the ones missing
+        // from the body are appended
+        let existing: Vec<String> =
+            dom.children(body).iter().map(|child| elem_text(dom, *child)).filter(|text| !text.is_empty()).collect();
+        let existing = existing.join("\n");
+        let salvaged: Vec<Node> = dom
+            .children(posts)
+            .iter()
+            .copied()
+            .filter(|post| {
+                let post_text = elem_text(dom, *post);
+                !post_text.is_empty() && !existing.contains(&post_text)
+            })
+            .collect();
+        if !salvaged.is_empty() {
+            for post in salvaged {
+                dom.append(body, post);
+            }
+            text = dom.itertext(body).join(" ").trim().to_owned();
+        }
+    }
+    Extracted { body, text, comments_body, comments }
 }
 
-/// The page's metadata and main text, or None for a page with no text (or no HTML).
+/// The page's metadata and main text, or None for a page with no text (or no HTML), one with a
+/// blacklisted URL, or without the metadata asked for.
 ///
 /// `prune_xpath`: what to remove from the page before the extraction, at the caller's word.
-pub fn bare_extraction(html: &str, options: &Options, prune_xpath: &[XPath]) -> Option<(Dom, Document)> {
+pub fn bare_extraction(html: impl AsRef<[u8]>, options: &Options, prune_xpath: &[XPath]) -> Option<(Dom, Document)> {
+    bare_extraction_with(html, options, prune_xpath, &mut Stages::default())
+}
+
+/// `bare_extraction` with the escalation's stages given.
+pub fn bare_extraction_with(
+    html: impl AsRef<[u8]>,
+    options: &Options,
+    prune_xpath: &[XPath],
+    stages: &mut Stages<'_>,
+) -> Option<(Dom, Document)> {
+    // each text counts once per extraction
+    let counting;
+    let options = if options.dedup {
+        counting = Options { dedup_seen: Some(SeenTexts::default()), ..options.clone() };
+        &counting
+    } else {
+        options
+    };
     let mut dom = Dom::new();
-    let tree = load_html(&mut dom, html)?;
+    let tree = load_html(&mut dom, &decode_file(html.as_ref(), Some(options.max_file_size)))?;
     let url = options.url.clone();
+    // the quick check of the declared language, when no language model reads the text
+    if let Some(lang) = &options.lang
+        && (options.fast || !LANGID)
+        && !check_html_lang(&dom, tree, lang, false)
+    {
+        return None;
+    }
     let mut document = if options.with_metadata {
-        extract_metadata_tree(&mut dom, tree, url.as_deref(), &options.author_blacklist)
+        let document =
+            extract_metadata_tree(&mut dom, tree, url.as_deref(), &options.date_params, &options.author_blacklist);
+        // cut short if the given or extracted URL is blacklisted
+        if [url.as_deref(), document.url.as_deref()]
+            .iter()
+            .flatten()
+            .any(|found| options.url_blacklist.contains(*found))
+        {
+            return None;
+        }
+        // cut short if core elements are missing
+        if options.only_with_metadata && (document.date.is_none() || document.title.is_none() || document.url.is_none())
+        {
+            return None;
+        }
+        document
     } else {
         Document::default()
     };
+    // links and images resolve against <base href> joined with the page URL, else the page URL
     let base_url = document_base_url(&dom, tree, url.as_deref().or(document.url.as_deref()));
     let options = Options { url: base_url.clone(), ..options.clone() };
     if !prune_xpath.is_empty() {
         prune_unwanted_nodes(&mut dom, tree, prune_xpath, false, 0, false);
     }
-    let (body, text) = trafilatura_sequence(&mut dom, tree, &options, base_url.as_deref());
+    let Extracted { body, text, comments_body, comments } =
+        trafilatura_sequence_with(&mut dom, tree, &options, base_url.as_deref(), stages);
+    let (len_text, len_comments) = (char_len(&text), char_len(&comments));
     if let Some(max_tree_size) = options.max_tree_size {
         if dom.len(body) > max_tree_size {
             dom.strip_tags(body, |tag| tag == "hi");
@@ -205,14 +364,216 @@ pub fn bare_extraction(html: &str, options: &Options, prune_xpath: &[XPath]) -> 
             return None;
         }
     }
-    if char_len(&text) < options.min_output_size && 0 < options.min_output_comm_size {
+    if len_text < options.min_output_size && len_comments < options.min_output_comm_size {
         return None;
     }
-    let text = xml_to_text(&mut dom, Some(body));
-    document.raw_text = Some(text.clone());
-    document.text = Some(text);
+    // a document seen too often
+    if options.dedup && duplicate_test(&dom, body, &options) {
+        return None;
+    }
+    // the language the text is in
+    if let Some(lang) = &options.lang {
+        if language_filter(&text, &comments, lang, &mut document) {
+            return None;
+        }
+    } else if options.with_metadata && LANGID {
+        document.language = language_classifier(&text, &comments);
+    }
+    if options.format == Format::Python {
+        let text = xml_to_text(&mut dom, Some(body), options.formatting);
+        if options.comments {
+            document.comments = Some(xml_to_text(&mut dom, Some(comments_body), options.formatting));
+            document.commentsbody = Some(comments_body);
+        }
+        document.raw_text = Some(text.clone());
+        document.text = Some(text);
+    } else {
+        document.raw_text = Some(text);
+        document.commentsbody = Some(comments_body);
+    }
     document.body = Some(body);
     Some((dom, document))
+}
+
+/// The page's text in the format the options name, or None (see `bare_extraction`).
+pub fn extract(
+    html: impl AsRef<[u8]>,
+    options: &Options,
+    prune_xpath: &[XPath],
+    record_id: Option<&str>,
+) -> Option<String> {
+    extract_with(html, options, prune_xpath, record_id, &mut Stages::default())
+}
+
+/// `extract` with the escalation's stages given.
+pub fn extract_with(
+    html: impl AsRef<[u8]>,
+    options: &Options,
+    prune_xpath: &[XPath],
+    record_id: Option<&str>,
+    stages: &mut Stages<'_>,
+) -> Option<String> {
+    internal_extraction(html, options, prune_xpath, record_id, stages).and_then(|(_, document)| document.text)
+}
+
+/// The page's document, its metadata extracted, with its text in the format the options name, or
+/// None.
+pub fn extract_with_metadata(
+    html: impl AsRef<[u8]>,
+    options: &Options,
+    prune_xpath: &[XPath],
+    record_id: Option<&str>,
+) -> Option<(Dom, Document)> {
+    let options = Options { with_metadata: true, ..options.clone() };
+    internal_extraction(html, &options, prune_xpath, record_id, &mut Stages::default())
+}
+
+/// The extraction and the conversion to the output format.
+fn internal_extraction(
+    html: impl AsRef<[u8]>,
+    options: &Options,
+    prune_xpath: &[XPath],
+    record_id: Option<&str>,
+    stages: &mut Stages<'_>,
+) -> Option<(Dom, Document)> {
+    assert!(options.format != Format::Python, "'python' format only usable in bare_extraction() function");
+    let (mut dom, mut document) = bare_extraction_with(html, options, prune_xpath, stages)?;
+    // the text formats only give the ID and fingerprint in their metadata header
+    if !options.format.is_text() || options.with_metadata {
+        document.id = record_id.map(str::to_owned);
+        if let Some(raw_text) = &document.raw_text {
+            let title = document.title.as_deref().unwrap_or("None");
+            document.fingerprint = Some(content_fingerprint(&format!("{title} {raw_text}")));
+        }
+    }
+    document.text = Some(determine_returnstring(&mut dom, &mut document, options));
+    Some((dom, document))
+}
+
+/// The document in the output format, NFC-normalized.
+pub fn determine_returnstring(dom: &mut Dom, document: &mut Document, options: &Options) -> String {
+    let body = document.body.unwrap_or_else(|| dom.element("body"));
+    let returned = match options.format {
+        Format::Xml | Format::XmlTei => {
+            // last cleaning
+            for element in dom.descendants(body) {
+                if dom.is_empty(element)
+                    && dom.text(element).is_none_or(str::is_empty)
+                    && dom.tail(element).is_none_or(str::is_empty)
+                    && !keeps_empty(dom, element)
+                {
+                    delete_element(dom, element, false);
+                }
+            }
+            control_xml_output(dom, document, options)
+        }
+        Format::Csv => xml_to_csv(dom, document, options.formatting),
+        Format::Json => build_json_output(dom, document, options.with_metadata),
+        Format::Html => build_html_output(dom, document, options.with_metadata),
+        _ => {
+            let mut header = String::new();
+            if options.with_metadata {
+                let fields: String = META_ATTRIBUTES
+                    .iter()
+                    .filter_map(|attribute| metadata_value(document, attribute).map(|value| (attribute, value)))
+                    .map(|(attribute, value)| match value {
+                        MetaValue::Text(text) => format!("{attribute}: {}\n", yaml_scalar(&text)),
+                        MetaValue::List(items) => format!("{attribute}: {}\n", python_list(&items)),
+                    })
+                    .collect();
+                header = format!("---\n{fields}---\n");
+            }
+            let mut text = format!("{header}{}", xml_to_text(dom, Some(body), options.formatting));
+            if let Some(comments_body) = document.commentsbody {
+                text =
+                    format!("{text}\n{}", xml_to_text(dom, Some(comments_body), options.formatting)).trim().to_owned();
+            }
+            text
+        }
+    };
+    normalize_unicode(&returned)
+}
+
+/// A metadata value: text, or a list (categories, tags).
+pub enum MetaValue {
+    Text(String),
+    List(Vec<String>),
+}
+
+/// A metadata field of the document by its name, when set.
+pub fn metadata_value(document: &Document, attribute: &str) -> Option<MetaValue> {
+    let text = |value: &Option<String>| value.clone().filter(|value| !value.is_empty()).map(MetaValue::Text);
+    match attribute {
+        "title" => text(&document.title),
+        "author" => text(&document.author),
+        "url" => text(&document.url),
+        "hostname" => text(&document.hostname),
+        "description" => text(&document.description),
+        "sitename" => text(&document.sitename),
+        "date" => text(&document.date),
+        "categories" => (!document.categories.is_empty()).then(|| MetaValue::List(document.categories.clone())),
+        "tags" => (!document.tags.is_empty()).then(|| MetaValue::List(document.tags.clone())),
+        "fingerprint" => text(&document.fingerprint),
+        "id" => text(&document.id),
+        "license" => text(&document.license),
+        "language" => text(&document.language),
+        "image" => text(&document.image),
+        "pagetype" => text(&document.pagetype),
+        "filedate" => text(&document.filedate),
+        _ => None,
+    }
+}
+
+const YAML_RESERVED: &[&str] = &["true", "false", "yes", "no", "on", "off", "y", "n", "null", "none", "~"];
+
+/// A metadata string as a YAML scalar: plain when it can be, else double-quoted JSON.
+pub fn yaml_scalar(value: &str) -> String {
+    let plain = !value.is_empty()
+        && value == value.trim_matches(py_isspace)
+        && value.chars().next().is_some_and(py_isalpha)
+        && !value.contains(": ")
+        && !value.contains(" #")
+        && !value.ends_with(':')
+        && !YAML_RESERVED.contains(&value.to_lowercase().as_str())
+        && value.chars().all(|ch| ch >= ' ' && ch != '\u{7f}');
+    if plain { value.to_owned() } else { json_string(value) }
+}
+
+/// A list as a flow sequence: `['a', 'b']`.
+fn python_list(items: &[String]) -> String {
+    let quoted: Vec<String> = items.iter().map(|item| python_repr(item)).collect();
+    format!("[{}]", quoted.join(", "))
+}
+
+/// A string written as a quoted literal: single quotes unless it holds one and no double quote.
+pub fn python_repr(text: &str) -> String {
+    let quote = if text.contains('\'') && !text.contains('"') { '"' } else { '\'' };
+    let mut out = String::new();
+    out.push(quote);
+    for ch in text.chars() {
+        match ch {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            ch if ch == quote => {
+                out.push('\\');
+                out.push(ch);
+            }
+            ch if is_printable(ch) => out.push(ch),
+            ch if (ch as u32) < 0x100 => {
+                let _ = write!(out, "\\x{:02x}", ch as u32);
+            }
+            ch if (ch as u32) < 0x10000 => {
+                let _ = write!(out, "\\u{:04x}", ch as u32);
+            }
+            ch => {
+                let _ = write!(out, "\\U{:08x}", ch as u32);
+            }
+        }
+    }
+    out.push(quote);
+    out
 }
 
 #[cfg(test)]

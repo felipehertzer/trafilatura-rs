@@ -13,8 +13,12 @@ fn the_article_text_comes_out_without_the_page_chrome() {
     let html = page(&format!(
         "<nav><a href='/'>Home</a> <a href='/news'>News</a></nav><article><h1>A story</h1><p>{PARAGRAPH}</p><p>{SECOND}</p><p>{THIRD}</p></article><footer>Copyright 2026 Site</footer>"
     ));
-    let options =
-        Options { with_metadata: true, url: Some("https://site.example.com/a-story".to_owned()), ..Options::default() };
+    let options = Options {
+        format: Format::Python,
+        with_metadata: true,
+        url: Some("https://site.example.com/a-story".to_owned()),
+        ..Options::default()
+    };
     let (_, document) = bare_extraction(&html, &options, &[]).unwrap();
     let text = document.text.unwrap();
     assert!(text.starts_with("A story\n"), "{text}");
@@ -29,13 +33,14 @@ fn the_callers_prune_expression_removes_its_part() {
         "<article><p>{PARAGRAPH}</p><div class='promo'><p>Subscribe to our great newsletter today, it is free and full of news.</p></div><p>{SECOND}</p></article>"
     ));
     let prune = [XPath::compiled("//div[@class='promo']")];
-    let (_, document) = bare_extraction(&html, &Options::default(), &prune).unwrap();
+    let options = Options { format: Format::Python, ..Options::default() };
+    let (_, document) = bare_extraction(&html, &options, &prune).unwrap();
     assert!(!document.text.unwrap().contains("Subscribe"));
 }
 
 #[test]
 fn an_empty_page_gives_nothing() {
-    assert!(bare_extraction(&page(""), &Options::default(), &[]).is_none());
+    assert!(bare_extraction(page(""), &Options::default(), &[]).is_none());
     assert!(bare_extraction("plain text", &Options::default(), &[]).is_none());
 }
 

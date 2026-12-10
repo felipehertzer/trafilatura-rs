@@ -7,7 +7,8 @@ use std::sync::LazyLock;
 
 use serde_json::Value;
 
-use crate::parse::{copy_clean_tree, decode, load_html};
+use crate::decoding::decode_file;
+use crate::parse::{copy_clean_tree, load_html};
 use crate::pattern::Pattern;
 use crate::settings::{BASELINE_INTERFACE_XPATH, BASIC_CLEAN_XPATH, DEDUPE_SCAN_CAP, MIN_DUPLICATE_LENGTH};
 use crate::tree::{Dom, Node};
@@ -272,7 +273,7 @@ const SCRAPED_TAGS: &[&str] = &["blockquote", "code", "p", "pre", "q", "quote"];
 /// for no HTML, an empty body.
 pub fn baseline(html: impl AsRef<[u8]>) -> (Dom, Node, String, usize) {
     let mut dom = Dom::new();
-    let Some(tree) = load_html(&mut dom, &decode(html.as_ref())) else {
+    let Some(tree) = load_html(&mut dom, &decode_file(html.as_ref(), None)) else {
         let body = dom.element("body");
         return (dom, body, String::new(), 0);
     };
@@ -372,7 +373,7 @@ const BLOCK_ELEMS: &[&str] = &[
 /// (scripts, styles, navigation...). Empty for no HTML and for a document without a body (a feed).
 pub fn html2txt(html: impl AsRef<[u8]>, clean: bool) -> String {
     let mut dom = Dom::new();
-    let Some(tree) = load_html(&mut dom, &decode(html.as_ref())) else { return String::new() };
+    let Some(tree) = load_html(&mut dom, &decode_file(html.as_ref(), None)) else { return String::new() };
     if !dom.iter_tags(tree, &["body"]).into_iter().any(|body| body != tree) {
         return String::new();
     }

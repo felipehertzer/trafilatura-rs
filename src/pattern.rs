@@ -153,6 +153,21 @@ impl Pattern {
         }
     }
 
+    /// Every capture group of the first match that starts at byte `start` or later; the text
+    /// before `start` still counts for lookbehinds and word boundaries.
+    pub fn captures_from(&self, text: &str, start: usize) -> Option<Vec<Option<(usize, usize)>>> {
+        match self {
+            Pattern::Plain(plain) => plain
+                .captures_at(text, start)
+                .map(|found| found.iter().map(|group| group.map(|group| (group.start(), group.end()))).collect()),
+            Pattern::Fancy(fancy) => fancy
+                .captures_from_pos(text, start)
+                .ok()
+                .flatten()
+                .map(|found| found.iter().map(|group| group.map(|group| (group.start(), group.end()))).collect()),
+        }
+    }
+
     /// Every non-overlapping match, as byte ranges.
     pub fn find_all(&self, text: &str) -> Vec<(usize, usize)> {
         match self {

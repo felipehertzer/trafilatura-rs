@@ -4,7 +4,7 @@ use crate::parse::load_html;
 fn metadata_of(html: &str, url: Option<&str>) -> Document {
     let mut dom = Dom::new();
     let tree = load_html(&mut dom, html).unwrap();
-    extract_metadata_tree(&mut dom, tree, url, &HashSet::new())
+    extract_metadata_tree(&mut dom, tree, url, &crate::settings::DateParams::new(true), &HashSet::new())
 }
 
 #[test]

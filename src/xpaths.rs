@@ -7,7 +7,8 @@ use crate::pattern::Pattern;
 use crate::tree::{Dom, Node};
 use crate::xpath::XPath;
 
-fn alt(tokens: &[&str]) -> String {
+/// The tokens as a regex alternation; an empty group is refused (it would match every element).
+pub fn alt(tokens: &[&str]) -> String {
     assert!(!tokens.is_empty(), "an empty token group would match every element");
     tokens.join("|")
 }

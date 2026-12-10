@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
+use crate::config::Config;
 use crate::tree::{Dom, Node};
 use crate::xpath::XPath;
 
@@ -15,9 +16,89 @@ pub enum Focus {
     Recall,
 }
 
+/// The output formats; `Python` is the document itself, for `bare_extraction` only.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Format {
+    Csv,
+    Html,
+    Json,
+    Markdown,
+    #[default]
+    Txt,
+    Xml,
+    XmlTei,
+    Python,
+}
+
+impl Format {
+    /// The format of a name (`txt`, `markdown`, `xmltei`...).
+    pub fn parse(name: &str) -> Option<Format> {
+        Some(match name {
+            "csv" => Format::Csv,
+            "html" => Format::Html,
+            "json" => Format::Json,
+            "markdown" => Format::Markdown,
+            "txt" => Format::Txt,
+            "xml" => Format::Xml,
+            "xmltei" => Format::XmlTei,
+            "python" => Format::Python,
+            _ => return None,
+        })
+    }
+
+    /// The format's name.
+    pub fn name(self) -> &'static str {
+        match self {
+            Format::Csv => "csv",
+            Format::Html => "html",
+            Format::Json => "json",
+            Format::Markdown => "markdown",
+            Format::Txt => "txt",
+            Format::Xml => "xml",
+            Format::XmlTei => "xmltei",
+            Format::Python => "python",
+        }
+    }
+
+    /// The text formats, whose metadata header holds only the ID and fingerprint.
+    pub fn is_text(self) -> bool {
+        matches!(self, Format::Markdown | Format::Txt)
+    }
+}
+
+/// What the date extraction is told.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DateParams {
+    /// The original publication date rather than the last update.
+    pub original_date: bool,
+    /// Search the whole page when the usual places hold no date.
+    pub extensive_search: bool,
+    /// The latest date taken, `YYYY-MM-DD`.
+    pub max_date: Option<String>,
+    /// The earliest date taken, `YYYY-MM-DD`.
+    pub min_date: Option<String>,
+    /// The date's format, as strftime writes it (`%Y-%m-%d` by default).
+    pub outputformat: Option<String>,
+}
+
+impl DateParams {
+    /// The defaults: the original date, up to today.
+    pub fn new(extensive: bool) -> DateParams {
+        DateParams {
+            original_date: true,
+            extensive_search: extensive,
+            max_date: Some(crate::utils::today()),
+            min_date: None,
+            outputformat: None,
+        }
+    }
+}
+
 /// The extraction's options.
 #[derive(Clone, Debug)]
 pub struct Options {
+    pub config: Config,
+    pub format: Format,
     /// Skip the fallback extractors (readability, jusText) and their comparison.
     pub fast: bool,
     pub focus: Focus,
@@ -28,19 +109,52 @@ pub struct Options {
     pub images: bool,
     /// Extract the tables.
     pub tables: bool,
-    pub with_metadata: bool,
-    /// The page's URL; once the page is loaded, the URL its links resolve against.
-    pub url: Option<String>,
-    pub author_blacklist: HashSet<String>,
+    /// Leave out the segments seen too often, and the documents seen before.
+    pub dedup: bool,
+    /// The cache of the texts seen, instead of the shared one.
+    pub dedup_cache: Option<std::sync::Arc<crate::deduplication::LruCache>>,
+    /// The texts this extraction counted (set for each extraction).
+    pub dedup_seen: Option<crate::deduplication::SeenTexts>,
+    /// The language a document must be in (ISO 639-1).
+    pub lang: Option<String>,
     pub min_extracted_size: usize,
     pub min_output_size: usize,
     pub min_output_comm_size: usize,
+    pub min_duplcheck_size: usize,
+    pub max_repetitions: usize,
+    pub max_file_size: usize,
+    pub min_file_size: usize,
     pub max_tree_size: Option<usize>,
+    /// Where the page comes from, for the logs.
+    pub source: Option<String>,
+    /// The page's URL; once the page is loaded, the URL its links resolve against.
+    pub url: Option<String>,
+    pub with_metadata: bool,
+    /// Only documents with a date, a title and a URL.
+    pub only_with_metadata: bool,
+    pub tei_validation: bool,
+    pub date_params: DateParams,
+    pub author_blacklist: HashSet<String>,
+    pub url_blacklist: HashSet<String>,
+    /// The elements the cleaning removes with their content (the fork's MANUALLY_CLEANED, which
+    /// its users change at run time).
+    pub cleaned_tags: Vec<String>,
+    /// The elements the cleaning unwraps, their content kept (the fork's MANUALLY_STRIPPED).
+    pub stripped_tags: Vec<String>,
 }
 
 impl Default for Options {
     fn default() -> Options {
+        Options::with_config(Config::default())
+    }
+}
+
+impl Options {
+    /// The defaults, with the sizes of a settings file.
+    pub fn with_config(config: Config) -> Options {
+        let size = |key: &str| config.get_int(key).map_or(0, |value| value.max(0) as usize);
         Options {
+            format: Format::Txt,
             fast: false,
             focus: Focus::Balanced,
             comments: true,
@@ -48,14 +162,148 @@ impl Default for Options {
             links: false,
             images: false,
             tables: true,
-            with_metadata: false,
+            dedup: false,
+            dedup_cache: None,
+            dedup_seen: None,
+            lang: None,
+            min_extracted_size: size("MIN_EXTRACTED_SIZE"),
+            min_output_size: size("MIN_OUTPUT_SIZE"),
+            min_output_comm_size: size("MIN_OUTPUT_COMM_SIZE"),
+            min_duplcheck_size: size("MIN_DUPLCHECK_SIZE"),
+            max_repetitions: size("MAX_REPETITIONS"),
+            max_file_size: size("MAX_FILE_SIZE"),
+            min_file_size: size("MIN_FILE_SIZE"),
+            max_tree_size: config.get_optional_int("MAX_TREE_SIZE"),
+            source: None,
             url: None,
+            with_metadata: false,
+            only_with_metadata: false,
+            tei_validation: false,
+            date_params: DateParams::new(config.get_bool("EXTENSIVE_DATE_SEARCH").unwrap_or(true)),
             author_blacklist: HashSet::new(),
-            min_extracted_size: 250,
-            min_output_size: 1,
-            min_output_comm_size: 1,
-            max_tree_size: None,
+            url_blacklist: HashSet::new(),
+            cleaned_tags: MANUALLY_CLEANED.iter().map(|tag| (*tag).to_owned()).collect(),
+            stripped_tags: MANUALLY_STRIPPED.iter().map(|tag| (*tag).to_owned()).collect(),
+            config,
         }
+    }
+}
+
+impl Options {
+    /// The options for a page at `url`: its URL set, and the source following it unless the
+    /// caller gave one of its own.
+    pub fn for_url(&self, url: &str) -> Options {
+        let mut options = self.clone();
+        if options.url.as_deref() != Some(url) {
+            if options.source.is_none() || options.source == options.url {
+                options.source = Some(url.to_owned());
+            }
+            options.url = Some(url.to_owned());
+        }
+        options
+    }
+}
+
+/// The keyword arguments of `bare_extraction` and `extract`, with their defaults (`extract`'s
+/// output format, txt; `bare_extraction`'s is python).
+#[derive(Clone, Debug)]
+pub struct Args {
+    pub url: Option<String>,
+    pub record_id: Option<String>,
+    pub fast: bool,
+    pub favor_precision: bool,
+    pub favor_recall: bool,
+    pub include_comments: bool,
+    pub output_format: Format,
+    pub tei_validation: bool,
+    pub target_language: Option<String>,
+    pub include_tables: bool,
+    pub include_images: bool,
+    /// Markdown implies formatting unless this says otherwise.
+    pub include_formatting: Option<bool>,
+    pub include_links: bool,
+    pub deduplicate: bool,
+    /// The cache of the texts seen, instead of the shared one (deduplication on).
+    pub dedup_cache: Option<std::sync::Arc<crate::deduplication::LruCache>>,
+    pub date_extraction_params: Option<DateParams>,
+    pub with_metadata: bool,
+    pub only_with_metadata: bool,
+    pub url_blacklist: HashSet<String>,
+    pub author_blacklist: HashSet<String>,
+    pub prune_xpath: Vec<String>,
+    pub config: Option<Config>,
+}
+
+impl Default for Args {
+    fn default() -> Args {
+        Args {
+            url: None,
+            record_id: None,
+            fast: false,
+            favor_precision: false,
+            favor_recall: false,
+            include_comments: true,
+            output_format: Format::Txt,
+            tei_validation: false,
+            target_language: None,
+            include_tables: true,
+            include_images: false,
+            include_formatting: None,
+            include_links: false,
+            deduplicate: false,
+            dedup_cache: None,
+            date_extraction_params: None,
+            with_metadata: false,
+            only_with_metadata: false,
+            url_blacklist: HashSet::new(),
+            author_blacklist: HashSet::new(),
+            prune_xpath: Vec::new(),
+            config: None,
+        }
+    }
+}
+
+impl Args {
+    /// The options the arguments make.
+    pub fn options(&self) -> Options {
+        let mut options = Options::with_config(self.config.clone().unwrap_or_default());
+        options.format = self.output_format;
+        options.source = self.url.clone();
+        options.fast = self.fast;
+        options.focus = if self.favor_recall {
+            Focus::Recall
+        } else if self.favor_precision {
+            Focus::Precision
+        } else {
+            Focus::Balanced
+        };
+        options.comments = self.include_comments;
+        options.formatting = self.include_formatting.unwrap_or(self.output_format == Format::Markdown);
+        options.links = self.include_links;
+        options.images = self.include_images;
+        options.tables = self.include_tables;
+        options.dedup = self.deduplicate || self.dedup_cache.is_some();
+        options.dedup_cache.clone_from(&self.dedup_cache);
+        options.lang = self.target_language.clone();
+        options.url = self.url.clone();
+        options.only_with_metadata = self.only_with_metadata;
+        options.tei_validation = self.tei_validation;
+        options.author_blacklist = self.author_blacklist.clone();
+        options.url_blacklist = self.url_blacklist.clone();
+        options.with_metadata = self.with_metadata
+            || self.only_with_metadata
+            || !self.url_blacklist.is_empty()
+            || !self.author_blacklist.is_empty()
+            || self.output_format == Format::XmlTei;
+        if let Some(params) = &self.date_extraction_params {
+            options.date_params = params.clone();
+        }
+        options
+    }
+
+    /// The prune expressions compiled.
+    pub fn prune_expressions(&self) -> Result<Vec<XPath>, String> {
+        self.prune_xpath.iter().map(|source| XPath::new(source)).collect()
     }
 }
 
@@ -82,6 +330,8 @@ pub struct Document {
     pub raw_text: Option<String>,
     pub text: Option<String>,
     pub comments: Option<String>,
+    /// The day of the extraction.
+    pub filedate: Option<String>,
 }
 
 /// Elements removed when empty.

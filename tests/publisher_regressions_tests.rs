@@ -7,6 +7,7 @@ mod common;
 
 use common::{bare, bare_text, cases, dumps, metadata, metadata_without, string};
 use serde_json::{Value, json};
+use std::fmt::Write;
 use trafilatura::baseline;
 use trafilatura::external::wraps_own_extraction;
 use trafilatura::htmlprocessing::{
@@ -1313,7 +1314,7 @@ fn test_the_story_credit_is_read_under_a_headline_inside_a_block_bylines_skip() 
     for (id, params) in cases(FILE, "test_the_story_credit_is_read_under_a_headline_inside_a_block_bylines_skip") {
         let mut head = "<title>Bridge opens next month</title>".to_owned();
         if let Some(meta_author) = params["meta_author"].as_str() {
-            head += &format!(r#"<meta name="author" content="{meta_author}">"#);
+            let _ = write!(head, r#"<meta name="author" content="{meta_author}">"#);
         }
         let body =
             format!(r#"<div class="title"><h1>Bridge opens next month</h1></div><p>By Jane Doe</p><p>{}</p>"#, p(2));

@@ -17,12 +17,14 @@ use crate::settings::{
 };
 use crate::tree::{Dom, LiveIter, Node};
 use crate::utils::{
-    FORMATTING_PROTECTED, SPACING_PROTECTED, char_len, image_src, safe_relative_url, text_chars_test, trim,
+    FORMATTING_PROTECTED, SPACING_PROTECTED, char_len, image_src, safe_relative_url, sanitize_tree, text_chars_test,
+    trim,
 };
-use crate::xmlout::delete_element;
+use crate::xmlout::{delete_element, separates_inline, strip_block_whitespace};
 use crate::xpath::XPath;
 use crate::xpaths::{
-    BODY_XPATH, DISCARD_IMAGE_ELEMENTS, OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, TEASER_DISCARD_XPATH,
+    BODY_XPATH, COMMENTS_DISCARD_XPATH, COMMENTS_DIV_TEXT_XPATH, COMMENTS_XPATH, DISCARD_IMAGE_ELEMENTS,
+    OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, TEASER_DISCARD_XPATH,
 };
 
 /// Internal attributes carried onto a rewired element.
@@ -55,9 +57,9 @@ fn mark_done(dom: &mut Dom, node: Node) {
     dom.set_tag(node, "done");
 }
 
-fn handle_titles(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
+pub fn handle_titles(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
     let title = if dom.is_empty(element) {
-        process_node(dom, element)
+        process_node(dom, element, options)
     } else {
         let title = dom.deep_copy(element);
         dom.strip_elements(title, |tag| tag == "done", true);
@@ -75,8 +77,8 @@ fn handle_titles(dom: &mut Dom, element: Node, options: &Options) -> Option<Node
     title.filter(|title| is_text_element(dom, Some(*title)))
 }
 
-fn handle_formatting(dom: &mut Dom, element: Node) -> Option<Node> {
-    let formatting = process_node(dom, element)?;
+pub fn handle_formatting(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
+    let formatting = process_node(dom, element, options)?;
     if dom.parent(element).is_some_and(|parent| FORMATTING_PROTECTED.contains(&dom.tag(parent))) {
         return Some(formatting);
     }
@@ -109,7 +111,7 @@ fn process_nested_elements(dom: &mut Dom, child: Node, new_child: Node, options:
                 dom.set_tail(last, Some(joined));
                 dom.set_tail(sub, None);
             }
-            let processed = handle_textnode(dom, sub, false, false);
+            let processed = handle_textnode(dom, sub, options, false, false);
             define_newelem(dom, processed, new_child, false);
         }
         mark_done(dom, sub);
@@ -185,7 +187,7 @@ fn define_newelem(dom: &mut Dom, processed: Option<Node>, orig: Node, keep_child
     }
 }
 
-fn handle_lists(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
+pub fn handle_lists(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
     let tag = dom.tag(element).to_owned();
     let processed = dom.element(&tag);
     if text_chars_test(dom.text(element)) {
@@ -200,7 +202,7 @@ fn handle_lists(dom: &mut Dom, element: Node, options: &Options) -> Option<Node>
         }
         let new_child = dom.element("item");
         if dom.is_empty(child) {
-            if let Some(processed_child) = process_node(dom, child) {
+            if let Some(processed_child) = process_node(dom, child, options) {
                 let parts: Vec<&str> = [dom.text(processed_child), dom.tail(processed_child)]
                     .into_iter()
                     .flatten()
@@ -267,7 +269,7 @@ fn code_block_language(dom: &Dom, element: Node) -> Option<String> {
     hints.into_iter().find(|hint| CODE_LANGUAGE.is_match(hint))
 }
 
-fn handle_code_blocks(dom: &mut Dom, element: Node) -> Node {
+pub fn handle_code_blocks(dom: &mut Dom, element: Node) -> Node {
     let language = code_block_language(dom, element);
     let processed = dom.deep_copy(element);
     for child in dom.iter(element) {
@@ -283,7 +285,7 @@ fn handle_code_blocks(dom: &mut Dom, element: Node) -> Node {
     processed
 }
 
-fn handle_quotes(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
+pub fn handle_quotes(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
     if is_code_block_element(dom, element) {
         return Some(handle_code_blocks(dom, element));
     }
@@ -298,7 +300,12 @@ fn handle_quotes(dom: &mut Dom, element: Node, options: &Options) -> Option<Node
     None
 }
 
-fn handle_other_elements(dom: &mut Dom, element: Node, potential_tags: &HashSet<String>) -> Option<Node> {
+pub fn handle_other_elements(
+    dom: &mut Dom,
+    element: Node,
+    potential_tags: &HashSet<String>,
+    options: &Options,
+) -> Option<Node> {
     if dom.is(element, "div") && dom.get_or_empty(element, "class").contains("w3-code") {
         return Some(handle_code_blocks(dom, element));
     }
@@ -308,7 +315,7 @@ fn handle_other_elements(dom: &mut Dom, element: Node, potential_tags: &HashSet<
     if !dom.is_empty(element) && !text_chars_test(dom.text(element)) {
         return None;
     }
-    let processed = handle_textnode(dom, element, false, true)?;
+    let processed = handle_textnode(dom, element, options, false, true)?;
     if !text_chars_test(dom.text(processed)) {
         return None;
     }
@@ -317,14 +324,14 @@ fn handle_other_elements(dom: &mut Dom, element: Node, potential_tags: &HashSet<
     Some(processed)
 }
 
-fn handle_paragraphs(
+pub fn handle_paragraphs(
     dom: &mut Dom,
     element: Node,
     potential_tags: &HashSet<String>,
     options: &Options,
 ) -> Option<Node> {
     if dom.is_empty(element) {
-        return process_node(dom, element);
+        return process_node(dom, element, options);
     }
     let tag = dom.tag(element).to_owned();
     let processed = dom.element(&tag);
@@ -343,7 +350,7 @@ fn handle_paragraphs(
     dom.strip_tags(element, |tag| unexpected.contains(tag));
     let mut iter = LiveIter::with_self(dom, element, &[]);
     while let Some(child) = iter.next(dom) {
-        if let Some(processed_child) = handle_textnode(dom, child, false, true) {
+        if let Some(processed_child) = handle_textnode(dom, child, options, false, true) {
             if dom.is(processed_child, "p") {
                 let parts: Vec<String> = [dom.text(processed), dom.text(processed_child)]
                     .into_iter()
@@ -429,7 +436,12 @@ pub fn handle_image(dom: &mut Dom, element: Node, options: Option<&Options>) -> 
 }
 
 /// Process a text element by what it is.
-fn handle_textelem(dom: &mut Dom, element: Node, potential_tags: &HashSet<String>, options: &Options) -> Option<Node> {
+pub fn handle_textelem(
+    dom: &mut Dom,
+    element: Node,
+    potential_tags: &HashSet<String>,
+    options: &Options,
+) -> Option<Node> {
     let tag = dom.tag(element).to_owned();
     match tag.as_str() {
         "list" => handle_lists(dom, element, options),
@@ -438,7 +450,7 @@ fn handle_textelem(dom: &mut Dom, element: Node, potential_tags: &HashSet<String
         "p" => handle_paragraphs(dom, element, potential_tags, options),
         "lb" => {
             if text_chars_test(dom.tail(element)) {
-                let this = process_node(dom, element)?;
+                let this = process_node(dom, element, options)?;
                 let paragraph = dom.element("p");
                 let tail = dom.tail(this).map(str::to_owned);
                 dom.set_text(paragraph, tail);
@@ -447,10 +459,287 @@ fn handle_textelem(dom: &mut Dom, element: Node, potential_tags: &HashSet<String
                 None
             }
         }
-        _ if INLINE_CONSUMING.contains(&tag.as_str()) => handle_formatting(dom, element),
+        _ if INLINE_CONSUMING.contains(&tag.as_str()) => handle_formatting(dom, element, options),
+        "table" if potential_tags.contains("table") => handle_table(dom, element, potential_tags, options),
         "graphic" if potential_tags.contains("graphic") => handle_image(dom, element, Some(options)),
-        _ => handle_other_elements(dom, element, potential_tags),
+        _ => handle_other_elements(dom, element, potential_tags, options),
     }
+}
+
+// ---- tables ----
+
+const TABLE_ELEMS: &[&str] = &["td", "th"];
+/// The most columns or rows a cell spans.
+const MAX_SPAN: usize = 100;
+
+/// A new output cell, a header one when asked.
+fn define_cell_type(dom: &mut Dom, is_header: bool) -> Node {
+    let cell = dom.element("cell");
+    if is_header {
+        dom.set(cell, "role", "head");
+    }
+    cell
+}
+
+/// The value of a decimal digit of any script.
+fn decimal_value(ch: char) -> Option<u32> {
+    use crate::category::{GeneralCategory, get_general_category};
+    if get_general_category(ch) != GeneralCategory::DecimalNumber {
+        return None;
+    }
+    // the digits of a script run from 0 to 9 without a gap
+    let mut value = 0;
+    let mut code = ch as u32;
+    while value < 9
+        && let Some(previous) = char::from_u32(code - 1)
+        && get_general_category(previous) == GeneralCategory::DecimalNumber
+    {
+        value += 1;
+        code -= 1;
+    }
+    Some(value)
+}
+
+/// A cell's colspan or rowspan: 1 unless a decimal number, at most `MAX_SPAN`.
+pub fn span(dom: &Dom, cell: Node, attr: &str) -> usize {
+    let value = dom.get(cell, attr).unwrap_or("1");
+    let digits: Option<Vec<u32>> = value.chars().map(decimal_value).collect();
+    match digits {
+        Some(digits) if !digits.is_empty() => {
+            let number =
+                digits.iter().fold(0usize, |number, digit| number.saturating_mul(10).saturating_add(*digit as usize));
+            number.min(MAX_SPAN)
+        }
+        _ => 1,
+    }
+}
+
+/// Empty cells for the columns a cell of an earlier row still spans, at the row's current place.
+fn flush_rowspan_phantoms(dom: &mut Dom, rowspan_map: &mut HashMap<usize, usize>, newrow: Node) {
+    loop {
+        let column = dom.len(newrow);
+        let Some(left) = rowspan_map.get_mut(&column) else { break };
+        *left -= 1;
+        if *left == 0 {
+            rowspan_map.remove(&column);
+        }
+        let cell = define_cell_type(dom, false);
+        dom.append(newrow, cell);
+    }
+}
+
+/// Close a row: the spanned columns after it, padding to the table's width; kept if not empty.
+fn finalize_row(dom: &mut Dom, newtable: Node, newrow: Node, rowspan_map: &mut HashMap<usize, usize>, max_cols: usize) {
+    flush_rowspan_phantoms(dom, rowspan_map, newrow);
+    while dom.len(newrow) < max_cols {
+        let cell = define_cell_type(dom, false);
+        dom.append(newrow, cell);
+    }
+    if dom
+        .children(newrow)
+        .iter()
+        .any(|cell| dom.text(*cell).is_some_and(|text| !text.is_empty()) || !dom.is_empty(*cell))
+    {
+        dom.append(newtable, newrow);
+    }
+}
+
+/// A source cell's content in the new cell, its inline and block children rebuilt.
+fn fill_cell(
+    dom: &mut Dom,
+    new_cell: Node,
+    cell: Node,
+    nested_elems: &HashSet<Node>,
+    ptags_with_div: &HashSet<String>,
+    options: &Options,
+) {
+    if dom.is_empty(cell) {
+        if let Some(processed) = process_node(dom, cell, options) {
+            let (text, tail) = (dom.text(processed).map(str::to_owned), dom.tail(processed).map(str::to_owned));
+            dom.set_text(new_cell, text);
+            dom.set_tail(new_cell, tail);
+        }
+        return;
+    }
+    let (text, tail) = (dom.text(cell).map(str::to_owned), dom.tail(cell).map(str::to_owned));
+    dom.set_text(new_cell, text);
+    dom.set_tail(new_cell, tail);
+    // renamed before the walk, so that formatting wraps orphan spans in paragraphs
+    mark_done(dom, cell);
+    let mut walk = LiveIter::descendants(dom, cell, &[]);
+    while let Some(child) = walk.next(dom) {
+        if dom.is(child, "done") {
+            continue;
+        }
+        if nested_elems.contains(&child) {
+            // nested tables are left to the main loop, their tail goes to the cell holding them
+            if dom.is(child, "table")
+                && dom
+                    .ancestors(child)
+                    .into_iter()
+                    .find(|ancestor| dom.is(*ancestor, "table"))
+                    .is_some_and(|outer| !nested_elems.contains(&outer))
+            {
+                append_block(dom, new_cell, None, child);
+                dom.set_tail(child, None);
+            }
+            continue;
+        }
+        if separates_inline(dom, child) && !text_chars_test(dom.tail(child)) {
+            dom.sub_element(new_cell, "lb");
+            mark_done(dom, child);
+            continue;
+        }
+        let tag = dom.tag(child).to_owned();
+        let processed = if TABLE_ELEMS.contains(&tag.as_str()) {
+            // a stray cell from malformed HTML
+            dom.set_tag(child, "cell");
+            handle_textnode(dom, child, options, false, true)
+        } else if INLINE_CONSUMING.contains(&tag.as_str()) {
+            // an inline wrapper with children and no text of its own is carried whole
+            handle_textnode(dom, child, options, false, true).or_else(|| (!dom.is_empty(child)).then_some(child))
+        } else if tag == "list" {
+            // lists in cells only in recall mode: noise otherwise
+            let processed_list = handle_lists(dom, child, options);
+            append_block(dom, new_cell, if options.focus == Focus::Recall { processed_list } else { None }, child);
+            continue;
+        } else {
+            handle_textelem(dom, child, ptags_with_div, options)
+        };
+        define_newelem(dom, processed, new_cell, true);
+        mark_done(dom, child);
+    }
+}
+
+/// A table as rows of cells: captions first, spanned cells as empty cells, every row as wide as
+/// the widest; None for a table with no content.
+pub fn handle_table(dom: &mut Dom, table: Node, potential_tags: &HashSet<String>, options: &Options) -> Option<Node> {
+    let newtable = dom.element("table");
+    let mut ptags_with_div = potential_tags.clone();
+    ptags_with_div.insert("div".to_owned());
+    dom.strip_tags(table, |tag| matches!(tag, "thead" | "tbody" | "tfoot"));
+    // the elements of nested tables: left to the main loop, which handles each table
+    let nested_elems: HashSet<Node> = dom
+        .descendants(table)
+        .into_iter()
+        .filter(|elem| dom.is(*elem, "table"))
+        .flat_map(|nested| dom.iter(nested))
+        .collect();
+    // direct children only; orphan cells join the current row but do not count for the width
+    let mut rows: Vec<Vec<Node>> = vec![Vec::new()];
+    let mut captions: Vec<String> = Vec::new();
+    let mut max_cols = 0;
+    for elem in dom.children(table).to_vec() {
+        let tag = dom.tag(elem).to_owned();
+        if tag == "tr" {
+            let cells: Vec<Node> =
+                dom.children(elem).iter().copied().filter(|cell| TABLE_ELEMS.contains(&dom.tag(*cell))).collect();
+            max_cols = max_cols.max(cells.iter().map(|cell| span(dom, *cell, "colspan")).sum());
+            rows.push(cells);
+        } else if TABLE_ELEMS.contains(&tag.as_str()) {
+            rows.last_mut().expect("a row").push(elem);
+            continue;
+        } else if tag == "caption" {
+            captions.push(dom.itertext(elem).join(" ").trim().to_owned());
+            // its text is taken: not to be emitted again; images are left to the main loop
+            for sub in dom.descendants(elem) {
+                if dom.is(sub, "graphic") {
+                    dom.set_tail(sub, None);
+                } else {
+                    mark_done(dom, sub);
+                }
+            }
+        } else if tag == "table" {
+            continue;
+        }
+        mark_done(dom, elem);
+    }
+    let max_cols = max_cols.min(MAX_SPAN);
+    for caption in captions.into_iter().filter(|caption| !caption.is_empty()) {
+        let caption_cell = define_cell_type(dom, true);
+        dom.set_text(caption_cell, Some(caption));
+        let caption_row = dom.element("row");
+        dom.append(caption_row, caption_cell);
+        finalize_row(dom, newtable, caption_row, &mut HashMap::new(), max_cols);
+    }
+    let mut header_row_emitted = false;
+    // the columns that cells of earlier rows still span, with the rows left
+    let mut rowspan_map: HashMap<usize, usize> = HashMap::new();
+    for cells in rows {
+        let newrow = dom.element("row");
+        let mut row_has_th = false;
+        for cell in cells {
+            let is_header = dom.is(cell, "th") && !header_row_emitted;
+            row_has_th = row_has_th || is_header;
+            flush_rowspan_phantoms(dom, &mut rowspan_map, newrow);
+            let new_cell = define_cell_type(dom, is_header);
+            let colspan = span(dom, cell, "colspan");
+            let rowspan = span(dom, cell, "rowspan");
+            if rowspan > 1 {
+                let start = dom.len(newrow);
+                for column in start..start + colspan {
+                    rowspan_map.insert(column, rowspan - 1);
+                }
+            }
+            fill_cell(dom, new_cell, cell, &nested_elems, &ptags_with_div, options);
+            // empty cells stay, so that the columns stay aligned
+            dom.append(newrow, new_cell);
+            for _ in 1..colspan {
+                let padding = define_cell_type(dom, is_header);
+                dom.append(newrow, padding);
+            }
+            mark_done(dom, cell);
+        }
+        finalize_row(dom, newtable, newrow, &mut rowspan_map, max_cols);
+        header_row_emitted = header_row_emitted || row_has_th;
+    }
+    (!dom.is_empty(newtable)).then_some(newtable)
+}
+
+// ---- comments ----
+
+/// The comments of a page: the first comment section found, its blocks in a new body, and their
+/// text; the section is removed from the tree.
+pub fn extract_comments(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String) {
+    let comments_body = dom.element("body");
+    // not div: trouble with <div class="comment-author meta">
+    let potential_tags: HashSet<String> = TAG_CATALOG.iter().map(|tag| (*tag).to_owned()).collect();
+    for expression in COMMENTS_XPATH.iter() {
+        let Some(subtree) = expression.select(dom, tree).into_iter().next() else { continue };
+        let subtree = prune_unwanted_nodes(dom, subtree, &COMMENTS_DISCARD_XPATH, false, 0, false);
+        dom.strip_tags(subtree, |tag| tag == "ref" || tag == "span");
+        for elem in COMMENTS_DIV_TEXT_XPATH.select(dom, subtree) {
+            dom.set_tag(elem, "p");
+        }
+        for elem in dom.descendants(subtree) {
+            // the descendants of an appended block already belong to the output
+            if !potential_tags.contains(dom.tag(elem)) || dom.ancestors(elem).contains(&comments_body) {
+                continue;
+            }
+            let processed = if dom.is(elem, "p") && !dom.is_empty(elem) {
+                let processed = handle_paragraphs(dom, elem, &potential_tags, options);
+                if let Some(processed) = processed {
+                    let tail = dom.tail(elem).map(str::to_owned);
+                    dom.set_tail(processed, tail);
+                }
+                processed
+            } else {
+                handle_textnode(dom, elem, options, true, false)
+            };
+            if let Some(processed) = processed {
+                dom.clear_attrs(processed);
+                dom.append(comments_body, processed);
+            }
+        }
+        if !dom.is_empty(comments_body) {
+            delete_element(dom, subtree, false);
+            break;
+        }
+    }
+    sanitize_tree(dom, comments_body);
+    strip_block_whitespace(dom, comments_body);
+    let text = dom.itertext(comments_body).join(" ").trim().to_owned();
+    (comments_body, text)
 }
 
 static ARTICLE_END_MARK: LazyLock<Pattern> = LazyLock::new(|| {
@@ -547,6 +836,20 @@ pub fn recover_wild_text(
     potential_tags: Option<&HashSet<String>>,
     consumed: &HashSet<Node>,
 ) -> Node {
+    recover_wild_text_with_cap(dom, tree, result_body, options, potential_tags, consumed, DEDUPE_SCAN_CAP)
+}
+
+/// `recover_wild_text`, the substring check against the text kept so far skipped once that
+/// text is longer than `scan_cap` characters.
+pub fn recover_wild_text_with_cap(
+    dom: &mut Dom,
+    tree: Node,
+    result_body: Node,
+    options: &Options,
+    potential_tags: Option<&HashSet<String>>,
+    consumed: &HashSet<Node>,
+    scan_cap: usize,
+) -> Node {
     let mut potential: HashSet<String> = match potential_tags {
         Some(tags) => tags.clone(),
         None => TAG_CATALOG.iter().map(|tag| (*tag).to_owned()).collect(),
@@ -604,7 +907,7 @@ pub fn recover_wild_text(
                 continue;
             }
         }
-        let under_cap = char_len(&existing) <= DEDUPE_SCAN_CAP;
+        let under_cap = char_len(&existing) <= scan_cap;
         let fragment = if text_chars_test(dom.tail(processed)) {
             trim(&format!("{text}{}", dom.tail_or_empty(processed)))
         } else {
@@ -687,7 +990,7 @@ pub fn prune_unwanted_sections(
 
 /// Whether the page's paragraphs (outside other paragraphs) hold `minimum` characters. The whole
 /// page counts, also for a frame the pruning deleted.
-fn has_enough_paragraph_text(dom: &Dom, page: Node, minimum: usize) -> bool {
+pub fn has_enough_paragraph_text(dom: &Dom, page: Node, minimum: usize) -> bool {
     let mut length = 0;
     for paragraph in dom.iter_tags(page, &["p"]) {
         if !dom.has_ancestor(paragraph, |tag| tag == "p") {
@@ -799,7 +1102,7 @@ pub fn extract(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String, H
             let paragraph = dom.element("p");
             let text = dom.text(subtree).map(str::to_owned);
             dom.set_text(paragraph, text);
-            lead = process_node(dom, paragraph);
+            lead = process_node(dom, paragraph, options);
         }
         for elem in subelems {
             if dom.root(elem) == result_body {
@@ -820,7 +1123,7 @@ pub fn extract(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String, H
             {
                 let paragraph = dom.element("p");
                 dom.set_text(paragraph, tail);
-                if process_node(dom, paragraph).is_some() {
+                if process_node(dom, paragraph, options).is_some() {
                     dom.append(result_body, paragraph);
                 }
             }

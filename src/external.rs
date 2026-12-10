@@ -9,7 +9,7 @@ use crate::htmlprocessing::{
 };
 use crate::justext::{HEADINGS, extract_paragraphs, tidy_spacing};
 use crate::main_extractor::handle_image;
-use crate::parse::fragment_root;
+use crate::parse::fromstring;
 use crate::readability;
 use crate::settings::{Focus, Options};
 use crate::tree::{Dom, Node};
@@ -88,7 +88,7 @@ pub fn wraps_own_extraction(
 
 static P_TEXT: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(".//p//text()"));
 
-fn prefer_readability(
+pub fn prefer_readability(
     dom: &Dom,
     body: Node,
     algo_body: Node,
@@ -120,6 +120,34 @@ fn prefer_readability(
 /// Decide between the own extraction and the fallbacks' (readability on a raw copy of `tree`,
 /// jusText on a cleaned one).
 pub fn compare_extraction(dom: &mut Dom, tree: Node, body: Node, text: String, options: &Options) -> (Node, String) {
+    compare_extraction_with(dom, tree, body, text, options, &mut Fallbacks::default())
+}
+
+/// Readability's article from a tree.
+pub type Readability<'a> = Box<dyn FnMut(&mut Dom, Node) -> Node + 'a>;
+
+/// The fallback extractors, which a caller may replace to steer them: readability's article
+/// from a copy of the raw tree, and the jusText rescue on a cleaned copy.
+pub struct Fallbacks<'a> {
+    pub readability: Readability<'a>,
+    pub justext: crate::core::Rescue<'a>,
+}
+
+impl Default for Fallbacks<'_> {
+    fn default() -> Self {
+        Fallbacks { readability: Box::new(try_readability), justext: Box::new(justext_rescue) }
+    }
+}
+
+/// `compare_extraction` with the fallbacks given.
+pub fn compare_extraction_with(
+    dom: &mut Dom,
+    tree: Node,
+    body: Node,
+    text: String,
+    options: &Options,
+    fallbacks: &mut Fallbacks<'_>,
+) -> (Node, String) {
     let mut len_text = char_len(&text);
     if options.focus == Focus::Recall && len_text > options.min_extracted_size * 10 {
         return (body, text);
@@ -128,8 +156,7 @@ pub fn compare_extraction(dom: &mut Dom, tree: Node, body: Node, text: String, o
     if options.focus == Focus::Precision {
         prune_unwanted_nodes(dom, raw, &OVERALL_DISCARD_XPATH, false, 0, false);
     }
-    let summary = readability::summary(dom, raw);
-    let algo = handed_over(dom, summary);
+    let algo = (fallbacks.readability)(dom, raw);
     let algo_text = trim(&dom.text_content(algo));
     let len_algo = char_len(&algo_text);
     let (mut body, mut text) = (body, text);
@@ -143,7 +170,7 @@ pub fn compare_extraction(dom: &mut Dom, tree: Node, body: Node, text: String, o
     if unclean || len_text < options.min_extracted_size {
         let copy = dom.deep_copy(tree);
         let cleaned = tree_cleaning(dom, copy, options);
-        let (body2, text2) = justext_rescue(dom, cleaned, options);
+        let (body2, text2) = (fallbacks.justext)(dom, cleaned, options);
         let len_text2 = char_len(&text2);
         let accept = len_text2 > len_text
             || (unclean
@@ -162,27 +189,20 @@ pub fn compare_extraction(dom: &mut Dom, tree: Node, body: Node, text: String, o
     (body, text)
 }
 
-/// Readability's article as the extraction takes it over: as a fragment of a page, where a lone
-/// element (without text around it) is that element, a `<body>` of several parts is a `div`
-/// container (a `span` without blocks), and an element with text after it gets such a container.
-/// The page's own `<html>`, `<head>` and `<body>` inside the article leave their content in place.
+/// Readability's article from a copy of the tree, as the extraction takes it over (see
+/// `handed_over`).
+pub fn try_readability(dom: &mut Dom, tree: Node) -> Node {
+    let summary = readability::summary(dom, tree);
+    handed_over(dom, summary)
+}
+
+/// Readability's article as the extraction takes it over: written out as XML (its tail with it) and
+/// read back as a page by the HTML parser, where an element written empty (`<p/>`) closes at once,
+/// a lone element (without text around it) is that element and several parts get a `div`
+/// container (a `span` without blocks).
 fn handed_over(dom: &mut Dom, article: Node) -> Node {
-    if dom.is(article, "html") {
-        return article;
-    }
-    for elem in dom.descendants(article) {
-        if matches!(dom.tag(elem), "html" | "head" | "body") {
-            dom.drop_tag(elem);
-        }
-    }
-    let container = if dom.is(article, "body") {
-        article
-    } else {
-        let wrapper = dom.element("body");
-        dom.append(wrapper, article);
-        wrapper
-    };
-    fragment_root(dom, container)
+    let markup = dom.to_xml(article);
+    fromstring(dom, &markup).unwrap_or(article)
 }
 
 /// The fallback's output blocks: paragraphs, headings, quotes, code and list items.
@@ -243,7 +263,7 @@ pub fn justext_rescue(dom: &mut Dom, tree: Node, options: &Options) -> (Node, St
 }
 
 /// Readability's output cleaned and converted as the main extraction's is.
-fn sanitize_tree(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String) {
+pub fn sanitize_tree(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String) {
     let cleaned = tree_cleaning(dom, tree, options);
     prune_related_lists(dom, cleaned);
     prune_trailing_calls(dom, cleaned, options.url.as_deref(), options.min_extracted_size);

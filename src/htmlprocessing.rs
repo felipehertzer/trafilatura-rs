@@ -4,10 +4,11 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
+use crate::deduplication::duplicate_test;
 use crate::pattern::Pattern;
-use crate::settings::{CUT_EMPTY_ELEMS, Focus, MANUALLY_CLEANED, MANUALLY_STRIPPED, Options};
+use crate::settings::{CUT_EMPTY_ELEMS, Focus, Options};
 use crate::tree::{Dom, Node};
-use crate::utils::{RE_FILTER, RELATED_LABEL, char_len, image_src, safe_relative_url, textfilter, trim};
+use crate::utils::{RE_FILTER, RELATED_LABEL, casefold, char_len, image_src, safe_relative_url, textfilter, trim};
 use crate::xmlout::{delete_element, separates_inline};
 use crate::xpath::XPath;
 use crate::xpaths::{CHROME_CLASS, CHROME_ID};
@@ -213,8 +214,8 @@ fn keep_figure_prose(dom: &mut Dom, tree: Node) {
 pub fn tree_cleaning(dom: &mut Dom, tree: Node, options: &Options) -> Node {
     reveal_hidden_continuation(dom, tree);
     recover_math(dom, tree);
-    let mut cleaning: HashSet<&str> = MANUALLY_CLEANED.iter().copied().collect();
-    let mut stripping: HashSet<&str> = MANUALLY_STRIPPED.iter().copied().collect();
+    let mut cleaning: HashSet<&str> = options.cleaned_tags.iter().map(String::as_str).collect();
+    let mut stripping: HashSet<&str> = options.stripped_tags.iter().map(String::as_str).collect();
     let clean_forms = cleaning.remove("form");
     if !options.tables {
         cleaning.extend(["table", "td", "th", "tr"]);
@@ -295,7 +296,8 @@ pub fn tree_cleaning(dom: &mut Dom, tree: Node, options: &Options) -> Node {
         .into_iter()
         .filter(|p| !dom.has_ancestor(*p, |tag| ALTERNATE_CONTENT.contains(&tag)))
         .collect();
-    let survives = |p: &Node| !dom.has_ancestor(*p, |tag| cleaning.contains(tag));
+    // a paragraph survives unless paragraphs are cleaned themselves or a cleaned element holds it
+    let survives = |p: &Node| !cleaning.contains("p") && !dom.has_ancestor(*p, |tag| cleaning.contains(tag));
     let backup =
         if !paragraphs.is_empty() && !paragraphs.iter().any(survives) { Some(dom.deep_copy(tree)) } else { None };
     dom.strip_elements(tree, |tag| cleaning.contains(tag), false);
@@ -588,20 +590,11 @@ fn same_site(host: &str, page_host: &str) -> bool {
     host == page_host || host.ends_with(&format!(".{page_host}")) || page_host.ends_with(&format!(".{host}"))
 }
 
-/// Host, path and fragment of a link; empty for an address that does not parse.
+/// Host, path and fragment of a link; empty for an address that does not split.
 fn link_parts(target: &str) -> (String, String, String) {
-    let target = target.trim();
-    let parsed = url::Url::parse(target).or_else(|_| {
-        // A relative link: parsed against a placeholder, which has no host of its own.
-        url::Url::parse("relative:///").and_then(|base| base.join(target))
-    });
-    match parsed {
-        Ok(url) => (
-            url.host_str().unwrap_or("").to_lowercase(),
-            url.path().to_owned(),
-            url.fragment().unwrap_or("").to_owned(),
-        ),
-        Err(_) => (String::new(), String::new(), String::new()),
+    match crate::urls::split(target.trim()) {
+        Some(parts) => (casefold(&parts.hostname().unwrap_or_default()), parts.path, parts.fragment),
+        None => (String::new(), String::new(), String::new()),
     }
 }
 
@@ -733,7 +726,7 @@ pub fn prune_related_lists(dom: &mut Dom, tree: Node) {
 /// Delete the calls to action and the copyright notice that end an article, unless they would
 /// hold half the text or leave less than `min_size` characters.
 pub fn prune_trailing_calls(dom: &mut Dom, tree: Node, url: Option<&str>, min_size: usize) {
-    let page_host = url.and_then(|url| url::Url::parse(url).ok()).and_then(|url| url.host_str().map(str::to_owned));
+    let page_host = url.and_then(crate::urls::split).and_then(|parts| parts.hostname());
     let page_host = page_host.as_deref();
     let blocks: Vec<Node> = dom
         .iter_tags(tree, TRAILING_BLOCKS)
@@ -790,7 +783,13 @@ fn trimmed_or_none(text: Option<&str>) -> Option<String> {
 }
 
 /// Convert, format and probe a potential text element; None when it holds nothing to keep.
-pub fn handle_textnode(dom: &mut Dom, elem: Node, comments_fix: bool, preserve_spaces: bool) -> Option<Node> {
+pub fn handle_textnode(
+    dom: &mut Dom,
+    elem: Node,
+    options: &Options,
+    comments_fix: bool,
+    preserve_spaces: bool,
+) -> Option<Node> {
     if dom.is(elem, "graphic") && image_src(dom, elem).is_some() {
         return Some(elem);
     }
@@ -822,14 +821,16 @@ pub fn handle_textnode(dom: &mut Dom, elem: Node, comments_fix: bool, preserve_s
             dom.set_tail(elem, tail);
         }
     }
-    if dom.text_or_empty(elem).is_empty() && textfilter(dom, elem) {
+    if (dom.text_or_empty(elem).is_empty() && textfilter(dom, elem))
+        || (options.dedup && duplicate_test(dom, elem, options))
+    {
         return None;
     }
     Some(elem)
 }
 
 /// Convert, format and probe a potential text element (light format).
-pub fn process_node(dom: &mut Dom, elem: Node) -> Option<Node> {
+pub fn process_node(dom: &mut Dom, elem: Node, options: &Options) -> Option<Node> {
     if dom.is(elem, "done")
         || (dom.is_empty(elem) && dom.text_or_empty(elem).is_empty() && dom.tail_or_empty(elem).is_empty())
     {
@@ -843,7 +844,9 @@ pub fn process_node(dom: &mut Dom, elem: Node) -> Option<Node> {
         dom.set_text(elem, tail);
         dom.set_tail(elem, None);
     }
-    if (dom.text(elem).is_some() || dom.tail(elem).is_some()) && textfilter(dom, elem) {
+    if (dom.text(elem).is_some() || dom.tail(elem).is_some())
+        && (textfilter(dom, elem) || (options.dedup && duplicate_test(dom, elem, options)))
+    {
         return None;
     }
     Some(elem)

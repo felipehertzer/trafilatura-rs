@@ -2,10 +2,11 @@
 
 use std::sync::LazyLock;
 
-use unicode_general_category::{GeneralCategory, get_general_category};
+use crate::category::{GeneralCategory, get_general_category};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::pattern::Pattern;
+use crate::settings::Document;
 use crate::tree::{Dom, Node};
 
 /// Elements whose spaces and newlines are kept as they are.
@@ -58,6 +59,24 @@ pub fn is_printable(ch: char) -> bool {
     )
 }
 
+/// Whether a character is a space as Python's `str.isspace` sees it: the Unicode spaces and the
+/// information separators U+001C to U+001F.
+pub fn py_isspace(ch: char) -> bool {
+    ch.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&ch)
+}
+
+/// Whether a character is a letter (the general categories Lu, Ll, Lt, Lm, Lo).
+pub fn py_isalpha(ch: char) -> bool {
+    matches!(
+        get_general_category(ch),
+        GeneralCategory::UppercaseLetter
+            | GeneralCategory::LowercaseLetter
+            | GeneralCategory::TitlecaseLetter
+            | GeneralCategory::ModifierLetter
+            | GeneralCategory::OtherLetter
+    )
+}
+
 /// Whether `text` is empty or only spaces.
 pub fn is_blank(text: &str) -> bool {
     text.chars().all(char::is_whitespace)
@@ -98,7 +117,10 @@ pub fn split_lines(text: &str) -> Vec<&str> {
     let mut start = 0;
     let mut chars = text.char_indices().peekable();
     while let Some((index, ch)) = chars.next() {
-        if matches!(ch, '\n' | '\r' | '\u{b}' | '\u{c}' | '\u{85}' | '\u{2028}' | '\u{2029}') {
+        if matches!(
+            ch,
+            '\n' | '\r' | '\u{b}' | '\u{c}' | '\u{1c}' | '\u{1d}' | '\u{1e}' | '\u{85}' | '\u{2028}' | '\u{2029}'
+        ) {
             lines.push(&text[start..index]);
             let mut end = index + ch.len_utf8();
             if ch == '\r' && chars.peek().is_some_and(|(_, next)| *next == '\n') {
@@ -233,13 +255,7 @@ pub fn image_src(dom: &Dom, element: Node) -> Option<String> {
 /// `url` resolved against `base`: an absolute URL as it is written, a relative one joined;
 /// empty when the base is malformed.
 pub fn safe_relative_url(base: &str, url: &str) -> String {
-    if url::Url::parse(url).is_ok_and(|parsed| parsed.has_host() || !parsed.cannot_be_a_base()) {
-        return url.to_owned();
-    }
-    match url::Url::parse(base).and_then(|base| base.join(url)) {
-        Ok(joined) => joined.to_string(),
-        Err(_) => String::new(),
-    }
+    crate::urls::fix_relative_urls(base, url).unwrap_or_default()
 }
 
 /// The URL relative links resolve against: the first `<base href>` joined with the page's URL,
@@ -252,13 +268,55 @@ pub fn document_base_url(dom: &Dom, tree: Node, url: Option<&str>) -> Option<Str
                 Some(url) => safe_relative_url(url, href),
                 None => href.to_owned(),
             };
-            let usable = url::Url::parse(&joined).is_ok_and(|parsed| {
-                matches!(parsed.scheme(), "http" | "https") && parsed.host_str().is_some_and(|host| !host.is_empty())
-            });
+            let usable = crate::urls::split(&joined)
+                .is_some_and(|parts| matches!(parts.scheme.as_str(), "http" | "https") && !parts.netloc.is_empty());
             return if usable { Some(joined) } else { url.map(str::to_owned) };
         }
     }
     url.map(str::to_owned)
+}
+
+/// The two-letter runs of a declared language, as the language check splits it.
+static LANGUAGE_RUN: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled("([a-z]{2})"));
+
+/// Whether a value declares the language: its lower-cased text split at its two-letter runs,
+/// one of the parts or runs is it.
+fn declares_language(value: &str, target: &str) -> bool {
+    let value = value.to_lowercase();
+    let mut parts = Vec::new();
+    let mut last = 0;
+    for (start, end) in LANGUAGE_RUN.find_all(&value) {
+        parts.push(&value[last..start]);
+        parts.push(&value[start..end]);
+        last = end;
+    }
+    parts.push(&value[last..]);
+    parts.contains(&target)
+}
+
+/// Whether the page's meta elements leave the target language possible: the content language
+/// declared (http-equiv), else the Open Graph locale, holds it; with `strict`, the `<html lang>`
+/// too. A page that declares none passes.
+pub fn check_html_lang(dom: &Dom, tree: Node, target_language: &str, strict: bool) -> bool {
+    for attribute in ["http-equiv", "property"] {
+        let expected = if attribute == "http-equiv" { "content-language" } else { "og:locale" };
+        let metas: Vec<Node> = dom
+            .iter_tags(tree, &["meta"])
+            .into_iter()
+            .filter(|meta| *meta != tree && dom.get(*meta, attribute) == Some(expected) && dom.has(*meta, "content"))
+            .collect();
+        if !metas.is_empty() {
+            return metas.iter().any(|meta| declares_language(dom.get_or_empty(*meta, "content"), target_language));
+        }
+    }
+    if strict {
+        let roots: Vec<Node> =
+            dom.iter_tags(tree, &["html"]).into_iter().filter(|html| dom.has(*html, "lang")).collect();
+        if !roots.is_empty() {
+            return roots.iter().any(|html| declares_language(dom.get_or_empty(*html, "lang"), target_language));
+        }
+    }
+    true
 }
 
 /// The first ISO 639-1 code of a declared language ("en-US", "fr_FR", "de, en"); None for
@@ -270,6 +328,51 @@ pub fn language_code(value: &str) -> Option<String> {
     })
 }
 
+/// Whether a language model reads the text (the `langid` feature); without one, the declared
+/// language decides.
+pub const LANGID: bool = cfg!(feature = "langid");
+
+/// The language of the text, or of the comments when they are longer; None without a language
+/// model.
+pub fn language_classifier(text: &str, comments: &str) -> Option<String> {
+    #[cfg(feature = "langid")]
+    {
+        let longer = if char_len(text) > char_len(comments) { text } else { comments };
+        Some(crate::langid::classify(longer).0)
+    }
+    #[cfg(not(feature = "langid"))]
+    {
+        let _ = (text, comments);
+        None
+    }
+}
+
+/// The languages the language model can name; None without one.
+pub fn detectable_languages() -> Option<Vec<String>> {
+    #[cfg(feature = "langid")]
+    {
+        Some(crate::langid::languages())
+    }
+    #[cfg(not(feature = "langid"))]
+    {
+        None
+    }
+}
+
+/// Whether the text is in another language than the target, as the language model reads it (the
+/// markup can be wrong); the language read is kept in the document. A target the model cannot
+/// name lets every text pass.
+pub fn language_filter(text: &str, comments: &str, target_language: &str, document: &mut Document) -> bool {
+    let detected = language_classifier(text, comments);
+    if detected.is_some() {
+        document.language.clone_from(&detected);
+    }
+    if detectable_languages().is_some_and(|languages| !languages.iter().any(|language| language == target_language)) {
+        return false;
+    }
+    detected.is_some_and(|detected| detected != target_language)
+}
+
 /// The number of characters (not bytes) of `text`.
 pub fn char_len(text: &str) -> usize {
     text.chars().count()
@@ -277,3 +380,34 @@ pub fn char_len(text: &str) -> usize {
 
 #[cfg(test)]
 mod tests;
+
+/// The tree's texts trimmed (spaces kept in code), control characters out, attributes with a
+/// namespace prefix out.
+pub fn sanitize_tree(dom: &mut Dom, tree: Node) {
+    for elem in dom.iter(tree) {
+        let parent_tag = dom.parent(elem).map(|parent| dom.tag(parent).to_owned()).unwrap_or_default();
+        let tag = dom.tag(elem).to_owned();
+        let preserve_space =
+            SPACING_PROTECTED.contains(&tag.as_str()) || SPACING_PROTECTED.contains(&parent_tag.as_str());
+        let trailing_space = FORMATTING_PROTECTED.contains(&tag.as_str())
+            || FORMATTING_PROTECTED.contains(&parent_tag.as_str())
+            || preserve_space;
+        // a colon is reserved for namespaces in XML, and the trees declare none
+        let attrs: Vec<(String, String)> =
+            dom.attrs(elem).iter().filter(|(key, _)| !key.contains(':')).cloned().collect();
+        if attrs.len() != dom.attrs(elem).len() {
+            dom.set_attrs(elem, attrs);
+        }
+        if let Some(text) = dom.text(elem).filter(|text| !text.is_empty()).map(str::to_owned) {
+            dom.set_text(elem, sanitize(&text, preserve_space, trailing_space));
+        }
+        if let Some(tail) = dom.tail(elem).filter(|tail| !tail.is_empty()).map(str::to_owned) {
+            dom.set_tail(elem, sanitize(&tail, preserve_space, trailing_space));
+        }
+    }
+}
+
+/// Today's date, `YYYY-MM-DD`, in local time.
+pub fn today() -> String {
+    chrono::Local::now().format("%Y-%m-%d").to_string()
+}

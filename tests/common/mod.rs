@@ -1,6 +1,11 @@
 //! Helpers shared by the ported test files.
 #![allow(dead_code)]
 
+pub mod eval;
+#[cfg(feature = "download")]
+pub mod network;
+pub mod server;
+
 use std::collections::HashSet;
 use std::fmt::Write;
 
@@ -186,9 +191,26 @@ fn from_surrogate_bytes(bytes: &[u8]) -> String {
 /// `bare_extraction(html, **kwargs)`: the options the fork's keyword arguments set, its defaults
 /// otherwise; the document, or None.
 pub fn bare(html: &str, set: impl FnOnce(&mut trafilatura::settings::Options)) -> Option<Document> {
-    let mut options = trafilatura::settings::Options::default();
+    let mut options =
+        trafilatura::settings::Options { format: trafilatura::settings::Format::Python, ..Default::default() };
     set(&mut options);
     trafilatura::bare_extraction(html, &options, &[]).map(|(_, document)| document)
+}
+
+/// `extract(html, **kwargs)`: the keyword arguments set on the defaults; the output, or None.
+pub fn extract(html: &str, set: impl FnOnce(&mut trafilatura::Args)) -> Option<String> {
+    let mut args = trafilatura::Args::default();
+    set(&mut args);
+    let prune = args.prune_expressions().expect("valid prune expressions");
+    trafilatura::extract(html, &args.options(), &prune, args.record_id.as_deref())
+}
+
+/// `extract(bytes, **kwargs)`: page bytes (compressed, in any encoding).
+pub fn extract_bytes(html: &[u8], set: impl FnOnce(&mut trafilatura::Args)) -> Option<String> {
+    let mut args = trafilatura::Args::default();
+    set(&mut args);
+    let prune = args.prune_expressions().expect("valid prune expressions");
+    trafilatura::extract(html, &args.options(), &prune, args.record_id.as_deref())
 }
 
 /// The text `bare_extraction` gives.

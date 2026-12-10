@@ -69,14 +69,23 @@ fn link_density(dom: &Dom, elem: Node) -> f64 {
 }
 
 /// The candidates in the order they were first scored, with their scores.
-struct Candidates {
-    order: Vec<Node>,
-    scores: HashMap<Node, f64>,
+/// The scored candidates, in the order they were scored.
+#[derive(Default)]
+pub struct Candidates {
+    pub order: Vec<Node>,
+    pub scores: HashMap<Node, f64>,
+}
+
+impl Candidates {
+    /// Whether no element was scored.
+    pub fn is_empty(&self) -> bool {
+        self.order.is_empty()
+    }
 }
 
 const MIN_TEXT_LENGTH: usize = 25;
 
-fn remove_unlikely_candidates(dom: &mut Dom, root: Node) {
+pub fn remove_unlikely_candidates(dom: &mut Dom, root: Node) {
     let mut verdicts: HashMap<String, bool> = HashMap::new();
     for elem in dom.descendants(root) {
         if dom.parent(elem).is_none() || !dom.contains(root, elem) {
@@ -101,7 +110,7 @@ fn remove_unlikely_candidates(dom: &mut Dom, root: Node) {
 static LOOSE_TEXT: LazyLock<crate::xpath::XPath> =
     LazyLock::new(|| crate::xpath::XPath::compiled("text()[normalize-space()]"));
 
-fn transform_misused_divs(dom: &mut Dom, root: Node) {
+pub fn transform_misused_divs(dom: &mut Dom, root: Node) {
     let divs: Vec<Node> = dom.descendants(root).into_iter().filter(|elem| dom.is(*elem, "div")).collect();
     for elem in divs {
         let has_block = dom
@@ -136,7 +145,7 @@ fn transform_misused_divs(dom: &mut Dom, root: Node) {
     }
 }
 
-fn score_paragraphs(dom: &Dom, root: Node) -> Candidates {
+pub fn score_paragraphs(dom: &Dom, root: Node) -> Candidates {
     let mut candidates = Candidates { order: Vec::new(), scores: HashMap::new() };
     for elem in dom.iter_tags(root, &["p", "pre", "td"]) {
         let Some(parent) = dom.parent(elem) else { continue };
@@ -187,7 +196,7 @@ fn get_article(dom: &mut Dom, candidates: &Candidates, best: Node) -> Node {
     output
 }
 
-fn sanitize(dom: &mut Dom, node: Node, candidates: &Candidates) -> Node {
+pub fn sanitize(dom: &mut Dom, node: Node, candidates: &Candidates) -> Node {
     for header in dom.iter_tags(node, &["h1", "h2", "h3", "h4", "h5", "h6"]) {
         if class_weight(dom, header) < 0.0 || link_density(dom, header) > 0.33 {
             dom.drop_tree(header);
@@ -285,6 +294,81 @@ pub fn summary(dom: &mut Dom, tree: Node) -> Node {
         None => dom.children(root).iter().copied().find(|child| dom.is(*child, "body")).unwrap_or(root),
     };
     sanitize(dom, article, &candidates)
+}
+
+/// The class and id words of page chrome, for the reader-mode check (readability.js's list).
+static READERABLE_UNLIKELY: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::compiled(
+        r"-ad-|ai2html|banner|breadcrumbs|combx|comment|community|cover-wrap|disqus|extra|footer|gdpr|header|legends|menu|related|remark|replies|rss|shoutbox|sidebar|skyscraper|social|sponsor|supplemental|ad-break|agegate|pagination|pager|popup|yom-remote",
+    )
+});
+static DISPLAY_NONE: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled_i(r"display:\s*none"));
+
+/// Whether a node is shown: no `display: none` style, no `hidden` attribute, no `aria-hidden`
+/// (a fallback image excepted).
+pub fn is_node_visible(dom: &Dom, node: Node) -> bool {
+    if dom.get(node, "style").is_some_and(|style| DISPLAY_NONE.is_match(style)) {
+        return false;
+    }
+    if dom.has(node, "hidden") {
+        return false;
+    }
+    dom.get(node, "aria-hidden") != Some("true") || dom.get_or_empty(node, "class").contains("fallback-image")
+}
+
+/// The thresholds of the reader-mode check, and how it tells that a node is shown.
+pub struct ReaderableOptions<'a> {
+    pub min_content_length: usize,
+    pub min_score: f64,
+    pub visibility_checker: &'a dyn Fn(&Dom, Node) -> bool,
+}
+
+impl Default for ReaderableOptions<'_> {
+    fn default() -> Self {
+        ReaderableOptions { min_content_length: 140, min_score: 20.0, visibility_checker: &is_node_visible }
+    }
+}
+
+/// Whether the page would read well in reader mode (readability.js's `isProbablyReaderable`):
+/// its shown paragraphs, preformatted blocks, articles and divs with line breaks, outside page
+/// chrome and list items holding paragraphs, score the square root of their length above the
+/// minimum, and the sum passes the minimum score.
+pub fn is_probably_readerable(dom: &Dom, tree: Node, options: &ReaderableOptions<'_>) -> bool {
+    let mut nodes: Vec<Node> =
+        dom.iter_tags(tree, &["p", "pre", "article"]).into_iter().filter(|node| *node != tree).collect();
+    for line_break in dom.iter_tags(tree, &["br"]) {
+        if let Some(parent) = dom.parent(line_break).filter(|parent| dom.is(*parent, "div"))
+            && !nodes.contains(&parent)
+        {
+            nodes.push(parent);
+        }
+    }
+    let mut score = 0.0;
+    for node in nodes {
+        if !(options.visibility_checker)(dom, node) {
+            continue;
+        }
+        let class_and_id =
+            format!("{} {}", dom.get_or_empty(node, "class"), dom.get_or_empty(node, "id")).to_lowercase();
+        if READERABLE_UNLIKELY.is_match(&class_and_id) && !OK_MAYBE_CANDIDATE.is_match(&class_and_id) {
+            continue;
+        }
+        if dom
+            .parent(node)
+            .is_some_and(|parent| dom.is(parent, "li") && dom.children(parent).iter().any(|child| dom.is(*child, "p")))
+        {
+            continue;
+        }
+        let length = dom.text_content(node).trim().chars().count();
+        if length < options.min_content_length {
+            continue;
+        }
+        score += ((length - options.min_content_length) as f64).sqrt();
+        if score > options.min_score {
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(test)]

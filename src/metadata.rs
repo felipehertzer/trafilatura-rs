@@ -1,25 +1,27 @@
 //! Metadata of a page: meta tags and OpenGraph, JSON-LD, then the page itself for the title, the
 //! byline and the story's own credit; the URL, host and site name; the image.
 //!
-//! Not yet: the date.
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use crate::baseline::{block_text, parse_lenient_json};
+use crate::decoding::decode_file;
+use crate::htmldate::find_date;
 use crate::json_metadata::{
     AUTHOR_LEGAL_FORMS, HTML_STRIP_TAGS, NAME_PARTICLES, extract_json, extract_json_parse_error, is_lower,
     normalize_authors, normalize_json, normalize_json_values, title_case,
 };
-use crate::parse::{decode, load_html};
+use crate::parse::load_html;
 use crate::pattern::Pattern;
-use crate::settings::Document;
+use crate::settings::{DateParams, Document};
 use crate::tree::{Dom, Node};
 use crate::urls;
 use crate::utils::{casefold, char_len, line_processing, trim};
 use crate::xmlout::{delete_element, unescape_html};
 use crate::xpath::XPath;
 use crate::xpaths::{AUTHOR_DISCARD_XPATHS, AUTHOR_XPATHS, CATEGORIES_XPATHS, TAGS_XPATHS, TITLE_XPATHS};
+use serde_json::Value;
 
 static META_URL: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"^https?://(?:www\.|w[0-9]+\.)?([^/]+)"));
 static JSON_MINIFY: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r#"("(?:\\.|[^"\\])*")|\s"#));
@@ -34,7 +36,7 @@ const GENERIC_HOST_LABELS: &[&str] = &["blog", "blogs", "home", "info", "news", 
 static HOSTNAME: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::whole(r"(?:[\w-]+\.)+(?:[^\W\d_]{2,}|xn--[a-z\d-]+)", false));
 
-const METANAME_AUTHOR: &[&str] = &[
+pub const METANAME_AUTHOR: &[&str] = &[
     "article:author",
     "atc-metaauthor",
     "author",
@@ -53,7 +55,7 @@ const METANAME_AUTHOR: &[&str] = &[
     "sailthru.author",
     "shareaholic:article_author_name",
 ];
-const METANAME_DESCRIPTION: &[&str] = &[
+pub const METANAME_DESCRIPTION: &[&str] = &[
     "dc.description",
     "dc:description",
     "dcterms.abstract",
@@ -62,7 +64,7 @@ const METANAME_DESCRIPTION: &[&str] = &[
     "sailthru.description",
     "twitter:description",
 ];
-const METANAME_PUBLISHER: &[&str] = &[
+pub const METANAME_PUBLISHER: &[&str] = &[
     "article:publisher",
     "citation_journal_title",
     "copyright",
@@ -73,9 +75,9 @@ const METANAME_PUBLISHER: &[&str] = &[
     "sailthru.publisher",
     "rbpubname",
 ];
-const METANAME_TAG: &[&str] =
+pub const METANAME_TAG: &[&str] =
     &["citation_keywords", "dcterms.subject", "keywords", "parsely-tags", "shareaholic:keywords", "tags"];
-const METANAME_TITLE: &[&str] = &[
+pub const METANAME_TITLE: &[&str] = &[
     "citation_title",
     "dc.title",
     "dcterms.title",
@@ -88,7 +90,7 @@ const METANAME_TITLE: &[&str] = &[
     "title",
     "twitter:title",
 ];
-const METANAME_IMAGE: &[&str] =
+pub const METANAME_IMAGE: &[&str] =
     &["image", "og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"];
 const PROPERTY_AUTHOR: &[&str] = &["author", "article:author"];
 const OG_AUTHOR: &[&str] = &["og:author", "og:article:author"];
@@ -270,7 +272,7 @@ fn examine_meta(dom: &Dom, tree: Node) -> (Document, Option<String>) {
 }
 
 /// Tags without the quotes around them.
-fn normalize_tags(tags: &str) -> String {
+pub fn normalize_tags(tags: &str) -> String {
     trim(&unescape_html(tags)).replace(['"', '\''], "")
 }
 
@@ -439,7 +441,7 @@ fn split_title(title: &str) -> Option<(String, String)> {
 
 /// The text of the first element the expressions select that holds 3 to `len_limit` characters;
 /// each expression is tried only when the ones before found nothing.
-fn extract_metainfo(dom: &Dom, results: impl Iterator<Item = Vec<Node>>, len_limit: usize) -> Option<String> {
+pub fn extract_metainfo(dom: &Dom, results: impl Iterator<Item = Vec<Node>>, len_limit: usize) -> Option<String> {
     for found in results {
         for elem in found {
             let content = trim(&dom.itertext(elem).join(" "));
@@ -470,7 +472,7 @@ fn examine_title_element(dom: &Dom, tree: Node) -> (String, Option<String>, Opti
 
 /// The document's title from the page: a lone h1, the title expressions, the `<title>` element,
 /// then the first h1 or h2.
-fn extract_title(dom: &mut Dom, tree: Node) -> Option<String> {
+pub fn extract_title(dom: &mut Dom, tree: Node) -> Option<String> {
     let h1s: Vec<Node> = dom.descendants(tree).into_iter().filter(|elem| dom.is(*elem, "h1")).collect();
     if h1s.len() == 1 {
         let title = block_text(dom, h1s[0]);
@@ -723,7 +725,7 @@ fn holds_names(credit: &str, names: &str) -> bool {
 
 /// The page's own URL: its canonical link, `<base>`, or x-default alternate, normalized; else
 /// `default_url`. A path alone takes the scheme and host of the first OpenGraph or Twitter tag.
-fn extract_url(dom: &Dom, tree: Node, default_url: Option<&str>) -> Option<String> {
+pub fn extract_url(dom: &Dom, tree: Node, default_url: Option<&str>) -> Option<String> {
     let in_head: Vec<Node> =
         dom.iter_tags(tree, &["head"]).into_iter().flat_map(|head| dom.descendants(head)).collect();
     let selectors: [&dyn Fn(Node) -> bool; 3] = [
@@ -776,7 +778,7 @@ fn extract_url(dom: &Dom, tree: Node, default_url: Option<&str>) -> Option<Strin
 
 /// A value as the document keeps it: at most 10,000 characters, entities decoded (not in URLs),
 /// the characters that do not print out, spaces trimmed.
-fn trim_value(slot: &str, value: &str) -> Option<String> {
+pub(crate) fn trim_value(slot: &str, value: &str) -> Option<String> {
     let mut value = value.to_owned();
     if char_len(&value) > 10_000 {
         value = format!("{}…", value.chars().take(9_999).collect::<String>());
@@ -787,12 +789,84 @@ fn trim_value(slot: &str, value: &str) -> Option<String> {
     line_processing(&value, false, false)
 }
 
+/// The texts a field value holds as JSON-LD gives it (one value or a list of them; objects and
+/// other values hold none), each trimmed as the document keeps it, the empty ones left out, each
+/// once.
+fn value_texts(slot: &str, value: &Value) -> Vec<String> {
+    let items: Vec<&Value> = match value {
+        Value::Null => Vec::new(),
+        Value::Array(items) => items.iter().collect(),
+        other => vec![other],
+    };
+    let mut texts: Vec<String> = Vec::new();
+    for text in items.into_iter().filter_map(Value::as_str).filter_map(|text| trim_value(slot, text)) {
+        if !text.is_empty() && !texts.contains(&text) {
+            texts.push(text);
+        }
+    }
+    texts
+}
+
+/// The first text of a field value as JSON-LD gives it (see [`value_texts`]).
+pub fn first_value_text(slot: &str, value: &Value) -> Option<String> {
+    value_texts(slot, value).into_iter().next()
+}
+
+/// A document from field values as JSON-LD gives them, cleaned and trimmed: a text field keeps its
+/// first text, a list of authors its names normalized and joined, categories and tags their texts
+/// once each regardless of case. Fields the document does not have are left out.
+pub fn document_from_values(fields: &serde_json::Map<String, Value>) -> Document {
+    let mut document = Document::default();
+    for (slot, value) in fields {
+        let texts = value_texts(slot, value);
+        let list = match slot.as_str() {
+            "categories" => Some(&mut document.categories),
+            "tags" => Some(&mut document.tags),
+            _ => None,
+        };
+        if let Some(list) = list {
+            let mut seen = HashSet::new();
+            *list = texts.into_iter().filter(|text| seen.insert(casefold(text))).collect();
+            continue;
+        }
+        let text = if slot == "author" && value.is_array() {
+            texts.iter().fold(None, |authors: Option<String>, name| normalize_authors(authors.as_deref(), name))
+        } else {
+            texts.into_iter().next()
+        };
+        let field = match slot.as_str() {
+            "title" => &mut document.title,
+            "author" => &mut document.author,
+            "url" => &mut document.url,
+            "hostname" => &mut document.hostname,
+            "description" => &mut document.description,
+            "sitename" => &mut document.sitename,
+            "date" => &mut document.date,
+            "fingerprint" => &mut document.fingerprint,
+            "id" => &mut document.id,
+            "license" => &mut document.license,
+            "language" => &mut document.language,
+            "image" => &mut document.image,
+            "pagetype" => &mut document.pagetype,
+            "raw_text" => &mut document.raw_text,
+            "text" => &mut document.text,
+            "comments" => &mut document.comments,
+            "filedate" => &mut document.filedate,
+            _ => continue,
+        };
+        *field = text;
+    }
+    document
+}
+
 fn clean_and_trim(metadata: &mut Document) {
     for (slot, field) in [
         ("title", &mut metadata.title),
         ("author", &mut metadata.author),
         ("url", &mut metadata.url),
         ("hostname", &mut metadata.hostname),
+        ("date", &mut metadata.date),
+        ("filedate", &mut metadata.filedate),
         ("description", &mut metadata.description),
         ("sitename", &mut metadata.sitename),
         ("image", &mut metadata.image),
@@ -956,7 +1030,7 @@ fn restore_quote_truncated_title(dom: &Dom, tree: Node, title: &str) -> String {
 }
 
 /// The authors not on the blacklist (compared without case), or None.
-fn check_authors(authors: &str, blacklist: &HashSet<String>) -> Option<String> {
+pub fn check_authors(authors: &str, blacklist: &HashSet<String>) -> Option<String> {
     let blacklist: HashSet<String> = blacklist.iter().map(|name| name.to_lowercase()).collect();
     let kept: Vec<&str> =
         authors.split(';').map(str::trim).filter(|author| !blacklist.contains(&author.to_lowercase())).collect();
@@ -967,19 +1041,33 @@ fn check_authors(authors: &str, blacklist: &HashSet<String>) -> Option<String> {
 }
 
 /// What the metadata extraction is told.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct MetadataOptions {
     /// The page's URL, when the page names none of its own.
     pub default_url: Option<String>,
+    /// How the date is found.
+    pub date_params: DateParams,
     /// Authors to leave out, compared without case.
     pub author_blacklist: HashSet<String>,
+}
+
+impl Default for MetadataOptions {
+    fn default() -> MetadataOptions {
+        MetadataOptions { default_url: None, date_params: DateParams::new(true), author_blacklist: HashSet::new() }
+    }
 }
 
 /// The page's metadata (an empty document for no HTML).
 pub fn extract_metadata(html: impl AsRef<[u8]>, options: &MetadataOptions) -> Document {
     let mut dom = Dom::new();
-    match load_html(&mut dom, &decode(html.as_ref())) {
-        Some(tree) => extract_metadata_tree(&mut dom, tree, options.default_url.as_deref(), &options.author_blacklist),
+    match load_html(&mut dom, &decode_file(html.as_ref(), None)) {
+        Some(tree) => extract_metadata_tree(
+            &mut dom,
+            tree,
+            options.default_url.as_deref(),
+            &options.date_params,
+            &options.author_blacklist,
+        ),
         None => Document::default(),
     }
 }
@@ -989,6 +1077,7 @@ pub fn extract_metadata_tree(
     dom: &mut Dom,
     tree: Node,
     default_url: Option<&str>,
+    date_params: &DateParams,
     author_blacklist: &HashSet<String>,
 ) -> Document {
     let blacklisted = |authors: Option<String>| match authors {
@@ -1050,6 +1139,7 @@ pub fn extract_metadata_tree(
     if let Some(url) = &metadata.url {
         metadata.hostname = urls::extract_domain(url);
     }
+    metadata.date = find_date(dom, tree, date_params, metadata.url.as_deref());
     if metadata.sitename.as_deref().is_some_and(|name| {
         let lowered = name.to_lowercase();
         lowered.starts_with("http://") || lowered.starts_with("https://") || lowered.starts_with("www.")
@@ -1077,6 +1167,7 @@ pub fn extract_metadata_tree(
         metadata.categories = extract_catstags(dom, "category", tree);
     }
     metadata.license = extract_license(dom, tree);
+    metadata.filedate = date_params.max_date.clone();
     clean_and_trim(&mut metadata);
     if let Some(title) = metadata.title.clone() {
         let title = restore_quote_truncated_title(dom, tree, &title);

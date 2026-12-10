@@ -134,7 +134,7 @@ static AUTHOR_TRAILING_PREPOSITION: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::compiled(r"\s+(?:am|on|for|at|in|to|from|of|via|with|um|le|el|il)$"));
 static AUTHOR_EMAIL: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::compiled(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"));
-static AUTHOR_SPLIT: LazyLock<Pattern> =
+pub static AUTHOR_SPLIT: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::compiled_i(r"/|;|,|\||&|·|•|(?:^|\W)[ua]nd(?:$|\W)"));
 static AUTHOR_WITH: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled_i(r"(?:(^|[;|/,&•·])\s*|\s+)with\s+"));
 static AUTHOR_FOREIGN_AND: LazyLock<Pattern> =
@@ -780,11 +780,15 @@ fn json_objects(parent: &Value) -> Vec<&Map<String, Value>> {
     objects
 }
 
-/// The text of a JSON-LD title value, as the metadata keeps it.
+/// The text of a JSON-LD title value: the value, or the first in a list that holds text.
 fn value_text(value: &Value) -> Option<String> {
     match value {
         Value::String(text) => Some(text.clone()),
-        Value::Array(items) => items.iter().find_map(Value::as_str).map(str::to_owned),
+        Value::Array(items) => items
+            .iter()
+            .filter_map(Value::as_str)
+            .find(|text| crate::metadata::first_value_text("title", &Value::from(*text)).is_some())
+            .map(str::to_owned),
         _ => None,
     }
 }
@@ -821,6 +825,10 @@ pub fn process_parent(
             if is_plausible_sitename(metadata, name, None) {
                 metadata.sitename = name.map(str::to_owned);
             }
+        }
+        // the language declared in the markup comes first
+        if metadata.language.as_deref().is_none_or(str::is_empty) {
+            metadata.language = content.get("inLanguage").and_then(Value::as_str).and_then(crate::utils::language_code);
         }
         let Some(kind_value) = content.get("@type").filter(|kind| truthy(Some(kind))) else { continue };
         let kinds = as_list(Some(kind_value));
