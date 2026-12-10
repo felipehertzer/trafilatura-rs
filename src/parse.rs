@@ -1,11 +1,14 @@
-//! HTML into the element tree: html5ever's HTML parser with scripting off (so `<noscript>` holds
-//! elements, as the extraction expects), comments and processing instructions left out, names
-//! lower-cased.
+//! HTML into the element tree: html5ever's HTML parser, comments and processing instructions left
+//! out, names lower-cased.
+//!
+//! A `<noscript>` holds elements, as the extraction expects, and one in `<head>` does not end the
+//! head: the page is parsed with scripting on, where a `<noscript>` holds its markup as text, and
+//! that markup is then parsed as a fragment of its own.
 
 use std::sync::LazyLock;
 
 use html5ever::tendril::TendrilSink;
-use html5ever::{ParseOpts, parse_document, tree_builder::TreeBuilderOpts};
+use html5ever::{ParseOpts, QualName, local_name, ns, parse_document, parse_fragment, tree_builder::TreeBuilderOpts};
 use regex::Regex;
 use scraper::{Html, HtmlTreeSink};
 
@@ -39,10 +42,10 @@ pub fn repair(html: &str) -> String {
             (_, Some(hex)) => (hex.as_str(), 16),
             _ => continue,
         };
-        let invalid = u32::from_str_radix(digits.trim_start_matches('0'), radix)
-            .map_or(digits.trim_start_matches('0').is_empty(), |code| {
-                char::from_u32(code).is_some_and(is_invalid_xml_char)
-            });
+        let invalid = u32::from_str_radix(digits.trim_start_matches('0'), radix).map_or_else(
+            |_| digits.trim_start_matches('0').is_empty(),
+            |code| char::from_u32(code).is_some_and(is_invalid_xml_char),
+        );
         if invalid {
             let whole = found.get(0).expect("the match");
             out.push_str(&cleaned[last..whole.start()]);
@@ -61,7 +64,7 @@ pub fn load_html(dom: &mut Dom, html: &str) -> Option<Node> {
     let dubious = !beginning.contains("html");
     let cleaned = repair(html);
     let options = ParseOpts {
-        tree_builder: TreeBuilderOpts { scripting_enabled: false, ..TreeBuilderOpts::default() },
+        tree_builder: TreeBuilderOpts { scripting_enabled: true, ..TreeBuilderOpts::default() },
         ..ParseOpts::default()
     };
     let parsed: Html = parse_document(HtmlTreeSink::new(Html::new_document()), options).one(cleaned);
@@ -87,7 +90,8 @@ fn name(qual: &html5ever::QualName) -> String {
 
 fn convert(dom: &mut Dom, source: ego_tree::NodeRef<'_, scraper::Node>) -> Node {
     let scraper::Node::Element(element) = source.value() else { unreachable!("an element") };
-    let node = dom.element(&name(&element.name));
+    let tag = name(&element.name);
+    let node = dom.element(&tag);
     let mut attrs: Vec<(String, String)> = Vec::with_capacity(element.attrs.len());
     for (key, value) in element.attrs.iter() {
         let key = name(key);
@@ -96,6 +100,32 @@ fn convert(dom: &mut Dom, source: ego_tree::NodeRef<'_, scraper::Node>) -> Node 
         }
     }
     dom.set_attrs(node, attrs);
+    if tag == "noscript" && source.children().all(|child| child.value().is_text()) {
+        let markup: String =
+            source.children().filter_map(|child| child.value().as_text().map(|text| text.to_string())).collect();
+        let fragment = parse_noscript(&markup);
+        if let Some(holder) = fragment.tree.root().children().find(|child| child.value().is_element()) {
+            append_children(dom, node, holder);
+        }
+        return node;
+    }
+    append_children(dom, node, source);
+    node
+}
+
+/// The markup a `<noscript>` holds, parsed as the content of an element of the body.
+fn parse_noscript(markup: &str) -> Html {
+    let options = ParseOpts {
+        tree_builder: TreeBuilderOpts { scripting_enabled: false, ..TreeBuilderOpts::default() },
+        ..ParseOpts::default()
+    };
+    let context = QualName::new(None, ns!(html), local_name!("div"));
+    parse_fragment(HtmlTreeSink::new(Html::new_fragment()), options, context, Vec::new(), false).one(markup)
+}
+
+/// The children of `source` appended to `node`: elements converted, text as the text of `node`
+/// or the tail of the element before it.
+fn append_children(dom: &mut Dom, node: Node, source: ego_tree::NodeRef<'_, scraper::Node>) {
     let mut last: Option<Node> = None;
     for child in source.children() {
         match child.value() {
@@ -118,7 +148,6 @@ fn convert(dom: &mut Dom, source: ego_tree::NodeRef<'_, scraper::Node>) -> Node 
             _ => {}
         }
     }
-    node
 }
 
 #[cfg(test)]

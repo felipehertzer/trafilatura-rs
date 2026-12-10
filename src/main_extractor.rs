@@ -1,0 +1,906 @@
+//! The main extractor: the frame that holds the story, the elements in it converted and probed,
+//! and the wild text recovered from the rest of the page when the frame gives too little.
+//!
+//! Not yet: tables (the callers so far leave them out), comments.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::LazyLock;
+
+use crate::htmlprocessing::{
+    delete_by_link_density, handle_textnode, link_density_test_tables, process_node, prune_related_lists,
+    prune_trailing_calls, prune_unwanted_nodes,
+};
+use crate::pattern::Pattern;
+use crate::settings::{
+    DEDUPE_SCAN_CAP, ESCALATION_MAX_LENGTH, Focus, INLINE_CARRIED, INLINE_CONSUMING, INLINE_FORMATTABLE,
+    MIN_DUPLICATE_LENGTH, Options, TAG_CATALOG,
+};
+use crate::tree::{Dom, LiveIter, Node};
+use crate::utils::{
+    FORMATTING_PROTECTED, SPACING_PROTECTED, char_len, image_src, safe_relative_url, text_chars_test, trim,
+};
+use crate::xmlout::delete_element;
+use crate::xpath::XPath;
+use crate::xpaths::{
+    BODY_XPATH, DISCARD_IMAGE_ELEMENTS, OVERALL_DISCARD_XPATH, PRECISION_DISCARD_XPATH, TEASER_DISCARD_XPATH,
+};
+
+/// Internal attributes carried onto a rewired element.
+const KEEP_ATTRS: &[&str] = &["rend", "role", "target", "src", "alt", "title"];
+/// Blocks rebuilt as new elements, which leave the source tail behind.
+const REBUILT_BLOCKS: &[&str] = &["code", "quote", "list", "table"];
+const NOT_AT_THE_END: &[&str] = &["head", "ref"];
+/// Marks a list recovered after a colon paragraph.
+pub const DEFERRED_ATTR: &str = "deferred";
+
+static CODE_LANGUAGE: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"^[\w+#.-]+$"));
+
+/// The set of tags a quote's paragraphs may hold.
+fn quote_tags() -> HashSet<String> {
+    TAG_CATALOG.iter().chain(["ref", "graphic"].iter()).map(|tag| (*tag).to_owned()).collect()
+}
+
+/// An element's text for the dedup checks: its texts joined as they are, then trimmed.
+pub fn elem_text(dom: &Dom, element: Node) -> String {
+    trim(&dom.itertext(element).concat())
+}
+
+fn wraps_inline(dom: &Dom, element: Node) -> bool {
+    !dom.is_empty(element)
+        && (dom.is(element, "ref")
+            || dom.children(element).iter().any(|child| INLINE_CARRIED.contains(&dom.tag(*child))))
+}
+
+fn mark_done(dom: &mut Dom, node: Node) {
+    dom.set_tag(node, "done");
+}
+
+fn handle_titles(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
+    let title = if dom.is_empty(element) {
+        process_node(dom, element)
+    } else {
+        let title = dom.deep_copy(element);
+        dom.strip_elements(title, |tag| tag == "done", true);
+        for child in dom.descendants(element) {
+            mark_done(dom, child);
+        }
+        for graphic in dom.iter_tags(title, &["graphic"]) {
+            if let Some(image) = handle_image(dom, graphic, Some(options)) {
+                let attrs = dom.attrs(image).to_vec();
+                dom.set_attrs(graphic, attrs);
+            }
+        }
+        Some(title)
+    };
+    title.filter(|title| is_text_element(dom, Some(*title)))
+}
+
+fn handle_formatting(dom: &mut Dom, element: Node) -> Option<Node> {
+    let formatting = process_node(dom, element)?;
+    if dom.parent(element).is_some_and(|parent| FORMATTING_PROTECTED.contains(&dom.tag(parent))) {
+        return Some(formatting);
+    }
+    let wrapper = dom.element("p");
+    dom.append(wrapper, formatting);
+    Some(wrapper)
+}
+
+fn process_nested_elements(dom: &mut Dom, child: Node, new_child: Node, options: &Options) {
+    let text = dom.text(child).map(str::to_owned);
+    dom.set_text(new_child, text);
+    let mut iter = LiveIter::descendants(dom, child, &[]);
+    while let Some(sub) = iter.next(dom) {
+        let tag = dom.tag(sub).to_owned();
+        if tag == "list" {
+            let processed = handle_lists(dom, sub, options);
+            append_block(dom, new_child, processed, sub);
+        } else if tag == "p" && !dom.is_empty(sub) {
+            let processed = handle_paragraphs(dom, sub, &quote_tags(), options);
+            append_block(dom, new_child, processed, sub);
+        } else if tag == "graphic" {
+            let processed = handle_image(dom, sub, Some(options));
+            append_block(dom, new_child, processed, sub);
+        } else if INLINE_CARRIED.contains(&tag.as_str()) {
+            define_newelem(dom, Some(sub), new_child, true);
+        } else {
+            if !dom.is_empty(sub) && text_chars_test(dom.tail(sub)) {
+                let last = dom.last_child(sub).expect("children");
+                let joined = format!("{}{}", dom.tail_or_empty(last), dom.tail_or_empty(sub));
+                dom.set_tail(last, Some(joined));
+                dom.set_tail(sub, None);
+            }
+            let processed = handle_textnode(dom, sub, false, false);
+            define_newelem(dom, processed, new_child, false);
+        }
+        mark_done(dom, sub);
+    }
+}
+
+/// Append a processed block with the source tail, or keep that tail as text after the parent's
+/// content.
+fn append_block(dom: &mut Dom, parent: Node, processed: Option<Node>, source: Node) {
+    if let Some(processed) = processed {
+        let tail = dom.tail(source).map(str::to_owned);
+        dom.set_tail(processed, tail);
+        dom.append(parent, processed);
+        return;
+    }
+    let Some(tail) = dom.tail(source).filter(|tail| text_chars_test(Some(tail))).map(str::to_owned) else { return };
+    let last = dom.last_child(parent);
+    let before = match last {
+        None => dom.text_or_empty(parent).to_owned(),
+        Some(last) => dom.tail_or_empty(last).to_owned(),
+    };
+    let mut tail = tail;
+    if !dom.is(source, "graphic")
+        && (!before.is_empty() || last.is_some())
+        && !before.chars().last().is_some_and(char::is_whitespace)
+        && !tail.chars().next().is_some_and(char::is_whitespace)
+    {
+        tail = format!(" {tail}");
+    }
+    let joined = format!("{before}{tail}");
+    match last {
+        None => dom.set_text(parent, Some(joined)),
+        Some(last) => dom.set_tail(last, Some(joined)),
+    }
+}
+
+fn update_elem_rendition(dom: &mut Dom, elem: Node, new_elem: Node) {
+    if let Some(rend) = dom.get(elem, "rend").filter(|rend| !rend.is_empty()).map(str::to_owned) {
+        dom.set(new_elem, "rend", &rend);
+    }
+}
+
+fn is_text_element(dom: &Dom, elem: Option<Node>) -> bool {
+    elem.is_some_and(|elem| text_chars_test(Some(&dom.itertext(elem).concat())))
+}
+
+fn copy_attrs(dom: &mut Dom, source: Node, target: Node) {
+    for (key, value) in dom.attrs(source).to_vec() {
+        if KEEP_ATTRS.contains(&key.as_str()) {
+            dom.set(target, &key, &value);
+        }
+    }
+}
+
+/// A new child of `orig` made from `processed`, with its inline children when `keep_children`.
+fn define_newelem(dom: &mut Dom, processed: Option<Node>, orig: Node, keep_children: bool) {
+    let Some(processed) = processed else { return };
+    let tag = dom.tag(processed).to_owned();
+    let child = dom.sub_element(orig, &tag);
+    let (text, tail) = (dom.text(processed).map(str::to_owned), dom.tail(processed).map(str::to_owned));
+    dom.set_text(child, text);
+    dom.set_tail(child, tail);
+    copy_attrs(dom, processed, child);
+    if keep_children {
+        for sub in dom.children(processed).to_vec() {
+            if INLINE_CARRIED.contains(&dom.tag(sub)) || dom.is(sub, "lb") {
+                define_newelem(dom, Some(sub), child, true);
+                for carried in dom.iter(sub) {
+                    mark_done(dom, carried);
+                }
+            }
+        }
+    }
+}
+
+fn handle_lists(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
+    let tag = dom.tag(element).to_owned();
+    let processed = dom.element(&tag);
+    if text_chars_test(dom.text(element)) {
+        let item = dom.sub_element(processed, "item");
+        let text = dom.text(element).map(str::to_owned);
+        dom.set_text(item, text);
+    }
+    let mut iter = LiveIter::descendants(dom, element, &["item"]);
+    while let Some(child) = iter.next(dom) {
+        if dom.is(child, "done") {
+            continue;
+        }
+        let new_child = dom.element("item");
+        if dom.is_empty(child) {
+            if let Some(processed_child) = process_node(dom, child) {
+                let parts: Vec<&str> = [dom.text(processed_child), dom.tail(processed_child)]
+                    .into_iter()
+                    .flatten()
+                    .filter(|part| !part.is_empty())
+                    .collect();
+                let joined = parts.join(" ");
+                dom.set_text(new_child, Some(joined));
+            }
+        } else {
+            process_nested_elements(dom, child, new_child, options);
+            if text_chars_test(dom.tail(child)) && !dom.is_empty(new_child) {
+                let last = dom.last_child(new_child).expect("children");
+                let tail = dom.tail_or_empty(child).to_owned();
+                let joined =
+                    if text_chars_test(dom.tail(last)) { format!("{} {tail}", dom.tail_or_empty(last)) } else { tail };
+                dom.set_tail(last, Some(joined));
+            }
+        }
+        if is_text_element(dom, Some(new_child)) || !dom.iter_tags(new_child, &["graphic"]).is_empty() {
+            update_elem_rendition(dom, child, new_child);
+            dom.append(processed, new_child);
+        }
+        mark_done(dom, child);
+    }
+    mark_done(dom, element);
+    if is_text_element(dom, Some(processed)) {
+        update_elem_rendition(dom, element, processed);
+        return Some(processed);
+    }
+    None
+}
+
+fn is_code_block_element(dom: &Dom, element: Node) -> bool {
+    if dom.get(element, "lang").is_some_and(|lang| !lang.is_empty()) || dom.is(element, "code") {
+        return true;
+    }
+    if let Some(parent) = dom.parent(element) {
+        let class = dom.get_or_empty(parent, "class");
+        if class.contains("highlight") || class.contains("codehilite") {
+            return true;
+        }
+    }
+    let code = dom.children(element).iter().copied().find(|child| dom.is(*child, "code"));
+    code.is_some_and(|code| {
+        dom.len(element) == 1
+            && dom.text_or_empty(element).trim().is_empty()
+            && dom.tail_or_empty(code).trim().is_empty()
+    })
+}
+
+fn code_block_language(dom: &Dom, element: Node) -> Option<String> {
+    let inner = dom.descendants(element).into_iter().find(|sub| dom.is(*sub, "code"));
+    let candidates: Vec<Node> = std::iter::once(element).chain(inner).collect();
+    let mut hints: Vec<String> = candidates
+        .iter()
+        .flat_map(|candidate| {
+            dom.get_or_empty(*candidate, "class")
+                .split_whitespace()
+                .filter_map(|token| token.strip_prefix("language-").map(str::to_owned))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    hints.extend(candidates.iter().map(|candidate| dom.get_or_empty(*candidate, "lang").to_owned()));
+    hints.into_iter().find(|hint| CODE_LANGUAGE.is_match(hint))
+}
+
+fn handle_code_blocks(dom: &mut Dom, element: Node) -> Node {
+    let language = code_block_language(dom, element);
+    let processed = dom.deep_copy(element);
+    for child in dom.iter(element) {
+        mark_done(dom, child);
+    }
+    dom.set_tag(processed, "code");
+    for code in dom.iter_tags(processed, &["code"]) {
+        dom.clear_attrs(code);
+        if let Some(language) = &language {
+            dom.set(code, "rend", language);
+        }
+    }
+    processed
+}
+
+fn handle_quotes(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
+    if is_code_block_element(dom, element) {
+        return Some(handle_code_blocks(dom, element));
+    }
+    let tag = dom.tag(element).to_owned();
+    let processed = dom.element(&tag);
+    update_elem_rendition(dom, element, processed);
+    process_nested_elements(dom, element, processed, options);
+    if is_text_element(dom, Some(processed)) {
+        dom.strip_tags(processed, |tag| tag == "quote");
+        return Some(processed);
+    }
+    None
+}
+
+fn handle_other_elements(dom: &mut Dom, element: Node, potential_tags: &HashSet<String>) -> Option<Node> {
+    if dom.is(element, "div") && dom.get_or_empty(element, "class").contains("w3-code") {
+        return Some(handle_code_blocks(dom, element));
+    }
+    if !dom.is(element, "div") || !potential_tags.contains("div") {
+        return None;
+    }
+    if !dom.is_empty(element) && !text_chars_test(dom.text(element)) {
+        return None;
+    }
+    let processed = handle_textnode(dom, element, false, true)?;
+    if !text_chars_test(dom.text(processed)) {
+        return None;
+    }
+    dom.clear_attrs(processed);
+    dom.set_tag(processed, "p");
+    Some(processed)
+}
+
+fn handle_paragraphs(
+    dom: &mut Dom,
+    element: Node,
+    potential_tags: &HashSet<String>,
+    options: &Options,
+) -> Option<Node> {
+    if dom.is_empty(element) {
+        return process_node(dom, element);
+    }
+    let tag = dom.tag(element).to_owned();
+    let processed = dom.element(&tag);
+    if !options.images {
+        let figures: Vec<Node> = dom.descendants(element).into_iter().filter(|sub| dom.is(*sub, "figure")).collect();
+        for figure in figures {
+            delete_element(dom, figure, true);
+        }
+    }
+    let unexpected: HashSet<String> = dom
+        .descendants(element)
+        .into_iter()
+        .map(|sub| dom.tag(sub).to_owned())
+        .filter(|tag| !potential_tags.contains(tag) && tag != "done")
+        .collect();
+    dom.strip_tags(element, |tag| unexpected.contains(tag));
+    let mut iter = LiveIter::with_self(dom, element, &[]);
+    while let Some(child) = iter.next(dom) {
+        if let Some(processed_child) = handle_textnode(dom, child, false, true) {
+            if dom.is(processed_child, "p") {
+                let parts: Vec<String> = [dom.text(processed), dom.text(processed_child)]
+                    .into_iter()
+                    .flatten()
+                    .filter(|part| !part.is_empty())
+                    .map(str::to_owned)
+                    .collect();
+                dom.set_text(processed, Some(parts.join(" ")));
+                mark_done(dom, child);
+                continue;
+            }
+            let child_tag = dom.tag(child).to_owned();
+            let mut newsub = dom.element(&child_tag);
+            if INLINE_CONSUMING.contains(&dom.tag(processed_child)) {
+                if wraps_inline(dom, processed_child) {
+                    define_newelem(dom, Some(processed_child), processed, true);
+                    mark_done(dom, child);
+                    continue;
+                }
+                for item in dom.children(processed_child).to_vec() {
+                    if dom.is(item, "lb") && dom.tail(item).is_some_and(|tail| !tail.is_empty()) {
+                        let tail = format!(" {}", dom.tail_or_empty(item).trim_start());
+                        dom.set_tail(item, Some(tail));
+                    } else if text_chars_test(dom.text(item)) {
+                        let text = format!(" {}", dom.text_or_empty(item));
+                        dom.set_text(item, Some(text));
+                    }
+                }
+                let inner: HashSet<String> =
+                    dom.children(processed_child).iter().map(|item| dom.tag(*item).to_owned()).collect();
+                dom.strip_tags(processed_child, |tag| inner.contains(tag));
+                copy_attrs(dom, child, newsub);
+            }
+            let (text, tail) =
+                (dom.text(processed_child).map(str::to_owned), dom.tail(processed_child).map(str::to_owned));
+            dom.set_text(newsub, text);
+            dom.set_tail(newsub, tail);
+            if dom.is(processed_child, "graphic")
+                && let Some(image) = handle_image(dom, processed_child, Some(options))
+            {
+                newsub = image;
+            }
+            dom.append(processed, newsub);
+        }
+        mark_done(dom, child);
+    }
+    if let Some(last) = dom.last_child(processed) {
+        if dom.is(last, "lb") && dom.tail(last).is_none() {
+            delete_element(dom, last, true);
+        }
+        return Some(processed);
+    }
+    if text_chars_test(dom.text(processed)) {
+        return Some(processed);
+    }
+    None
+}
+
+/// An image element with its source (resolved against the page) and its description.
+pub fn handle_image(dom: &mut Dom, element: Node, options: Option<&Options>) -> Option<Node> {
+    let mut link = image_src(dom, element)?;
+    if !link.starts_with("http") {
+        match options.and_then(|options| options.url.as_deref()) {
+            Some(url) => link = safe_relative_url(url, &link),
+            None => {
+                if let Some(rest) = link.strip_prefix("//") {
+                    link = format!("http://{rest}");
+                }
+            }
+        }
+    }
+    let tag = dom.tag(element).to_owned();
+    let processed = dom.element(&tag);
+    dom.set(processed, "src", &link);
+    for attr in ["alt", "title"] {
+        if let Some(value) = dom.get(element, attr).filter(|value| !value.is_empty()).map(str::to_owned) {
+            dom.set(processed, attr, &value);
+        }
+    }
+    let tail = dom.tail(element).map(str::to_owned);
+    dom.set_tail(processed, tail);
+    Some(processed)
+}
+
+/// Process a text element by what it is.
+fn handle_textelem(dom: &mut Dom, element: Node, potential_tags: &HashSet<String>, options: &Options) -> Option<Node> {
+    let tag = dom.tag(element).to_owned();
+    match tag.as_str() {
+        "list" => handle_lists(dom, element, options),
+        "code" | "quote" => handle_quotes(dom, element, options),
+        "head" => handle_titles(dom, element, options),
+        "p" => handle_paragraphs(dom, element, potential_tags, options),
+        "lb" => {
+            if text_chars_test(dom.tail(element)) {
+                let this = process_node(dom, element)?;
+                let paragraph = dom.element("p");
+                let tail = dom.tail(this).map(str::to_owned);
+                dom.set_text(paragraph, tail);
+                Some(paragraph)
+            } else {
+                None
+            }
+        }
+        _ if INLINE_CONSUMING.contains(&tag.as_str()) => handle_formatting(dom, element),
+        "graphic" if potential_tags.contains("graphic") => handle_image(dom, element, Some(options)),
+        _ => handle_other_elements(dom, element, potential_tags),
+    }
+}
+
+static ARTICLE_END_MARK: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::compiled_i(r"(?:^|[\s_-])share|sharethis|social|taboola|outbrain|(?:^|[\s_-])comments?(?:[\s_-]|$)|disqus")
+});
+const STORY_REGION_SHARE: f64 = 2.0 / 3.0;
+
+fn article_end_marks(dom: &Dom, tree: Node, order: &HashMap<Node, usize>) -> Vec<usize> {
+    let mut marks: Vec<usize> = dom
+        .iter(tree)
+        .into_iter()
+        .filter(|elem| {
+            ARTICLE_END_MARK.is_match(dom.get_or_empty(*elem, "class"))
+                || ARTICLE_END_MARK.is_match(dom.get_or_empty(*elem, "id"))
+        })
+        .map(|elem| order[&elem])
+        .collect();
+    marks.sort_unstable();
+    marks
+}
+
+/// A recovered block: the block, its place in the page, and the ancestors it had there.
+type Recovered = (Node, Option<usize>, Vec<Node>);
+
+/// Remove the recovered blocks outside the article's region that come after its end, or before
+/// it without being a sentence.
+fn drop_trailing_furniture(dom: &mut Dom, recovered: &[Recovered], order: &HashMap<Node, usize>, marks: &[usize]) {
+    let total: usize = recovered.iter().map(|(block, _, _)| char_len(&elem_text(dom, *block))).sum();
+    if total == 0 {
+        return;
+    }
+    let mut weight: Vec<(Node, usize)> = Vec::new();
+    for (block, _, ancestors) in recovered {
+        let length = char_len(&elem_text(dom, *block));
+        for ancestor in ancestors {
+            match weight.iter_mut().find(|(node, _)| node == ancestor) {
+                Some((_, chars)) => *chars += length,
+                None => weight.push((*ancestor, length)),
+            }
+        }
+    }
+    let candidates: Vec<Node> = weight
+        .iter()
+        .filter(|(_, chars)| *chars as f64 >= STORY_REGION_SHARE * total as f64)
+        .map(|(node, _)| *node)
+        .collect();
+    let mut region: Option<(Node, usize)> = None;
+    for candidate in candidates {
+        let depth = dom.ancestors(candidate).len();
+        if region.is_none_or(|(_, best)| depth > best) {
+            region = Some((candidate, depth));
+        }
+    }
+    let Some((region, _)) = region else { return };
+    let start_of = |node: Node| order.get(&node).map_or(-1, |at| *at as isize);
+    let region_start = start_of(region);
+    let region_end = dom.iter(region).into_iter().map(start_of).max().unwrap_or(-1);
+    let cut = marks.iter().copied().find(|mark| *mark as isize > region_end);
+    for (block, start, ancestors) in recovered {
+        if ancestors.contains(&region) {
+            continue;
+        }
+        let start = start.map_or(-1, |at| at as isize);
+        if cut.is_some_and(|cut| start > cut as isize)
+            || (start < region_start && !is_sentence(&elem_text(dom, *block)))
+        {
+            dom.remove(*block);
+        }
+    }
+}
+
+const SENTENCE_MIN_WORDS: usize = 15;
+static SENTENCE_END: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled("[.!?…][\"'’”)]?$"));
+
+fn is_sentence(text: &str) -> bool {
+    SENTENCE_END.is_match(text.trim()) || text.split_whitespace().count() >= SENTENCE_MIN_WORDS
+}
+
+static WILD_BASE: &str = ".//code|.//p|.//quote|.//table|.//div[contains(@class, 'w3-code')]";
+static WILD_RECALL: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(&format!("{WILD_BASE}|.//div|.//lb|.//list")));
+static WILD_BALANCED: LazyLock<XPath> = LazyLock::new(|| {
+    XPath::compiled(&format!(
+        "{WILD_BASE}|.//list[preceding-sibling::*[1][self::p][substring(normalize-space(), string-length(normalize-space()))=':']]"
+    ))
+});
+static WILD_PRECISION: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(WILD_BASE));
+
+/// Look for the wild elements left out, in and outside the frame, to recover missing text.
+pub fn recover_wild_text(
+    dom: &mut Dom,
+    tree: Node,
+    result_body: Node,
+    options: &Options,
+    potential_tags: Option<&HashSet<String>>,
+    consumed: &HashSet<Node>,
+) -> Node {
+    let mut potential: HashSet<String> = match potential_tags {
+        Some(tags) => tags.clone(),
+        None => TAG_CATALOG.iter().map(|tag| (*tag).to_owned()).collect(),
+    };
+    let search: &XPath = match options.focus {
+        Focus::Recall => {
+            potential.insert("div".to_owned());
+            potential.insert("lb".to_owned());
+            &WILD_RECALL
+        }
+        Focus::Balanced => &WILD_BALANCED,
+        Focus::Precision => &WILD_PRECISION,
+    };
+    let no_frame = dom.is_empty(result_body);
+    let order: HashMap<Node, usize> = if no_frame {
+        dom.iter(tree).into_iter().enumerate().map(|(index, node)| (node, index)).collect()
+    } else {
+        HashMap::new()
+    };
+    let marks = if no_frame { article_end_marks(dom, tree, &order) } else { Vec::new() };
+    let mut recovered: Vec<Recovered> = Vec::new();
+    let search_tree = prune_unwanted_sections(dom, tree, &potential, options, options.fast, 0);
+    let subelems = search.select(dom, search_tree);
+    let elem_texts: Vec<String> = dom.children(result_body).iter().map(|el| elem_text(dom, *el)).collect();
+    let mut existing: String =
+        elem_texts.iter().filter(|text| !text.is_empty()).cloned().collect::<Vec<_>>().join("\n");
+    let mut existing_elems: HashSet<String> = elem_texts.into_iter().collect();
+    let mut handled: HashSet<Node> = HashSet::new();
+    for subelem in subelems {
+        if consumed.contains(&subelem) || dom.ancestors(subelem).iter().any(|ancestor| handled.contains(ancestor)) {
+            continue;
+        }
+        if in_page_chrome(dom, subelem) {
+            continue;
+        }
+        let source: (Option<usize>, Vec<Node>) =
+            if no_frame { (order.get(&subelem).copied(), dom.ancestors(subelem)) } else { (None, Vec::new()) };
+        let Some(processed) = handle_textelem(dom, subelem, &potential, options) else { continue };
+        if processed == subelem {
+            handled.insert(subelem);
+        }
+        let text = elem_text(dom, processed);
+        let images: HashSet<String> = dom
+            .iter_tags(processed, &["graphic"])
+            .into_iter()
+            .map(|img| dom.get_or_empty(img, "src").to_owned())
+            .collect();
+        if text.is_empty() && !images.is_empty() {
+            let present: HashSet<String> = dom
+                .iter_tags(result_body, &["graphic"])
+                .into_iter()
+                .map(|img| dom.get_or_empty(img, "src").to_owned())
+                .collect();
+            if images.is_subset(&present) {
+                continue;
+            }
+        }
+        let under_cap = char_len(&existing) <= DEDUPE_SCAN_CAP;
+        let fragment = if text_chars_test(dom.tail(processed)) {
+            trim(&format!("{text}{}", dom.tail_or_empty(processed)))
+        } else {
+            String::new()
+        };
+        if !text.is_empty()
+            && (existing_elems.contains(&text)
+                || (under_cap
+                    && ((char_len(&text) > MIN_DUPLICATE_LENGTH && existing.contains(&text))
+                        || (!fragment.is_empty() && existing.contains(&fragment)))))
+        {
+            continue;
+        }
+        if options.focus == Focus::Balanced && dom.is(processed, "list") {
+            dom.set(processed, DEFERRED_ATTR, "1");
+        }
+        dom.append(result_body, processed);
+        if no_frame {
+            recovered.push((processed, source.0, source.1));
+        }
+        if under_cap {
+            existing.push('\n');
+            existing.push_str(if fragment.is_empty() { &text } else { &fragment });
+        }
+        existing_elems.insert(text);
+    }
+    if no_frame {
+        drop_trailing_furniture(dom, &recovered, &order, &marks);
+    }
+    result_body
+}
+
+/// Rule-based deletion of the sections that are not the story.
+pub fn prune_unwanted_sections(
+    dom: &mut Dom,
+    tree: Node,
+    potential_tags: &HashSet<String>,
+    options: &Options,
+    keep_teasers: bool,
+    extracted_len: usize,
+) -> Node {
+    let precision = options.focus == Focus::Precision;
+    let tree = prune_unwanted_nodes(dom, tree, &OVERALL_DISCARD_XPATH, true, extracted_len, true);
+    if !potential_tags.contains("graphic") {
+        prune_unwanted_nodes(dom, tree, &DISCARD_IMAGE_ELEMENTS, false, 0, false);
+    }
+    if options.focus != Focus::Recall {
+        if !keep_teasers {
+            prune_unwanted_nodes(dom, tree, &TEASER_DISCARD_XPATH, false, 0, false);
+        }
+        if precision {
+            prune_unwanted_nodes(dom, tree, &PRECISION_DISCARD_XPATH, false, 0, false);
+        }
+    }
+    for _ in 0..2 {
+        delete_by_link_density(dom, tree, "div", true, precision);
+        delete_by_link_density(dom, tree, "list", false, precision);
+        delete_by_link_density(dom, tree, "p", false, precision);
+    }
+    if potential_tags.contains("table") || precision {
+        let tables: Vec<Node> =
+            dom.iter_tags(tree, &["table"]).into_iter().filter(|table| link_density_test_tables(dom, *table)).collect();
+        for table in tables {
+            delete_element(dom, table, false);
+        }
+    }
+    if precision {
+        while let Some(last) = dom.last_child(tree).filter(|last| dom.is(*last, "head")) {
+            delete_element(dom, last, false);
+        }
+        delete_by_link_density(dom, tree, "head", false, true);
+        delete_by_link_density(dom, tree, "quote", false, true);
+    }
+    prune_related_lists(dom, tree);
+    prune_trailing_calls(dom, tree, options.url.as_deref(), options.min_extracted_size);
+    let keep_refs = potential_tags.contains("ref");
+    dom.strip_tags(tree, |tag| tag == "span" || (!keep_refs && tag == "ref"));
+    tree
+}
+
+/// Whether the page's paragraphs (outside other paragraphs) hold `minimum` characters. The whole
+/// page counts, also for a frame the pruning deleted.
+fn has_enough_paragraph_text(dom: &Dom, page: Node, minimum: usize) -> bool {
+    let mut length = 0;
+    for paragraph in dom.iter_tags(page, &["p"]) {
+        if !dom.has_ancestor(paragraph, |tag| tag == "p") {
+            for text in dom.itertext(paragraph) {
+                length += char_len(text);
+                if length >= minimum {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+static SPLIT_BODY_CLASS: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::compiled(r"^(?:article(?:-|__)?body|articleBody|article__content|(?:entry|article)-content)$")
+});
+
+/// Append the later containers that continue the same article body (same body class).
+fn merge_split_body(dom: &mut Dom, subtree: Node) -> Node {
+    let tokens: HashSet<String> = dom
+        .get_or_empty(subtree, "class")
+        .split_whitespace()
+        .filter(|token| SPLIT_BODY_CLASS.is_match(token))
+        .map(str::to_owned)
+        .collect();
+    if tokens.is_empty() {
+        return subtree;
+    }
+    let Some(scope) = dom.ancestors(subtree).into_iter().find(|node| matches!(dom.tag(*node), "article" | "main"))
+    else {
+        return subtree;
+    };
+    let tag = dom.tag(subtree).to_owned();
+    let mut after = false;
+    for other in dom.iter_tags(scope, &[tag.as_str()]) {
+        if other == subtree {
+            after = true;
+            continue;
+        }
+        if !after || dom.ancestors(other).contains(&subtree) {
+            continue;
+        }
+        if dom.get_or_empty(other, "class").split_whitespace().any(|token| tokens.contains(token)) {
+            for child in dom.children(other).to_vec() {
+                dom.append(subtree, child);
+            }
+        }
+    }
+    subtree
+}
+
+const PAGE_CHROME_ROLES: &[&str] = &["banner", "navigation", "contentinfo", "dialog", "alertdialog"];
+const SECTIONING: &[&str] = &["article", "aside", "main", "nav", "section"];
+static HOLDS_PAGE: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(".//article|.//main|.//h1|.//head[@rend='h1']"));
+
+/// Whether an element sits inside the page's banner, navigation or footer.
+pub fn in_page_chrome(dom: &Dom, element: Node) -> bool {
+    dom.ancestors(element).into_iter().any(|ancestor| {
+        let role = dom.get_or_empty(ancestor, "role").to_lowercase();
+        let chrome = dom.is(ancestor, "nav")
+            || PAGE_CHROME_ROLES.contains(&role.as_str())
+            || (matches!(dom.tag(ancestor), "header" | "footer")
+                && !dom.has_ancestor(ancestor, |tag| SECTIONING.contains(&tag)));
+        chrome && HOLDS_PAGE.select(dom, ancestor).is_empty()
+    })
+}
+
+fn extract(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String, HashSet<String>) {
+    let mut potential: HashSet<String> = TAG_CATALOG.iter().map(|tag| (*tag).to_owned()).collect();
+    if options.tables {
+        potential.extend(["table", "td", "th", "tr"].map(str::to_owned));
+    }
+    if options.images {
+        potential.insert("graphic".to_owned());
+    }
+    if options.links {
+        potential.insert("ref".to_owned());
+    }
+    let result_body = dom.element("body");
+    for expression in BODY_XPATH.iter() {
+        let found = expression.select(dom, tree).into_iter().find(|candidate| !in_page_chrome(dom, *candidate));
+        let Some(subtree) = found else { continue };
+        let subtree = merge_split_body(dom, subtree);
+        let taken = char_len(&trim(&dom.itertext(result_body).join(" ")));
+        let extracted_len = if taken >= ESCALATION_MAX_LENGTH { taken } else { 0 };
+        let subtree = prune_unwanted_sections(dom, subtree, &potential, options, false, extracted_len);
+        if dom.is_empty(subtree) {
+            continue;
+        }
+        let factor = if options.focus == Focus::Precision { 1 } else { 3 };
+        if !has_enough_paragraph_text(dom, tree, options.min_extracted_size * factor) {
+            potential.insert("div".to_owned());
+        }
+        let mut subelems = dom.descendants(subtree);
+        let tags: HashSet<&str> = subelems.iter().map(|elem| dom.tag(*elem)).collect();
+        let only_lb = tags.len() == 1 && tags.contains("lb");
+        let inline_only = dom.is(subtree, "div")
+            && potential.contains("div")
+            && tags.iter().all(|tag| INLINE_FORMATTABLE.contains(tag) || *tag == "lb");
+        if only_lb || inline_only {
+            subelems = vec![subtree];
+        }
+        let start = dom.len(result_body);
+        let mut lead = None;
+        if subelems != [subtree] && text_chars_test(dom.text(subtree)) {
+            let paragraph = dom.element("p");
+            let text = dom.text(subtree).map(str::to_owned);
+            dom.set_text(paragraph, text);
+            lead = process_node(dom, paragraph);
+        }
+        for elem in subelems {
+            if dom.root(elem) == result_body {
+                continue;
+            }
+            let tag = dom.tag(elem).to_owned();
+            let tail = dom.tail(elem).map(str::to_owned);
+            let processed = handle_textelem(dom, elem, &potential, options);
+            if let Some(processed) = processed {
+                dom.append(result_body, processed);
+                if dom.root(elem) != result_body {
+                    mark_done(dom, elem);
+                }
+            }
+            if REBUILT_BLOCKS.contains(&tag.as_str())
+                && text_chars_test(tail.as_deref())
+                && processed.is_none_or(|processed| dom.tail(processed).is_none())
+            {
+                let paragraph = dom.element("p");
+                dom.set_text(paragraph, tail);
+                if process_node(dom, paragraph).is_some() {
+                    dom.append(result_body, paragraph);
+                }
+            }
+        }
+        while let Some(last) = dom.last_child(result_body).filter(|last| NOT_AT_THE_END.contains(&dom.tag(*last))) {
+            delete_element(dom, last, false);
+        }
+        if dom.children(result_body).iter().filter(|elem| !dom.is(**elem, "graphic")).count() > 1 {
+            if let Some(lead) = lead {
+                dom.insert(result_body, start, lead);
+            }
+            break;
+        }
+    }
+    let text = dom.itertext(result_body).join(" ").trim().to_owned();
+    (result_body, text, potential)
+}
+
+/// The page's main content: the frame found by the body expressions, its elements converted and
+/// probed, and the wild text recovered when that gives too little.
+pub fn extract_content(dom: &mut Dom, cleaned_tree: Node, options: &Options) -> (Node, String) {
+    let backup = dom.deep_copy(cleaned_tree);
+    let order = dom.iter(cleaned_tree);
+    let (mut result_body, mut text, potential) = extract(dom, cleaned_tree, options);
+    if dom.is_empty(result_body) || char_len(&text) < options.min_extracted_size {
+        let twins = dom.iter(backup);
+        let consumed: HashSet<Node> =
+            order.iter().zip(twins).filter(|(elem, _)| dom.is(**elem, "done")).map(|(_, twin)| twin).collect();
+        result_body = recover_wild_text(dom, backup, result_body, options, Some(&potential), &consumed);
+        text = dom.itertext(result_body).join(" ").trim().to_owned();
+        let deferred: Vec<Node> = dom
+            .children(result_body)
+            .iter()
+            .copied()
+            .filter(|el| dom.is(*el, "list") && dom.has(*el, DEFERRED_ATTR))
+            .collect();
+        if !deferred.is_empty() {
+            let gated = dom.deep_copy(result_body);
+            for elem in dom.children(gated).to_vec() {
+                if dom.is(elem, "list") && dom.has(elem, DEFERRED_ATTR) {
+                    delete_element(dom, elem, false);
+                }
+            }
+            let gated_text = dom.itertext(gated).join(" ").trim().to_owned();
+            if char_len(&gated_text) >= options.min_extracted_size {
+                text = gated_text;
+            } else {
+                for elem in deferred {
+                    dom.remove_attr(elem, DEFERRED_ATTR);
+                }
+            }
+        }
+    }
+    let mut previous: Option<String> = None;
+    for el in dom.children(result_body).to_vec() {
+        let current = elem_text(dom, el);
+        if !current.is_empty()
+            && previous.as_deref() == Some(current.as_str())
+            && char_len(&current) > MIN_DUPLICATE_LENGTH
+        {
+            delete_element(dom, el, false);
+        } else {
+            previous = Some(current);
+        }
+    }
+    dom.strip_elements(result_body, |tag| tag == "done", true);
+    dom.strip_tags(result_body, |tag| tag == "div");
+    for linebreak in dom.iter_tags(result_body, &["lb"]) {
+        if dom.tail(linebreak).is_some_and(|tail| !tail.is_empty())
+            && !text_chars_test(dom.tail(linebreak))
+            && !dom.has_ancestor(linebreak, |tag| SPACING_PROTECTED.contains(&tag))
+        {
+            dom.set_tail(linebreak, None);
+        }
+    }
+    (result_body, text)
+}
+
+/// The lists recovered after a colon, deferred from the lengths that gate the rescues.
+pub fn deferred_lists(dom: &Dom, body: Node) -> Vec<Node> {
+    dom.children(body).iter().copied().filter(|el| dom.is(*el, "list") && dom.has(*el, DEFERRED_ATTR)).collect()
+}
+
+#[cfg(test)]
+mod tests;

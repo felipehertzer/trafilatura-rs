@@ -1,0 +1,923 @@
+//! Metadata of a page: meta tags and OpenGraph, JSON-LD, then the page itself for the title, the
+//! byline and the story's own credit; the URL, host and site name; the image.
+//!
+//! Not yet: the date, categories, tags, license and language (the callers so far read the title,
+//! author and image).
+
+use std::collections::HashSet;
+use std::sync::LazyLock;
+
+use crate::baseline::{block_text, parse_lenient_json};
+use crate::json_metadata::{
+    AUTHOR_LEGAL_FORMS, HTML_STRIP_TAGS, NAME_PARTICLES, extract_json, extract_json_parse_error, is_lower,
+    normalize_authors, normalize_json, normalize_json_values, title_case,
+};
+use crate::pattern::Pattern;
+use crate::settings::Document;
+use crate::tree::{Dom, Node};
+use crate::urls;
+use crate::utils::{casefold, char_len, line_processing, trim};
+use crate::xmlout::{delete_element, unescape_html};
+use crate::xpath::XPath;
+use crate::xpaths::{AUTHOR_DISCARD_XPATHS, AUTHOR_XPATHS, TITLE_XPATHS};
+
+static META_URL: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"^https?://(?:www\.|w[0-9]+\.)?([^/]+)"));
+static JSON_MINIFY: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r#"("(?:\\.|[^"\\])*")|\s"#));
+static JSON_WRAPPER: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::compiled(
+        r"^\s*(?:(?://|/\*)\s*)?(?:<!\[CDATA\[|<!--)(?:\s*\*/)?|(?:(?://|/\*)\s*)?(?:\]\]>|--!?>)(?:\s*\*/)?\s*$",
+    )
+});
+static TITLE_SPLIT: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"(?:\s+[–•·—|⁄*⋆~‹«<›»>:\-])+\s+"));
+static NON_WORD: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"\W+"));
+const GENERIC_HOST_LABELS: &[&str] = &["blog", "blogs", "home", "info", "news", "online", "shop", "store", "web"];
+static HOSTNAME: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::whole(r"(?:[\w-]+\.)+(?:[^\W\d_]{2,}|xn--[a-z\d-]+)", false));
+
+const METANAME_AUTHOR: &[&str] = &[
+    "article:author",
+    "atc-metaauthor",
+    "author",
+    "authors",
+    "byl",
+    "citation_author",
+    "creator",
+    "dc.creator",
+    "dc.creator.aut",
+    "dc:creator",
+    "dcterms.creator",
+    "dcterms.creator.aut",
+    "dcsext.author",
+    "parsely-author",
+    "rbauthors",
+    "sailthru.author",
+    "shareaholic:article_author_name",
+];
+const METANAME_DESCRIPTION: &[&str] = &[
+    "dc.description",
+    "dc:description",
+    "dcterms.abstract",
+    "dcterms.description",
+    "description",
+    "sailthru.description",
+    "twitter:description",
+];
+const METANAME_PUBLISHER: &[&str] = &[
+    "article:publisher",
+    "citation_journal_title",
+    "copyright",
+    "dc.publisher",
+    "dc:publisher",
+    "dcterms.publisher",
+    "publisher",
+    "sailthru.publisher",
+    "rbpubname",
+];
+const METANAME_TAG: &[&str] =
+    &["citation_keywords", "dcterms.subject", "keywords", "parsely-tags", "shareaholic:keywords", "tags"];
+const METANAME_TITLE: &[&str] = &[
+    "citation_title",
+    "dc.title",
+    "dcterms.title",
+    "fb_title",
+    "headline",
+    "parsely-title",
+    "sailthru.title",
+    "shareaholic:title",
+    "rbtitle",
+    "title",
+    "twitter:title",
+];
+const METANAME_IMAGE: &[&str] =
+    &["image", "og:image", "og:image:url", "og:image:secure_url", "twitter:image", "twitter:image:src"];
+const PROPERTY_AUTHOR: &[&str] = &["author", "article:author"];
+const OG_AUTHOR: &[&str] = &["og:author", "og:article:author"];
+const BACKUP_ORDER: &[&str] = &["application-name", "twitter:site"];
+
+/// The field a meta tag fills, by the attribute naming it and that name.
+fn meta_field(attr: &str, key: &str) -> Option<&'static str> {
+    match attr {
+        "property" => {
+            if key == "article:tag" {
+                Some("tags")
+            } else if key == "article:publisher" {
+                Some("sitename")
+            } else if PROPERTY_AUTHOR.contains(&key) {
+                Some("author")
+            } else if METANAME_IMAGE.contains(&key) && !key.starts_with("og:") {
+                Some("image")
+            } else {
+                None
+            }
+        }
+        "name" => {
+            if METANAME_AUTHOR.contains(&key) {
+                Some("author")
+            } else if METANAME_TITLE.contains(&key) {
+                Some("title")
+            } else if METANAME_DESCRIPTION.contains(&key) {
+                Some("description")
+            } else if METANAME_PUBLISHER.contains(&key) {
+                Some("sitename")
+            } else if METANAME_IMAGE.contains(&key) {
+                Some("image")
+            } else if key == "twitter:url" {
+                Some("url")
+            } else if matches!(key, "twitter:site" | "application-name") {
+                Some("backup")
+            } else if METANAME_TAG.contains(&key) {
+                Some("tags")
+            } else {
+                None
+            }
+        }
+        "itemprop" => match key {
+            "author" => Some("author"),
+            "description" => Some("description"),
+            "headline" => Some("title"),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn field_mut<'a>(metadata: &'a mut Document, field: &str) -> Option<&'a mut Option<String>> {
+    match field {
+        "title" => Some(&mut metadata.title),
+        "author" => Some(&mut metadata.author),
+        "url" => Some(&mut metadata.url),
+        "description" => Some(&mut metadata.description),
+        "sitename" => Some(&mut metadata.sitename),
+        "image" => Some(&mut metadata.image),
+        "pagetype" => Some(&mut metadata.pagetype),
+        _ => None,
+    }
+}
+
+fn opengraph(dom: &Dom, tree: Node, metadata: &mut Document) {
+    for elem in head_metas(dom, tree) {
+        let property = dom.get_or_empty(elem, "property");
+        if !property.starts_with("og:") {
+            continue;
+        }
+        let content = dom.get_or_empty(elem, "content");
+        if content.is_empty() || content.chars().all(char::is_whitespace) {
+            continue;
+        }
+        match property {
+            "og:type" => metadata.pagetype = Some(content.to_lowercase()),
+            "og:description" => metadata.description = Some(HTML_STRIP_TAGS.replace_all(content, "").into_owned()),
+            "og:title" => metadata.title = Some(content.to_owned()),
+            "og:site_name" => metadata.sitename = Some(content.to_owned()),
+            "og:image" | "og:image:url" | "og:image:secure_url" => metadata.image = Some(content.to_owned()),
+            "og:url" if metadata.url.is_none() && urls::is_valid_url(content) => {
+                metadata.url = Some(content.to_owned())
+            }
+            _ if OG_AUTHOR.contains(&property) => metadata.author = normalize_authors(None, content),
+            _ => {}
+        }
+    }
+}
+
+/// The `<meta>` children of every `<head>`.
+fn head_metas(dom: &Dom, tree: Node) -> Vec<Node> {
+    dom.iter_tags(tree, &["head"])
+        .into_iter()
+        .flat_map(|head| dom.children(head).iter().copied().filter(|child| dom.is(*child, "meta")).collect::<Vec<_>>())
+        .collect()
+}
+
+/// "Last, First" from a citation_author tag as "First Last".
+fn invert_citation_name(name: &str) -> String {
+    if let Some((last, first)) = name.split_once(',') {
+        let (last, first) = (last.trim(), first.trim());
+        if !last.is_empty()
+            && !first.is_empty()
+            && !first.contains(',')
+            && (!last.contains(' ') || !first.contains(' '))
+        {
+            return format!("{first} {last}");
+        }
+    }
+    name.to_owned()
+}
+
+/// The metadata of meta tags and OpenGraph, and a backup site name.
+fn examine_meta(dom: &Dom, tree: Node) -> (Document, Option<String>) {
+    let mut metadata = Document::default();
+    opengraph(dom, tree, &mut metadata);
+    let mut backups: Vec<(String, String)> = Vec::new();
+    for elem in head_metas(dom, tree) {
+        let Some(raw) = dom.get(elem, "content") else { continue };
+        let content = HTML_STRIP_TAGS.replace_all(raw, "").trim().to_owned();
+        let attr = ["property", "name", "itemprop"].into_iter().find(|attr| dom.has(elem, attr));
+        let (Some(attr), false) = (attr, content.is_empty()) else { continue };
+        let key = dom.get_or_empty(elem, attr).to_lowercase();
+        let mut field = meta_field(attr, &key);
+        if field.is_none() && attr == "name" && key.contains("twitter:app:name") {
+            field = Some("backup");
+        }
+        match field {
+            Some("author") => {
+                let content = if key == "citation_author" { invert_citation_name(&content) } else { content };
+                metadata.author = normalize_authors(metadata.author.as_deref(), &content);
+            }
+            Some("tags") => {}
+            Some("backup") => {
+                if !backups.iter().any(|(existing, _)| *existing == key) {
+                    backups.push((key, content));
+                }
+            }
+            Some(field) => {
+                if field == "url" && !urls::is_valid_url(&content) {
+                    continue;
+                }
+                if let Some(slot) = field_mut(&mut metadata, field)
+                    && slot.as_deref().is_none_or(str::is_empty)
+                {
+                    *slot = Some(content);
+                }
+            }
+            None => {}
+        }
+    }
+    let backup = BACKUP_ORDER
+        .iter()
+        .find_map(|name| backups.iter().find(|(key, _)| key == name))
+        .or_else(|| backups.first())
+        .map(|(_, value)| value.clone());
+    (metadata, backup)
+}
+
+static LD_SCRIPTS: LazyLock<XPath> = LazyLock::new(|| {
+    XPath::compiled(".//script[@type=\"application/ld+json\" or @type=\"application/settings+json\"]")
+});
+
+/// JSON-LD metadata, over what the meta tags gave.
+fn extract_meta_json(
+    dom: &Dom,
+    tree: Node,
+    metadata: &mut Document,
+    backup_sitename: Option<&str>,
+    organizations: bool,
+) {
+    let page_headlines: HashSet<String> =
+        dom.iter_tags(tree, &["h1"]).into_iter().map(|h1| casefold(&trim(&dom.text_content(h1)))).collect();
+    for script in LD_SCRIPTS.select(dom, tree) {
+        let text = dom.text_or_empty(script);
+        if text.is_empty() {
+            continue;
+        }
+        let unwrapped = JSON_WRAPPER.replace_all(text, "");
+        let minified = JSON_MINIFY.replace_with(&unwrapped, |groups| match groups[1] {
+            Some((start, end)) => unwrapped[start..end].to_owned(),
+            None => String::new(),
+        });
+        let schema = match parse_lenient_json(&minified) {
+            Some(value) => normalize_json_values(value),
+            None => {
+                let normalized = normalize_json(&minified);
+                match parse_lenient_json(&normalized) {
+                    Some(value) => value,
+                    None => {
+                        extract_json_parse_error(&normalized, metadata);
+                        continue;
+                    }
+                }
+            }
+        };
+        extract_json(&schema, metadata, backup_sitename, organizations, &page_headlines);
+    }
+}
+
+/// A title split before its last separator run: ("Article", "Site").
+fn split_title(title: &str) -> Option<(String, String)> {
+    let (start, end) = *TITLE_SPLIT.find_all(title).last()?;
+    if end == title.len() {
+        return None;
+    }
+    Some((title[..start].to_owned(), title[end..].to_owned()))
+}
+
+/// The text of the first element the expressions select that holds 3 to `len_limit` characters;
+/// each expression is tried only when the ones before found nothing.
+fn extract_metainfo(dom: &Dom, results: impl Iterator<Item = Vec<Node>>, len_limit: usize) -> Option<String> {
+    for found in results {
+        for elem in found {
+            let content = trim(&dom.itertext(elem).join(" "));
+            let length = char_len(&content);
+            if !content.is_empty() && 2 < length && length < len_limit {
+                return Some(content);
+            }
+        }
+    }
+    None
+}
+
+/// The `<title>` element's text and, when it splits, its two parts.
+fn examine_title_element(dom: &Dom, tree: Node) -> (String, Option<String>, Option<String>) {
+    let title_element = dom
+        .iter_tags(tree, &["head"])
+        .into_iter()
+        .find_map(|head| dom.descendants(head).into_iter().find(|elem| dom.is(*elem, "title")));
+    if let Some(element) = title_element {
+        let title = trim(&dom.text_content(element));
+        if let Some((first, second)) = split_title(&title) {
+            return (title, Some(first), Some(second));
+        }
+        return (title, None, None);
+    }
+    (String::new(), None, None)
+}
+
+/// The document's title from the page: a lone h1, the title expressions, the `<title>` element,
+/// then the first h1 or h2.
+fn extract_title(dom: &mut Dom, tree: Node) -> Option<String> {
+    let h1s: Vec<Node> = dom.descendants(tree).into_iter().filter(|elem| dom.is(*elem, "h1")).collect();
+    if h1s.len() == 1 {
+        let title = block_text(dom, h1s[0]);
+        if !title.is_empty() {
+            return Some(title);
+        }
+    }
+    if let Some(title) = extract_metainfo(dom, TITLE_XPATHS.iter().map(|expression| expression.select(dom, tree)), 200)
+    {
+        return Some(title);
+    }
+    let (mut title, first, second) = examine_title_element(dom, tree);
+    for candidate in [first, second, Some(title.clone())].into_iter().flatten() {
+        if !candidate.is_empty() && !candidate.contains('.') {
+            return Some(candidate);
+        }
+    }
+    for h1 in h1s {
+        let text = block_text(dom, h1);
+        if !text.is_empty() {
+            return Some(text);
+        }
+    }
+    if let Some(h2) = dom.descendants(tree).into_iter().find(|elem| dom.is(*elem, "h2")) {
+        title = block_text(dom, h2);
+    }
+    Some(title).filter(|title| !title.is_empty())
+}
+
+/// What a byline is not read from.
+fn byline_discards(dom: &Dom, tree: Node) -> HashSet<Node> {
+    AUTHOR_DISCARD_XPATHS.iter().flat_map(|expression| expression(dom, tree)).collect()
+}
+
+/// The authors the page's byline markup names.
+fn extract_author(dom: &mut Dom, tree: Node, discarded: &HashSet<Node>) -> Option<String> {
+    let copy = dom.deep_copy(tree);
+    let pairs: Vec<(Node, Node)> = dom.iter(tree).into_iter().zip(dom.iter(copy)).collect();
+    for (original, twin) in pairs {
+        if discarded.contains(&original) {
+            delete_element(dom, twin, true);
+        }
+    }
+    let author = extract_metainfo(dom, AUTHOR_XPATHS.iter().map(|expression| expression(dom, copy)), 120)?;
+    normalize_authors(None, &author)
+}
+
+static STORY_BY_LINE: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::compiled_i(
+        r"^(?:by|written by|words by|story by|words and pictures by|reported by|report by)\s*:?\s+(?=\S)",
+    )
+});
+static STORY_DATELINE: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"\b(?:19|20)\d{2}\b|\b\d{1,2}:\d{2}\b"));
+static STORY_DATELINE_START: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::compiled(r"^(?:\d|[^\W\d_]+\.?,?\s+\d{1,2}(?:st|nd|rd|th)?\b(?![.:/]\d))"));
+static STORY_SENTENCE_END: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled("[.!?…][\"'’”)]?$"));
+const STORY_SENTENCE_WORDS: usize = 15;
+const STORY_CREDIT_LINES: usize = 12;
+static NAME_WORD: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::whole(r"[^\W\d_][^\W\d_'’.\-]*(?:['’.\-][^\W\d_]*)*\.?", false));
+static NAMES_JOIN: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"\s+(?:and|&)\s+|,\s+"));
+const INLINE_TAGS: &[&str] = &[
+    "a", "abbr", "b", "bdi", "bdo", "cite", "data", "del", "em", "font", "i", "img", "ins", "label", "mark", "q", "s",
+    "small", "span", "strong", "sub", "sup", "time", "u", "wbr",
+];
+const STORY_SKIP_TAGS: &[&str] = &[
+    "button",
+    "figcaption",
+    "figure",
+    "form",
+    "head",
+    "iframe",
+    "input",
+    "link",
+    "meta",
+    "nav",
+    "noscript",
+    "option",
+    "script",
+    "select",
+    "style",
+    "svg",
+    "template",
+    "textarea",
+    "title",
+];
+const HEADING_TAGS: &[&str] = &["h1", "h2", "h3", "h4", "h5", "h6"];
+
+fn normalize_space(text: &str) -> String {
+    trim(&text.replace('\u{a0}', " "))
+}
+
+fn is_story_sentence(line: &str) -> bool {
+    STORY_SENTENCE_END.is_match(line) || line.split_whitespace().count() >= STORY_SENTENCE_WORDS
+}
+
+fn is_dateline(line: &str) -> bool {
+    STORY_DATELINE_START.is_match(line)
+        && STORY_DATELINE.is_match(line)
+        && line.split_whitespace().count() <= 8
+        && !is_story_sentence(line)
+}
+
+fn is_full_name(text: &str) -> bool {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    (2..=5).contains(&words.len())
+        && words.iter().all(|word| {
+            NAME_PARTICLES.contains(&casefold(word).as_str())
+                || (NAME_WORD.is_match(word) && word.chars().next().is_some_and(char::is_uppercase))
+        })
+}
+
+/// One line of a block: its text pieces and the names its links give.
+type Line = (Vec<String>, Vec<String>);
+
+fn line_parts(dom: &Dom, elem: Node, discarded: &HashSet<Node>, lines: &mut Vec<Line>) {
+    for child in dom.children(elem).to_vec() {
+        let tag = dom.tag(child);
+        let tail = dom.tail_or_empty(child).to_owned();
+        if discarded.contains(&child) {
+            lines.last_mut().expect("a line").0.push(tail);
+        } else if tag == "br" {
+            lines.push((vec![tail], Vec::new()));
+        } else if INLINE_TAGS.contains(&tag) {
+            if tag == "a" {
+                let link = if dom.get(child, "href").unwrap_or("#").contains('#') {
+                    String::new()
+                } else {
+                    normalize_space(&dom.text_content(child))
+                };
+                lines.last_mut().expect("a line").1.push(link);
+            }
+            lines.last_mut().expect("a line").0.push(format!(" {}", dom.text_or_empty(child)));
+            line_parts(dom, child, discarded, lines);
+            lines.last_mut().expect("a line").0.push(format!(" {tail}"));
+        } else {
+            lines.push((vec![tail], Vec::new()));
+        }
+    }
+}
+
+/// The text lines after the headline: tag, block number, text, linked names, any links at all.
+type StoryLine = (String, usize, String, Vec<String>, bool);
+
+fn story_lines(dom: &Dom, tree: Node, headline: Node, discarded: &HashSet<Node>) -> Vec<StoryLine> {
+    let mut result: Vec<StoryLine> = Vec::new();
+    let (mut started, mut block) = (false, 0);
+    for elem in dom.iter(tree) {
+        if elem == headline {
+            started = true;
+            continue;
+        }
+        let tag = dom.tag(elem);
+        if !started || INLINE_TAGS.contains(&tag) || STORY_SKIP_TAGS.contains(&tag) {
+            continue;
+        }
+        if discarded.contains(&elem)
+            || dom.ancestors(elem).into_iter().any(|parent| {
+                parent == headline || discarded.contains(&parent) || STORY_SKIP_TAGS.contains(&dom.tag(parent))
+            })
+        {
+            continue;
+        }
+        let mut lines: Vec<Line> = vec![(vec![dom.text_or_empty(elem).to_owned()], Vec::new())];
+        line_parts(dom, elem, discarded, &mut lines);
+        block += 1;
+        for (parts, links) in lines {
+            let text = normalize_space(&parts.concat());
+            if !text.is_empty() {
+                let any = !links.is_empty();
+                result.push((
+                    tag.to_owned(),
+                    block,
+                    text,
+                    links.into_iter().filter(|link| !link.is_empty()).collect(),
+                    any,
+                ));
+            }
+        }
+        if result.len() >= STORY_CREDIT_LINES {
+            break;
+        }
+    }
+    result.truncate(STORY_CREDIT_LINES);
+    result
+}
+
+/// The names a story's own credit gives, between its headline and its first sentence.
+fn extract_story_credit(
+    dom: &Dom,
+    tree: Node,
+    title: Option<&str>,
+    discarded: Option<&HashSet<Node>>,
+) -> Option<String> {
+    let title = title.filter(|title| !title.is_empty())?;
+    let wanted = casefold(&normalize_space(title));
+    let headings = dom.iter_tags(tree, &["h1", "h2"]);
+    if !headings.iter().any(|elem| casefold(&normalize_space(&dom.text_content(*elem))) == wanted) {
+        return None;
+    }
+    let owned;
+    let discarded = match discarded {
+        Some(discarded) => discarded,
+        None => {
+            owned = byline_discards(dom, tree);
+            &owned
+        }
+    };
+    let headline = headings
+        .into_iter()
+        .find(|elem| casefold(&normalize_space(&dom.text_content(*elem))) == wanted && !discarded.contains(elem))?;
+    let lines = story_lines(dom, tree, headline, discarded);
+    for (index, (tag, block, line, links, linked)) in lines.iter().enumerate() {
+        if is_story_sentence(line) {
+            return None;
+        }
+        if HEADING_TAGS.contains(&tag.as_str()) || casefold(line) == wanted {
+            continue;
+        }
+        if let Some((_, end)) = STORY_BY_LINE.find(line).filter(|(start, _)| *start == 0) {
+            let names: Vec<String> = if *linked {
+                links.clone()
+            } else {
+                NAMES_JOIN.split(&line[end..]).into_iter().filter(|part| !part.is_empty()).map(str::to_owned).collect()
+            };
+            if !names.is_empty() && names.iter().all(|name| is_full_name(name)) {
+                return Some(if *linked { links.join("; ") } else { line[end..].to_owned() });
+            }
+            continue;
+        }
+        if let Some((_, next_block, next_line, _, _)) = lines.get(index + 1)
+            && next_block == block
+            && is_full_name(line)
+            && is_dateline(next_line)
+        {
+            return Some(line.clone());
+        }
+    }
+    None
+}
+
+static LETTERS: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"[^\W\d_]+"));
+
+/// Whether a credit holds every word of the names.
+fn holds_names(credit: &str, names: &str) -> bool {
+    let held: HashSet<String> =
+        LETTERS.find_all(credit).into_iter().map(|(start, end)| casefold(&credit[start..end])).collect();
+    LETTERS.find_all(names).into_iter().all(|(start, end)| held.contains(&casefold(&names[start..end])))
+}
+
+/// The page's own URL: its canonical link, `<base>`, or x-default alternate, normalized; else
+/// `default_url`. A path alone takes the scheme and host of the first OpenGraph or Twitter tag.
+fn extract_url(dom: &Dom, tree: Node, default_url: Option<&str>) -> Option<String> {
+    let in_head: Vec<Node> =
+        dom.iter_tags(tree, &["head"]).into_iter().flat_map(|head| dom.descendants(head)).collect();
+    let selectors: [&dyn Fn(Node) -> bool; 3] = [
+        &|elem| dom.is(elem, "link") && dom.get(elem, "rel") == Some("canonical"),
+        &|elem| dom.is(elem, "base"),
+        &|elem| {
+            dom.is(elem, "link")
+                && dom.get(elem, "rel") == Some("alternate")
+                && dom.get(elem, "hreflang") == Some("x-default")
+        },
+    ];
+    let mut url: Option<String> = None;
+    for selector in selectors {
+        url = in_head
+            .iter()
+            .copied()
+            .find(|elem| selector(*elem))
+            .and_then(|elem| dom.get(elem, "href"))
+            .map(str::to_owned);
+        if url.as_deref().is_some_and(|url| !url.is_empty()) {
+            break;
+        }
+    }
+    let mut url = url.filter(|url| !url.is_empty());
+    if let Some(found) = url.clone() {
+        if found.starts_with("//") {
+            url = Some(format!("https:{found}"));
+        } else if found.starts_with('/') {
+            for meta in in_head.iter().copied().filter(|elem| dom.is(*elem, "meta")) {
+                let Some(content) = dom.get(meta, "content") else { continue };
+                let kind = dom
+                    .get(meta, "name")
+                    .filter(|name| !name.is_empty())
+                    .or_else(|| dom.get(meta, "property"))
+                    .unwrap_or("");
+                if kind.starts_with("og:") || kind.starts_with("twitter:") {
+                    let base = urls::base_url(content);
+                    if !base.is_empty() {
+                        url = Some(format!("{base}{found}"));
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    url.and_then(|url| urls::validate(&url))
+        .map(|parts| urls::normalize_url(&parts))
+        .or_else(|| default_url.map(str::to_owned))
+}
+
+/// A value as the document keeps it: at most 10,000 characters, entities decoded (not in URLs),
+/// the characters that do not print out, spaces trimmed.
+fn trim_value(slot: &str, value: &str) -> Option<String> {
+    let mut value = value.to_owned();
+    if char_len(&value) > 10_000 {
+        value = format!("{}…", value.chars().take(9_999).collect::<String>());
+    }
+    if !matches!(slot, "url" | "image" | "hostname") {
+        value = unescape_html(&value);
+    }
+    line_processing(&value, false, false)
+}
+
+fn clean_and_trim(metadata: &mut Document) {
+    for (slot, field) in [
+        ("title", &mut metadata.title),
+        ("author", &mut metadata.author),
+        ("url", &mut metadata.url),
+        ("hostname", &mut metadata.hostname),
+        ("description", &mut metadata.description),
+        ("sitename", &mut metadata.sitename),
+        ("image", &mut metadata.image),
+        ("pagetype", &mut metadata.pagetype),
+    ] {
+        *field = field.as_deref().and_then(|value| trim_value(slot, value)).filter(|value| !value.is_empty());
+    }
+}
+
+static TITLE_AFTER_HEADLINE: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::compiled(r"^\s*(?:[|–—•·~»›«‹-]|\s:)(?:\s+|$)"));
+static TITLE_BEFORE_HEADLINE: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"(?:\s[|–—•·~:»›/-]|:)\s*$"));
+static HEADLINE_CONTENT: LazyLock<XPath> = LazyLock::new(|| XPath::compiled("//@itemprop[.=\"headline\"]/../@content"));
+
+fn fold_typography(text: &str) -> String {
+    text.chars()
+        .filter(|ch| *ch != '\u{ad}')
+        .map(|ch| match ch {
+            '„' | '“' | '”' | '«' | '»' => '"',
+            '‘' | '’' | '‚' => '\'',
+            '–' | '—' => '-',
+            other => other,
+        })
+        .collect()
+}
+
+/// The page's own headline, when the title holds it whole with more around it.
+fn title_from_headline(dom: &mut Dom, title: &str, tree: Node, sitename: Option<&str>) -> String {
+    let normalized = trim(&unescape_html(title));
+    let site = NON_WORD.replace_all(&sitename.unwrap_or("").to_lowercase(), "").into_owned();
+    let mut candidates: Vec<String> = dom.iter_tags(tree, &["h1"]).into_iter().map(|h1| block_text(dom, h1)).collect();
+    candidates.extend(HEADLINE_CONTENT.strings(dom, tree));
+    let mut headlines: Vec<String> = candidates
+        .into_iter()
+        .map(|candidate| trim(&candidate))
+        .filter(|headline| char_len(headline) >= 10 && NON_WORD.replace_all(&headline.to_lowercase(), "") != site)
+        .collect::<HashSet<String>>()
+        .into_iter()
+        .collect();
+    headlines.sort_by(|a, b| char_len(b).cmp(&char_len(a)).then_with(|| a.cmp(b)));
+    if headlines.is_empty() || headlines.contains(&normalized) {
+        return title.to_owned();
+    }
+    let folded = fold_typography(&normalized);
+    for headline in &headlines {
+        let after = normalized.strip_prefix(headline.as_str()).is_some_and(|rest| TITLE_AFTER_HEADLINE.is_match(rest));
+        let before = normalized
+            .strip_suffix(headline.as_str())
+            .is_some_and(|rest| TITLE_BEFORE_HEADLINE.is_match(rest) && char_len(rest.trim()) < char_len(headline));
+        if after || before || fold_typography(headline) == folded {
+            return headline.clone();
+        }
+    }
+    title.to_owned()
+}
+
+/// Whether a squashed title segment names the site.
+fn names_site(name: &str, segment: &str, max_extra: usize) -> bool {
+    let name = NON_WORD.replace_all(&name.to_lowercase(), "").into_owned();
+    if name.is_empty() || segment.is_empty() {
+        return false;
+    }
+    let (name_len, segment_len) = (char_len(&name), char_len(segment));
+    segment == name
+        || (name_len > 3
+            && ((segment_len > 3 && name.contains(segment))
+                || (segment.contains(&name) && segment_len - name_len <= max_extra)))
+}
+
+/// Remove the last title segment if it names the site: "Article | Site".
+fn strip_site_suffix(title: &str, sitename: Option<&str>, hostname: Option<&str>) -> String {
+    let Some((first, second)) = split_title(title) else { return title.to_owned() };
+    let last = NON_WORD.replace_all(&second.to_lowercase(), "").into_owned();
+    let host = hostname.unwrap_or("").to_lowercase();
+    let host = host.strip_prefix("www.").unwrap_or(&host);
+    let first_label = host.split('.').next().unwrap_or("");
+    let registered = urls::extract_domain(&format!("http://{host}")).unwrap_or_default();
+    let labels = [
+        if GENERIC_HOST_LABELS.contains(&first_label) { String::new() } else { first_label.to_owned() },
+        registered.split('.').next().unwrap_or("").to_owned(),
+    ];
+    if names_site(sitename.unwrap_or(""), &last, 4)
+        || labels.iter().any(|label| names_site(label, &last, char_len(&last)))
+    {
+        return first;
+    }
+    title.to_owned()
+}
+
+static TITLE_SEGMENT_SEPARATOR: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"\s[|–—•·-]\s+"));
+static SITENAME_LEGAL_FORM: LazyLock<Pattern> = LazyLock::new(|| {
+    let mut forms = AUTHOR_LEGAL_FORMS.to_vec();
+    forms.sort_unstable();
+    Pattern::compiled_i(&format!(r"(?:[\s,]+(?:{})\.?)+$", forms.join("|")))
+});
+static LEADING_THE: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled_i(r"^the\s+"));
+static NOT_ALNUM: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled("[^0-9a-z]+"));
+
+fn site_key(value: &str) -> String {
+    let value = casefold(&LEADING_THE.replace_all(value.trim(), ""));
+    NOT_ALNUM.replace_all(&value, "").into_owned()
+}
+
+/// Remove a last title segment that starts with the site's name and goes on ("| CNN Politics").
+fn strip_site_section(title: &str, sitename: Option<&str>, hostname: Option<&str>) -> String {
+    let mut owners = vec![site_key(&SITENAME_LEGAL_FORM.replace_all(sitename.unwrap_or(""), ""))];
+    if let Some(hostname) = hostname {
+        let host = hostname.strip_prefix("www.").unwrap_or(hostname);
+        owners.push(site_key(host.split('.').next().unwrap_or("")));
+        owners.push(site_key(host));
+    }
+    owners.retain(|owner| char_len(owner) >= 3);
+    let stripped = title.trim();
+    for (start, end) in TITLE_SEGMENT_SEPARATOR.find_all(stripped) {
+        let (head, rest) = (&stripped[..start], &stripped[end..]);
+        if char_len(head) < 10 || !(3..=40).contains(&char_len(rest)) || rest.contains(['|', '–', '—', '•', '·'])
+        {
+            continue;
+        }
+        let rest_key = site_key(rest);
+        if owners.iter().any(|owner| rest_key.starts_with(owner.as_str())) {
+            return head.trim().to_owned();
+        }
+    }
+    title.to_owned()
+}
+
+const QUOTE_CHARS: &[char] = &['"', '“', '”'];
+
+/// The `<title>` when a meta title stops where the headline opens a quotation.
+fn restore_quote_truncated_title(dom: &Dom, tree: Node, title: &str) -> String {
+    let head = trim(title);
+    for element in dom
+        .iter_tags(tree, &["head"])
+        .into_iter()
+        .flat_map(|h| dom.children(h).to_vec())
+        .filter(|e| dom.is(*e, "title"))
+    {
+        let full = trim(&dom.text_content(element));
+        if char_len(&head) >= 10
+            && let Some(rest) = full.strip_prefix(head.as_str())
+            && rest.trim_start().starts_with(QUOTE_CHARS)
+        {
+            return full;
+        }
+    }
+    title.to_owned()
+}
+
+/// The authors not on the blacklist (compared without case), or None.
+fn check_authors(authors: &str, blacklist: &HashSet<String>) -> Option<String> {
+    let blacklist: HashSet<String> = blacklist.iter().map(|name| name.to_lowercase()).collect();
+    let kept: Vec<&str> =
+        authors.split(';').map(str::trim).filter(|author| !blacklist.contains(&author.to_lowercase())).collect();
+    if kept.is_empty() {
+        return None;
+    }
+    Some(kept.join("; ").trim_matches(|ch| ch == ';' || ch == ' ').to_owned())
+}
+
+/// The page's metadata; the authors on `author_blacklist` left out.
+pub fn extract_metadata(
+    dom: &mut Dom,
+    tree: Node,
+    default_url: Option<&str>,
+    author_blacklist: &HashSet<String>,
+) -> Document {
+    let blacklisted = |authors: Option<String>| match authors {
+        Some(authors) if !author_blacklist.is_empty() => check_authors(&authors, author_blacklist),
+        other => other,
+    };
+    let (mut metadata, backup_sitename) = examine_meta(dom, tree);
+    if metadata.url.is_none() {
+        metadata.url = extract_url(dom, tree, default_url);
+    }
+    if metadata.author.as_deref().is_some_and(|author| !author.contains(' ')) {
+        metadata.author = None;
+    }
+    extract_meta_json(dom, tree, &mut metadata, backup_sitename.as_deref(), false);
+    if metadata.sitename.as_deref().is_none_or(str::is_empty) {
+        metadata.sitename = backup_sitename.clone();
+    }
+    if metadata.title.as_deref().is_none_or(str::is_empty) {
+        metadata.title = extract_title(dom, tree);
+    }
+    metadata.author = blacklisted(metadata.author.take().filter(|author| !author.is_empty()));
+    let mut byline_author = None;
+    let mut discarded = None;
+    if metadata.author.as_deref().is_none_or(str::is_empty) {
+        let found = byline_discards(dom, tree);
+        byline_author = blacklisted(extract_author(dom, tree, &found));
+        discarded = Some(found);
+        metadata.author = byline_author.clone();
+    }
+    if byline_author.is_none()
+        && let Some(credit) = extract_story_credit(dom, tree, metadata.title.as_deref(), discarded.as_ref())
+    {
+        let names = normalize_authors(None, &credit);
+        let credit = blacklisted(names.filter(|names| holds_names(names, &credit.replace(" and ", " "))));
+        if let Some(credit) = credit {
+            let keeps_author = metadata.author.as_deref().is_some_and(|author| {
+                !author.is_empty() && (holds_names(author, &credit) || holds_names(&credit, author))
+            });
+            if !keeps_author {
+                metadata.author = Some(credit);
+            }
+        }
+    }
+    if metadata.author.as_deref().is_none_or(str::is_empty) {
+        let mut organizations = Document { url: metadata.url.clone(), ..Document::default() };
+        extract_meta_json(dom, tree, &mut organizations, None, true);
+        metadata.author = organizations.author;
+    }
+    metadata.author = blacklisted(metadata.author.take().filter(|author| !author.is_empty()));
+    if metadata.url.is_none() {
+        metadata.url = extract_url(dom, tree, default_url);
+    }
+    if let Some(url) = &metadata.url {
+        metadata.hostname = urls::extract_domain(url);
+    }
+    if metadata.sitename.as_deref().is_some_and(|name| {
+        let lowered = name.to_lowercase();
+        lowered.starts_with("http://") || lowered.starts_with("https://") || lowered.starts_with("www.")
+    }) {
+        metadata.sitename = None;
+    }
+    if metadata.sitename.as_deref().is_none_or(str::is_empty) {
+        let (_, first, second) = examine_title_element(dom, tree);
+        metadata.sitename =
+            [first, second].into_iter().flatten().find(|part| !part.is_empty() && HOSTNAME.is_match(part));
+    }
+    if let Some(sitename) = metadata.sitename.clone().filter(|name| !name.is_empty()) {
+        let mut sitename = sitename.trim_start_matches('@').to_owned();
+        if !sitename.contains('.') && is_lower(&sitename) {
+            sitename = title_case(&sitename);
+        }
+        metadata.sitename = Some(sitename);
+    } else if let Some(url) = &metadata.url
+        && let Some(groups) = META_URL.captures(url)
+        && let Some((start, end)) = groups[1]
+    {
+        metadata.sitename = Some(url[start..end].to_owned());
+    }
+    clean_and_trim(&mut metadata);
+    if let Some(title) = metadata.title.clone() {
+        let title = restore_quote_truncated_title(dom, tree, &title);
+        let headline = title_from_headline(dom, &title, tree, metadata.sitename.as_deref());
+        metadata.title = Some(if headline != title {
+            headline
+        } else {
+            let stripped = strip_site_suffix(&title, metadata.sitename.as_deref(), metadata.hostname.as_deref());
+            strip_site_section(&stripped, metadata.sitename.as_deref(), metadata.hostname.as_deref())
+        });
+    }
+    if let (Some(image), Some(url)) = (metadata.image.clone(), metadata.url.clone())
+        && !image.starts_with("http://")
+        && !image.starts_with("https://")
+        && !image.split('/').next().unwrap_or("").trim_matches('.').contains('.')
+    {
+        metadata.image = Some(urls::join(&url, &image));
+    }
+    metadata
+}
+
+#[cfg(test)]
+mod tests;

@@ -474,6 +474,72 @@ impl Dom {
     }
 }
 
+/// An iteration over a tree that the loop body may change, as lxml iterates: the next match is
+/// found when the current element is handed out (so renaming or moving what follows takes effect
+/// from the match after), and each later step walks the tree as it is then, never past `top`.
+pub struct LiveIter {
+    top: Node,
+    next: Option<Node>,
+    tags: Option<Vec<String>>,
+}
+
+impl LiveIter {
+    /// The descendants of `top` with one of `tags` (every element when `tags` is empty).
+    pub fn descendants(dom: &Dom, top: Node, tags: &[&str]) -> LiveIter {
+        let tags = (!tags.is_empty()).then(|| tags.iter().map(|tag| (*tag).to_owned()).collect());
+        let mut iter = LiveIter { top, next: None, tags };
+        iter.next = iter.following(dom, top);
+        iter
+    }
+
+    /// `top` itself if it matches, then its matching descendants.
+    pub fn with_self(dom: &Dom, top: Node, tags: &[&str]) -> LiveIter {
+        let mut iter = LiveIter::descendants(dom, top, tags);
+        if iter.matches(dom, top) {
+            iter.next = Some(top);
+        }
+        iter
+    }
+
+    fn matches(&self, dom: &Dom, node: Node) -> bool {
+        self.tags.as_ref().is_none_or(|tags| tags.iter().any(|tag| dom.is(node, tag)))
+    }
+
+    /// The first match after `from` in document order, its children first, within `top`.
+    fn following(&self, dom: &Dom, from: Node) -> Option<Node> {
+        let mut current = from;
+        loop {
+            current = self.successor(dom, current)?;
+            if self.matches(dom, current) {
+                return Some(current);
+            }
+        }
+    }
+
+    fn successor(&self, dom: &Dom, node: Node) -> Option<Node> {
+        if let Some(first) = dom.first_child(node) {
+            return Some(first);
+        }
+        let mut current = node;
+        loop {
+            if current == self.top {
+                return None;
+            }
+            if let Some(next) = dom.next(current) {
+                return Some(next);
+            }
+            current = dom.parent(current)?;
+        }
+    }
+
+    /// The next element, finding the one after it now.
+    pub fn next(&mut self, dom: &Dom) -> Option<Node> {
+        let current = self.next?;
+        self.next = self.following(dom, current);
+        Some(current)
+    }
+}
+
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }

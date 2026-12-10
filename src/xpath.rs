@@ -29,7 +29,7 @@ enum Axis {
     Child,
     Descendant,
     DescendantOrSelf,
-    SelfAxis,
+    Itself,
     Parent,
     Ancestor,
     AncestorOrSelf,
@@ -518,7 +518,7 @@ impl Parser<'_> {
         let step = match self.peek() {
             Some(Token::Dot) => {
                 self.bump();
-                Step { axis: Axis::SelfAxis, test: NodeTest::Node, predicates: Vec::new() }
+                Step { axis: Axis::Itself, test: NodeTest::Node, predicates: Vec::new() }
             }
             Some(Token::DoubleDot) => {
                 self.bump();
@@ -533,7 +533,7 @@ impl Parser<'_> {
                         "child" => Axis::Child,
                         "descendant" => Axis::Descendant,
                         "descendant-or-self" => Axis::DescendantOrSelf,
-                        "self" => Axis::SelfAxis,
+                        "self" => Axis::Itself,
                         "parent" => Axis::Parent,
                         "ancestor" => Axis::Ancestor,
                         "ancestor-or-self" => Axis::AncestorOrSelf,
@@ -913,7 +913,7 @@ impl Evaluator<'_> {
                     items.extend(self.axis_items(Item::Element(root), Axis::Descendant, texts));
                     items
                 }
-                Axis::SelfAxis | Axis::AncestorOrSelf => vec![context],
+                Axis::Itself | Axis::AncestorOrSelf => vec![context],
                 _ => Vec::new(),
             },
             Item::Element(node) => match axis {
@@ -952,7 +952,7 @@ impl Evaluator<'_> {
                     items.extend(self.axis_items(context, Axis::Descendant, texts));
                     items
                 }
-                Axis::SelfAxis => vec![context],
+                Axis::Itself => vec![context],
                 Axis::Parent => match dom.parent(node) {
                     Some(parent) => vec![Item::Element(parent)],
                     None => vec![Item::Document(node)],
@@ -1000,7 +1000,7 @@ impl Evaluator<'_> {
                 Axis::Attribute => (0..dom.attrs(node).len()).map(|index| Item::Attribute(node, index)).collect(),
             },
             Item::Attribute(node, _) | Item::Text(node, _) => match axis {
-                Axis::SelfAxis => vec![context],
+                Axis::Itself => vec![context],
                 Axis::Parent => vec![Item::Element(node)],
                 Axis::Ancestor | Axis::AncestorOrSelf => {
                     let mut items = if axis == Axis::AncestorOrSelf { vec![context] } else { Vec::new() };
@@ -1078,7 +1078,7 @@ impl Evaluator<'_> {
         }
     }
 
-    fn string(&mut self, value: Value) -> String {
+    fn string(&self, value: Value) -> String {
         match value {
             Value::String(text) => text,
             Value::Number(number) => number_string(number),
@@ -1087,7 +1087,7 @@ impl Evaluator<'_> {
         }
     }
 
-    fn number(&mut self, value: Value) -> f64 {
+    fn number(&self, value: Value) -> f64 {
         match value {
             Value::Number(number) => number,
             Value::Boolean(flag) => f64::from(u8::from(flag)),
@@ -1104,7 +1104,7 @@ impl Evaluator<'_> {
         }
     }
 
-    fn compare(&mut self, left: &Value, op: Op, right: &Value) -> bool {
+    fn compare(&self, left: &Value, op: Op, right: &Value) -> bool {
         match (left, right) {
             (Value::Nodes(lefts), Value::Nodes(rights)) => {
                 let rights: Vec<String> = rights.iter().map(|item| self.string_value(*item)).collect();
@@ -1139,7 +1139,7 @@ impl Evaluator<'_> {
         }
     }
 
-    fn atomic(&mut self, left: &Value, op: Op, right: &Value) -> bool {
+    fn atomic(&self, left: &Value, op: Op, right: &Value) -> bool {
         match op {
             Op::Eq | Op::Ne => {
                 let equal = match (left, right) {

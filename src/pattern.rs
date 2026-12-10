@@ -30,6 +30,11 @@ impl Pattern {
         Pattern::new(source, true).expect("a valid pattern")
     }
 
+    /// A pattern that must match the whole text (as `fullmatch`).
+    pub fn whole(source: &str, ignore_case: bool) -> Pattern {
+        Pattern::new(&format!(r"\A(?:{source})\z"), ignore_case).expect("a valid pattern")
+    }
+
     /// Whether the pattern matches anywhere in `text`.
     pub fn is_match(&self, text: &str) -> bool {
         match self {
@@ -98,6 +103,36 @@ impl Pattern {
             Pattern::Plain(plain) => plain.replacen(text, limit, with),
             Pattern::Fancy(fancy) => fancy.replacen(text, limit, with),
         }
+    }
+
+    /// The groups of every non-overlapping match (group 0 first; None for a group that took no
+    /// part), as byte ranges.
+    pub fn captures_all(&self, text: &str) -> Vec<Vec<Option<(usize, usize)>>> {
+        match self {
+            Pattern::Plain(plain) => plain
+                .captures_iter(text)
+                .map(|found| found.iter().map(|group| group.map(|group| (group.start(), group.end()))).collect())
+                .collect(),
+            Pattern::Fancy(fancy) => fancy
+                .captures_iter(text)
+                .filter_map(Result::ok)
+                .map(|found| found.iter().map(|group| group.map(|group| (group.start(), group.end()))).collect())
+                .collect(),
+        }
+    }
+
+    /// `text` with each match replaced by what `with` makes of its groups (byte ranges into `text`).
+    pub fn replace_with(&self, text: &str, mut with: impl FnMut(&[Option<(usize, usize)>]) -> String) -> String {
+        let mut out = String::with_capacity(text.len());
+        let mut last = 0;
+        for groups in self.captures_all(text) {
+            let (start, end) = groups[0].expect("the whole match");
+            out.push_str(&text[last..start]);
+            out.push_str(&with(&groups));
+            last = end;
+        }
+        out.push_str(&text[last..]);
+        out
     }
 
     /// `text` split around the matches.

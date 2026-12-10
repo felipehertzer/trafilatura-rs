@@ -22,3 +22,11 @@ fn a_page_loads_without_comments_and_with_noscript_elements() {
     assert!(load_html(&mut dom, "<div>one block</div>").is_none());
     assert!(load_html(&mut dom, "<p>a</p><p>b</p><p>c</p>").is_some());
 }
+
+#[test]
+fn a_noscript_in_the_head_leaves_the_head_going() {
+    let mut dom = Dom::new();
+    let root = load_html(&mut dom, "<html><head><title>T</title><noscript><img src=\"p.gif\"></noscript><meta name=\"a\" content=\"b\"></head><body><p>x</p><p>y</p></body></html>").unwrap();
+    let markup = dom.to_markup(root);
+    assert!(markup.contains("<head><title>T</title><noscript><img src=\"p.gif\"></img></noscript><meta name=\"a\" content=\"b\"></meta></head>"), "{markup}");
+}

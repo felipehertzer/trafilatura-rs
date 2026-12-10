@@ -11,9 +11,12 @@ name = "trafilatura"
 path = "src/lib.rs"
 
 [dependencies]
+caseless = "0.2.2"
 ego-tree = "0.11.0"
 fancy-regex = "0.21.0"
 html5ever = "0.40.0"
+idna = "1.1.0"
+psl = "2.1.276"
 regex = "1.13.2"
 scraper = { version = "0.29.0", default-features = false, features = ["deterministic"] }
 serde_json = { version = "1.0.157", features = ["preserve_order"] }
