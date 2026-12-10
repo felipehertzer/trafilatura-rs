@@ -1,0 +1,55 @@
+[
+ {
+  "id": "test_valid_json_author_survives_description_quotes[\"Quoted\" news]",
+  "params": {
+   "description": "\"Quoted\" news"
+  }
+ },
+ {
+  "id": "test_valid_json_author_survives_description_quotes[&quot;Quoted&quot; news]",
+  "params": {
+   "description": "&quot;Quoted&quot; news"
+  }
+ },
+ {
+  "id": "test_valid_json_author_survives_description_quotes[News \\\\u0022 and caf\\xe9]",
+  "params": {
+   "description": "News \\u0022 and café"
+  }
+ },
+ {
+  "id": "test_duplicate_apostrophe_spellings_keep_first_display_name",
+  "params": {}
+ },
+ {
+  "id": "test_explicit_organization_author[Organization]",
+  "params": {
+   "kind": "Organization"
+  }
+ },
+ {
+  "id": "test_explicit_organization_author[organization]",
+  "params": {
+   "kind": "organization"
+  }
+ },
+ {
+  "id": "test_explicit_organization_author[https://schema.org/Organization]",
+  "params": {
+   "kind": "https://schema.org/Organization"
+  }
+ },
+ {
+  "id": "test_explicit_organization_author[kind3]",
+  "params": {
+   "kind": [
+    "Thing",
+    "Organization"
+   ]
+  }
+ },
+ {
+  "id": "test_publisher_is_not_inferred_as_author_and_malformed_authors_are_skipped",
+  "params": {}
+ }
+]

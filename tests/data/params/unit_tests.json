@@ -1,0 +1,4334 @@
+[
+ {
+  "id": "test_trim",
+  "params": {}
+ },
+ {
+  "id": "test_reset_caches",
+  "params": {}
+ },
+ {
+  "id": "test_remove_control_characters",
+  "params": {}
+ },
+ {
+  "id": "test_line_processing[  Test \\t text\\n-False-False-Test text]",
+  "params": {
+   "line": "  Test \t text\n",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": "Test text"
+  }
+ },
+ {
+  "id": "test_line_processing[a\\nb.\\nc-False-False-a b. c]",
+  "params": {
+   "line": "a\nb.\nc",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": "a b. c"
+  }
+ },
+ {
+  "id": "test_line_processing[a&nbsp;b&#10;c&#13;d-False-False-a b c d]",
+  "params": {
+   "line": "a&nbsp;b&#10;c&#13;d",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": "a b c d"
+  }
+ },
+ {
+  "id": "test_line_processing[a\\u2028b\\xa0c\\u3000d-False-False-a b c d]",
+  "params": {
+   "line": "a b c　d",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": "a b c d"
+  }
+ },
+ {
+  "id": "test_line_processing[a\\x07b\\u200bc-False-False-abc]",
+  "params": {
+   "line": "a\u0007b​c",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": "abc"
+  }
+ },
+ {
+  "id": "test_line_processing[ \\t\\n\\xa0-False-False-None]",
+  "params": {
+   "line": " \t\n ",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": null
+  }
+ },
+ {
+  "id": "test_line_processing[&nbsp;-False-False-None]",
+  "params": {
+   "line": "&nbsp;",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": null
+  }
+ },
+ {
+  "id": "test_line_processing[\\x07-False-False-None]",
+  "params": {
+   "line": "\u0007",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": null
+  }
+ },
+ {
+  "id": "test_line_processing[  keep \\n  spacing\\x07 -True-False-  keep \\n  spacing ]",
+  "params": {
+   "line": "  keep \n  spacing\u0007 ",
+   "preserve_space": true,
+   "trailing_space": false,
+   "expected": "  keep \n  spacing "
+  }
+ },
+ {
+  "id": "test_line_processing[&nbsp;x&#10;-True-False-\\xa0x\\n]",
+  "params": {
+   "line": "&nbsp;x&#10;",
+   "preserve_space": true,
+   "trailing_space": false,
+   "expected": " x\n"
+  }
+ },
+ {
+  "id": "test_line_processing[ a  b\\n-False-True- a b ]",
+  "params": {
+   "line": " a  b\n",
+   "preserve_space": false,
+   "trailing_space": true,
+   "expected": " a b "
+  }
+ },
+ {
+  "id": "test_line_processing[a  b-False-True-a b]",
+  "params": {
+   "line": "a  b",
+   "preserve_space": false,
+   "trailing_space": true,
+   "expected": "a b"
+  }
+ },
+ {
+  "id": "test_line_processing[\\ta b-False-True- a b]",
+  "params": {
+   "line": "\ta b",
+   "preserve_space": false,
+   "trailing_space": true,
+   "expected": " a b"
+  }
+ },
+ {
+  "id": "test_line_processing[ -False-True-None]",
+  "params": {
+   "line": " ",
+   "preserve_space": false,
+   "trailing_space": true,
+   "expected": null
+  }
+ },
+ {
+  "id": "test_line_processing[\\u200c\\u200d-False-False-None]",
+  "params": {
+   "line": "‌‍",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": null
+  }
+ },
+ {
+  "id": "test_line_processing[\\u200c \\u200d-False-False-None]",
+  "params": {
+   "line": "‌ ‍",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": null
+  }
+ },
+ {
+  "id": "test_line_processing[\\u0646\\u06af\\u0627\\u0647\\u200c\\u0647\\u0627-False-False-\\u0646\\u06af\\u0627\\u0647\\u200c\\u0647\\u0627]",
+  "params": {
+   "line": "نگاه‌ها",
+   "preserve_space": false,
+   "trailing_space": false,
+   "expected": "نگاه‌ها"
+  }
+ },
+ {
+  "id": "test_line_processing[\\u200c\\u200d-True-False-None]",
+  "params": {
+   "line": "‌‍",
+   "preserve_space": true,
+   "trailing_space": false,
+   "expected": null
+  }
+ },
+ {
+  "id": "test_line_processing[  \\u200c\\u200d  -True-False-None]",
+  "params": {
+   "line": "  ‌‍  ",
+   "preserve_space": true,
+   "trailing_space": false,
+   "expected": null
+  }
+ },
+ {
+  "id": "test_input",
+  "params": {}
+ },
+ {
+  "id": "test_semantic_element_relocated_to_body[main]",
+  "params": {
+   "tag": "main"
+  }
+ },
+ {
+  "id": "test_semantic_element_relocated_to_body[header]",
+  "params": {
+   "tag": "header"
+  }
+ },
+ {
+  "id": "test_semantic_element_relocated_to_body[footer]",
+  "params": {
+   "tag": "footer"
+  }
+ },
+ {
+  "id": "test_semantic_element_relocated_to_body[nav]",
+  "params": {
+   "tag": "nav"
+  }
+ },
+ {
+  "id": "test_semantic_element_relocated_to_body[article]",
+  "params": {
+   "tag": "article"
+  }
+ },
+ {
+  "id": "test_semantic_element_relocated_to_body[section]",
+  "params": {
+   "tag": "section"
+  }
+ },
+ {
+  "id": "test_semantic_element_relocated_to_body[aside]",
+  "params": {
+   "tag": "aside"
+  }
+ },
+ {
+  "id": "test_semantic_element_relocated_to_body[figure]",
+  "params": {
+   "tag": "figure"
+  }
+ },
+ {
+  "id": "test_relocated_content_survives_cleaning[main]",
+  "params": {
+   "tag": "main"
+  }
+ },
+ {
+  "id": "test_relocated_content_survives_cleaning[header]",
+  "params": {
+   "tag": "header"
+  }
+ },
+ {
+  "id": "test_relocated_content_survives_cleaning[article]",
+  "params": {
+   "tag": "article"
+  }
+ },
+ {
+  "id": "test_relocated_content_survives_cleaning[section]",
+  "params": {
+   "tag": "section"
+  }
+ },
+ {
+  "id": "test_head_content_not_relocated",
+  "params": {}
+ },
+ {
+  "id": "test_explicit_head_document_unchanged",
+  "params": {}
+ },
+ {
+  "id": "test_explicit_head_with_misnested_content_repaired",
+  "params": {}
+ },
+ {
+  "id": "test_relocated_siblings_keep_order",
+  "params": {}
+ },
+ {
+  "id": "test_text_after_relocated_elements_keeps_its_place",
+  "params": {}
+ },
+ {
+  "id": "test_extract_recovers_implied_head_article",
+  "params": {}
+ },
+ {
+  "id": "test_extract_recovers_implied_head_article_before_a_list",
+  "params": {}
+ },
+ {
+  "id": "test_document_isolation",
+  "params": {}
+ },
+ {
+  "id": "test_html_parser_per_call",
+  "params": {}
+ },
+ {
+  "id": "test_xmltocsv",
+  "params": {}
+ },
+ {
+  "id": "test_metadata_fields_same_across_formats[markdown]",
+  "params": {
+   "output_format": "markdown"
+  }
+ },
+ {
+  "id": "test_metadata_fields_same_across_formats[txt]",
+  "params": {
+   "output_format": "txt"
+  }
+ },
+ {
+  "id": "test_metadata_fields_same_across_formats[xml]",
+  "params": {
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_metadata_fields_same_across_formats[html]",
+  "params": {
+   "output_format": "html"
+  }
+ },
+ {
+  "id": "test_metadata_fields_same_across_formats[xmltei]",
+  "params": {
+   "output_format": "xmltei"
+  }
+ },
+ {
+  "id": "test_metadata_fields_same_across_formats[csv]",
+  "params": {
+   "output_format": "csv"
+  }
+ },
+ {
+  "id": "test_metadata_fields_same_across_formats[json]",
+  "params": {
+   "output_format": "json"
+  }
+ },
+ {
+  "id": "test_metadata_fields_same_across_formats[xmltocsv]",
+  "params": {
+   "output_format": "xmltocsv"
+  }
+ },
+ {
+  "id": "test_tojson",
+  "params": {}
+ },
+ {
+  "id": "test_python_output",
+  "params": {}
+ },
+ {
+  "id": "test_exotic_tags",
+  "params": {}
+ },
+ {
+  "id": "test_formatting",
+  "params": {}
+ },
+ {
+  "id": "test_subelement_text_kept",
+  "params": {}
+ },
+ {
+  "id": "test_subelement_tails_unit",
+  "params": {}
+ },
+ {
+  "id": "test_markdown_metadata_yaml_safe",
+  "params": {}
+ },
+ {
+  "id": "test_yoast_faq_block",
+  "params": {}
+ },
+ {
+  "id": "test_include_formatting_markdown",
+  "params": {}
+ },
+ {
+  "id": "test_serializer_tail_spacing[item-leading-lb]",
+  "params": {
+   "body": "<list><item><lb/>one</item></list>",
+   "expected": "- one"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[item-leading-lb-after-whitespace]",
+  "params": {
+   "body": "<list><item>\n  <lb/>one</item></list>",
+   "expected": "- one"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[item-nested-lb-after-text]",
+  "params": {
+   "body": "<list><item>one<p><lb/>two</p></item></list>",
+   "expected": "- one\ntwo"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[item-lb-no-stray-space]",
+  "params": {
+   "body": "<list><item>a<lb/>b<lb/>c</item></list>",
+   "expected": "- a\nb\nc"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[item-whitespace-before-child]",
+  "params": {
+   "body": "<list><item>\n  <hi rend='#b'>x</hi> y</item></list>",
+   "expected": "- **x** y"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[item-tail-between-links]",
+  "params": {
+   "body": "<list><item><ref target='s'>s</ref>: who use <ref target='b'>b</ref></item></list>",
+   "expected": "- [s](s): who use [b](b)"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[item-no-space-before-comma]",
+  "params": {
+   "body": "<list><item>use <hi rend='#b'>bots</hi>, to resell.</item></list>",
+   "expected": "- use **bots**, to resell."
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[cell-tail-after-children]",
+  "params": {
+   "body": "<table><row><cell><p>x<lb/>y</p>z</cell></row></table>",
+   "expected": "| x y z |"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[cell-tail-after-list]",
+  "params": {
+   "body": "<table><row><cell><list><item>a</item><item>b</item></list>z</cell></row></table>",
+   "expected": "| a b z |"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[cell-no-space-before-comma]",
+  "params": {
+   "body": "<table><row><cell>use <hi rend='#b'>bots</hi>, x</cell></row></table>",
+   "expected": "| use **bots**, x |"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[cell-whitespace-between-inline]",
+  "params": {
+   "body": "<table><row><cell><hi rend='#b'>A</hi> <hi rend='#b'>B</hi>, x</cell></row></table>",
+   "expected": "| **A B**, x |"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[cell-textless-child-tail]",
+  "params": {
+   "body": "<table><row><cell>a<ref target='u'/> b</cell></row></table>",
+   "expected": "| a b |"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[cell-block-after-text]",
+  "params": {
+   "body": "<table><row><cell>x<p>y</p>z mid<p>w</p></cell></row></table>",
+   "expected": "| x y z mid w |"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[item-block-after-text]",
+  "params": {
+   "body": "<list><item>a<p>b</p>c<p>d</p></item></list>",
+   "expected": "- a b c d"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[item-empty-child-no-marker]",
+  "params": {
+   "body": "<list><item><lb/></item><item>b</item></list>",
+   "expected": "- b"
+  }
+ },
+ {
+  "id": "test_serializer_tail_spacing[adjacent-hi-chain-merged]",
+  "params": {
+   "body": "<p><hi rend=\"#b\">a</hi><hi rend=\"#b\">b</hi><hi rend=\"#b\">c</hi> tail</p>",
+   "expected": "**abc** tail"
+  }
+ },
+ {
+  "id": "test_serializer_nested_lb_in_item_keeps_break",
+  "params": {}
+ },
+ {
+  "id": "test_serializer_nested_list_tail_stays_in_parent_item",
+  "params": {}
+ },
+ {
+  "id": "test_extract_snippet[item-leading-br]",
+  "params": {
+   "body": "<ul><li>\n  <br>tail after break</li><li>x</li></ul>",
+   "kwargs": {
+    "output_format": "markdown"
+   },
+   "expected": "- tail after break\n- x"
+  }
+ },
+ {
+  "id": "test_extract_snippet[cell-br-between-bold]",
+  "params": {
+   "body": "<table><tr><td><strong>A</strong><br>\n<strong>B</strong>, x</td></tr></table>",
+   "kwargs": {
+    "output_format": "markdown",
+    "include_tables": true
+   },
+   "expected": "| **A** **B**, x |"
+  }
+ },
+ {
+  "id": "test_extract_snippet[p-br-between-bold]",
+  "params": {
+   "body": "<p><strong>A</strong><br><strong>B</strong></p>",
+   "kwargs": {
+    "output_format": "markdown"
+   },
+   "expected": "**A**\n\n**B**"
+  }
+ },
+ {
+  "id": "test_extract_snippet[underline-as-html]",
+  "params": {
+   "body": "<p><u>a</u><u>b</u> c</p>",
+   "kwargs": {
+    "output_format": "markdown"
+   },
+   "expected": "<u>ab</u> c"
+  }
+ },
+ {
+  "id": "test_extract_snippet[wbr-keeps-text]",
+  "params": {
+   "body": "<p>long<wbr>word and more</p>",
+   "kwargs": {
+    "output_format": "txt"
+   },
+   "expected": "longword and more"
+  }
+ },
+ {
+  "id": "test_linebreak_before_inline_kept_in_xml[xml]",
+  "params": {
+   "fmt": "xml"
+  }
+ },
+ {
+  "id": "test_linebreak_before_inline_kept_in_xml[xmltei]",
+  "params": {
+   "fmt": "xmltei"
+  }
+ },
+ {
+  "id": "test_markdown_sup_sub_keep_boundary",
+  "params": {}
+ },
+ {
+  "id": "test_nested_element_tail_kept[list-in-quote]",
+  "params": {
+   "body": "<blockquote>lead <ul><li>one</li></ul> after</blockquote>",
+   "expected": "<quote>lead <list rend=\"ul\"><item>one</item></list> after</quote>"
+  }
+ },
+ {
+  "id": "test_nested_element_tail_kept[nested-list-tail]",
+  "params": {
+   "body": "<ul><li>First<ul><li>sub</li></ul>tail text</li><li>second</li></ul>",
+   "expected": "<item>First<list rend=\"ul\"><item>sub</item></list>tail text</item>"
+  }
+ },
+ {
+  "id": "test_nested_element_tail_kept[p-in-item]",
+  "params": {
+   "body": "<ul><li><p>para <b>x</b></p> trailing</li></ul>",
+   "expected": "<item><p>para <hi rend=\"#b\">x</hi></p> trailing</item>"
+  }
+ },
+ {
+  "id": "test_nested_element_tail_kept[p-in-quote]",
+  "params": {
+   "body": "<blockquote><p>para <b>x</b></p> trailing</blockquote>",
+   "expected": "<quote><p>para <hi rend=\"#b\">x</hi></p> trailing</quote>"
+  }
+ },
+ {
+  "id": "test_nested_element_tail_kept[srcless-img-in-item]",
+  "params": {
+   "body": "<ul><li><img alt='x'> caption</li></ul>",
+   "expected": "<item> caption</item>"
+  }
+ },
+ {
+  "id": "test_nested_element_tail_kept[srcless-img-in-quote]",
+  "params": {
+   "body": "<blockquote><img alt='x'> caption</blockquote>",
+   "expected": "<quote> caption</quote>"
+  }
+ },
+ {
+  "id": "test_nested_element_tail_kept[br-in-quote]",
+  "params": {
+   "body": "<blockquote>text<br><b>Author</b>, Site</blockquote>",
+   "expected": "<quote>text<lb/><hi rend=\"#b\">Author</hi>, Site</quote>"
+  }
+ },
+ {
+  "id": "test_nested_element_tail_kept[empty-p-in-quote]",
+  "params": {
+   "body": "<blockquote><p></p>embed caption</blockquote>",
+   "expected": "<quote>embed caption</quote>"
+  }
+ },
+ {
+  "id": "test_inline_quotation_stays_in_its_paragraph[plain]",
+  "params": {
+   "body": "<p>He said <q>hello there</q> loudly.</p>",
+   "expected": "He said hello there loudly."
+  }
+ },
+ {
+  "id": "test_inline_quotation_stays_in_its_paragraph[formatted]",
+  "params": {
+   "body": "<p>See <q>a <b>bold</b> claim</q> here.</p>",
+   "expected": "See a **bold** claim here."
+  }
+ },
+ {
+  "id": "test_inline_quotation_stays_in_its_paragraph[nested]",
+  "params": {
+   "body": "<p>She wrote <q>he said <q>no</q> twice</q> today.</p>",
+   "expected": "She wrote he said no twice today."
+  }
+ },
+ {
+  "id": "test_inline_quotation_stays_in_its_paragraph[site-marks-kept]",
+  "params": {
+   "body": "<p>He said “<q>hello there</q>” loudly.</p>",
+   "expected": "He said “hello there” loudly."
+  }
+ },
+ {
+  "id": "test_prefixed_tag_unwrapped[txt-item]",
+  "params": {
+   "fmt": "txt",
+   "body": "<ul><li>x <o:p>y</o:p> z</li></ul>",
+   "unwrapped": "<ul><li>x y z</li></ul>"
+  }
+ },
+ {
+  "id": "test_prefixed_tag_unwrapped[txt-quote]",
+  "params": {
+   "fmt": "txt",
+   "body": "<blockquote>x <o:p>y</o:p> z</blockquote>",
+   "unwrapped": "<blockquote>x y z</blockquote>"
+  }
+ },
+ {
+  "id": "test_prefixed_tag_unwrapped[txt-code]",
+  "params": {
+   "fmt": "txt",
+   "body": "<pre>x <fb:like>y</fb:like> z</pre>",
+   "unwrapped": "<pre>x y z</pre>"
+  }
+ },
+ {
+  "id": "test_prefixed_tag_unwrapped[xml-item]",
+  "params": {
+   "fmt": "xml",
+   "body": "<ul><li>x <o:p>y</o:p> z</li></ul>",
+   "unwrapped": "<ul><li>x y z</li></ul>"
+  }
+ },
+ {
+  "id": "test_prefixed_tag_unwrapped[xml-quote]",
+  "params": {
+   "fmt": "xml",
+   "body": "<blockquote>x <o:p>y</o:p> z</blockquote>",
+   "unwrapped": "<blockquote>x y z</blockquote>"
+  }
+ },
+ {
+  "id": "test_prefixed_tag_unwrapped[xml-code]",
+  "params": {
+   "fmt": "xml",
+   "body": "<pre>x <fb:like>y</fb:like> z</pre>",
+   "unwrapped": "<pre>x y z</pre>"
+  }
+ },
+ {
+  "id": "test_prefixed_tag_unwrapped[markdown-item]",
+  "params": {
+   "fmt": "markdown",
+   "body": "<ul><li>x <o:p>y</o:p> z</li></ul>",
+   "unwrapped": "<ul><li>x y z</li></ul>"
+  }
+ },
+ {
+  "id": "test_prefixed_tag_unwrapped[markdown-quote]",
+  "params": {
+   "fmt": "markdown",
+   "body": "<blockquote>x <o:p>y</o:p> z</blockquote>",
+   "unwrapped": "<blockquote>x y z</blockquote>"
+  }
+ },
+ {
+  "id": "test_prefixed_tag_unwrapped[markdown-code]",
+  "params": {
+   "fmt": "markdown",
+   "body": "<pre>x <fb:like>y</fb:like> z</pre>",
+   "unwrapped": "<pre>x y z</pre>"
+  }
+ },
+ {
+  "id": "test_prefixed_tag_in_paragraph_xml_output",
+  "params": {}
+ },
+ {
+  "id": "test_srcless_graphic_dropped_text_kept",
+  "params": {}
+ },
+ {
+  "id": "test_nested_block_tail_kept[dropped-list-in-quote]",
+  "params": {
+   "block": "<quote>a<list><item/></list> b</quote>",
+   "expected": "<quote>a b</quote>"
+  }
+ },
+ {
+  "id": "test_nested_block_tail_kept[dropped-p-in-quote]",
+  "params": {
+   "block": "<quote>a<p><hi/></p> b</quote>",
+   "expected": "<quote>a b</quote>"
+  }
+ },
+ {
+  "id": "test_nested_block_tail_kept[blank-tail-in-quote]",
+  "params": {
+   "block": "<quote>a<list><item/></list> </quote>",
+   "expected": "<quote>a</quote>"
+  }
+ },
+ {
+  "id": "test_nested_block_tail_kept[unspaced-tail-in-quote]",
+  "params": {
+   "block": "<quote>a<list><item/></list>b</quote>",
+   "expected": "<quote>a b</quote>"
+  }
+ },
+ {
+  "id": "test_nested_block_tail_kept[spaced-text-in-quote]",
+  "params": {
+   "block": "<quote>a <list><item/></list>b</quote>",
+   "expected": "<quote>a b</quote>"
+  }
+ },
+ {
+  "id": "test_nested_block_tail_kept[srcless-img-in-quote-no-space]",
+  "params": {
+   "block": "<quote>a<graphic/>b</quote>",
+   "expected": "<quote>ab</quote>"
+  }
+ },
+ {
+  "id": "test_nested_block_tail_kept[dropped-list-in-cell]",
+  "params": {
+   "block": "<table><tr><td>x<list><item/></list> b</td></tr></table>",
+   "expected": "<table><row><cell>x b</cell></row></table>"
+  }
+ },
+ {
+  "id": "test_nested_block_tail_kept[blank-tail-in-cell]",
+  "params": {
+   "block": "<table><tr><td>x<list><item/></list> </td></tr></table>",
+   "expected": "<table><row><cell>x</cell></row></table>"
+  }
+ },
+ {
+  "id": "test_nested_block_tail_kept[kept-list-in-cell]",
+  "params": {
+   "block": "<table><tr><td>x<list><item>i</item></list> b</td></tr></table>",
+   "expected": "<table><row><cell>x<list><item>i</item></list> b</cell></row></table>"
+  }
+ },
+ {
+  "id": "test_block_in_inline_wrapper_in_cell[bold]",
+  "params": {
+   "cell": "<b><div>Block in bold</div></b>",
+   "links": false,
+   "expected": "| Block in bold | y |"
+  }
+ },
+ {
+  "id": "test_block_in_inline_wrapper_in_cell[link]",
+  "params": {
+   "cell": "<a href=\"/x\"><p>Block in link</p></a>",
+   "links": true,
+   "expected": "| Block in link | y |"
+  }
+ },
+ {
+  "id": "test_block_in_inline_wrapper_in_cell[link-with-inline]",
+  "params": {
+   "cell": "<a href=\"/x\"><b>bold</b><p>after</p></a>",
+   "links": true,
+   "expected": "| [**bold**](/x) after | y |"
+  }
+ },
+ {
+  "id": "test_markdown_empty_sup_sub_are_dropped",
+  "params": {}
+ },
+ {
+  "id": "test_extract_with_metadata",
+  "params": {}
+ },
+ {
+  "id": "test_sanitize_tree_normalizes_images",
+  "params": {}
+ },
+ {
+  "id": "test_external",
+  "params": {}
+ },
+ {
+  "id": "test_wrong_language_discarded",
+  "params": {}
+ },
+ {
+  "id": "test_language_in_metadata",
+  "params": {}
+ },
+ {
+  "id": "test_sanitize_tree_absolutizes_links",
+  "params": {}
+ },
+ {
+  "id": "test_images",
+  "params": {}
+ },
+ {
+  "id": "test_images_lazy_loading[<img src=\"/blank.gif\" data-lazy-src=\"/pic.jpg\">-https://a.b/pic.jpg]",
+  "params": {
+   "img": "<img src=\"/blank.gif\" data-lazy-src=\"/pic.jpg\">",
+   "expected": "https://a.b/pic.jpg"
+  }
+ },
+ {
+  "id": "test_images_lazy_loading[<img src=\"/blank.gif\" data-original=\"/pic.jpg\">-https://a.b/pic.jpg]",
+  "params": {
+   "img": "<img src=\"/blank.gif\" data-original=\"/pic.jpg\">",
+   "expected": "https://a.b/pic.jpg"
+  }
+ },
+ {
+  "id": "test_images_lazy_loading[<img src=\"/blank.gif\" data-lazy-src=\" /pic.jpg \">-https://a.b/pic.jpg]",
+  "params": {
+   "img": "<img src=\"/blank.gif\" data-lazy-src=\" /pic.jpg \">",
+   "expected": "https://a.b/pic.jpg"
+  }
+ },
+ {
+  "id": "test_images_lazy_loading[<img data-srcset=\"/pic.jpg 800w, /pic-2x.jpg 1600w\">-https://a.b/pic.jpg]",
+  "params": {
+   "img": "<img data-srcset=\"/pic.jpg 800w, /pic-2x.jpg 1600w\">",
+   "expected": "https://a.b/pic.jpg"
+  }
+ },
+ {
+  "id": "test_images_lazy_loading[<img srcset=\"/pic.jpg 800w, /pic-2x.jpg 1600w\">-https://a.b/pic.jpg]",
+  "params": {
+   "img": "<img srcset=\"/pic.jpg 800w, /pic-2x.jpg 1600w\">",
+   "expected": "https://a.b/pic.jpg"
+  }
+ },
+ {
+  "id": "test_images_lazy_loading[<img srcset=\"/pic.jpg, /pic-2x.jpg 2x\">-https://a.b/pic.jpg]",
+  "params": {
+   "img": "<img srcset=\"/pic.jpg, /pic-2x.jpg 2x\">",
+   "expected": "https://a.b/pic.jpg"
+  }
+ },
+ {
+  "id": "test_images_lazy_loading[<img srcset=\"/w_115,h_115/pic.jpg 115w, /w_230,h_230/pic.jpg 230w\">-https://a.b/w_115,h_115/pic.jpg]",
+  "params": {
+   "img": "<img srcset=\"/w_115,h_115/pic.jpg 115w, /w_230,h_230/pic.jpg 230w\">",
+   "expected": "https://a.b/w_115,h_115/pic.jpg"
+  }
+ },
+ {
+  "id": "test_images_lazy_loading[<img src=\"/main.jpg\" srcset=\"/pic.jpg 800w, /pic-2x.jpg 1600w\">-https://a.b/main.jpg]",
+  "params": {
+   "img": "<img src=\"/main.jpg\" srcset=\"/pic.jpg 800w, /pic-2x.jpg 1600w\">",
+   "expected": "https://a.b/main.jpg"
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<picture><source srcset=\"/pic.webp\"><img></picture>-![](https://a.b/pic.webp)]",
+  "params": {
+   "img": "<picture><source srcset=\"/pic.webp\"><img></picture>",
+   "expected": "![](https://a.b/pic.webp)"
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<picture><source srcset=\"/pic.webp\" /><img></picture>-![](https://a.b/pic.webp)]",
+  "params": {
+   "img": "<picture><source srcset=\"/pic.webp\" /><img></picture>",
+   "expected": "![](https://a.b/pic.webp)"
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<img class=\"lazy\"><noscript><img src=\"/pic.jpg\"></noscript>-![](https://a.b/pic.jpg)]",
+  "params": {
+   "img": "<img class=\"lazy\"><noscript><img src=\"/pic.jpg\"></noscript>",
+   "expected": "![](https://a.b/pic.jpg)"
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<img src=\"/blank.gif\" srcset=\"/pic.jpg 800w\">-![](https://a.b/pic.jpg)]",
+  "params": {
+   "img": "<img src=\"/blank.gif\" srcset=\"/pic.jpg 800w\">",
+   "expected": "![](https://a.b/pic.jpg)"
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<img data-srcset-webp=\"/pic.webp 1x, /pic-2x.webp 2x\">-![](https://a.b/pic.webp)]",
+  "params": {
+   "img": "<img data-srcset-webp=\"/pic.webp 1x, /pic-2x.webp 2x\">",
+   "expected": "![](https://a.b/pic.webp)"
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<img data-src=\"/pic.jpg\"><noscript><img src=\"/pic.jpg\"></noscript>-![](https://a.b/pic.jpg)]",
+  "params": {
+   "img": "<img data-src=\"/pic.jpg\"><noscript><img src=\"/pic.jpg\"></noscript>",
+   "expected": "![](https://a.b/pic.jpg)"
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<span><img data-src=\"/pic.jpg\"></span><noscript><img src=\"/pic.jpg\"></noscript>-![](https://a.b/pic.jpg)]",
+  "params": {
+   "img": "<span><img data-src=\"/pic.jpg\"></span><noscript><img src=\"/pic.jpg\"></noscript>",
+   "expected": "![](https://a.b/pic.jpg)"
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<noscript><img src=\"/track.gif\" width=\"1\" height=\"1\"></noscript>-]",
+  "params": {
+   "img": "<noscript><img src=\"/track.gif\" width=\"1\" height=\"1\"></noscript>",
+   "expected": ""
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<picture><source srcset=\"/pic.webp\"><img src=\"/main.jpg\"></picture>-![](https://a.b/main.jpg)]",
+  "params": {
+   "img": "<picture><source srcset=\"/pic.webp\"><img src=\"/main.jpg\"></picture>",
+   "expected": "![](https://a.b/main.jpg)"
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<img src=\"/track-spacer.jpg\">-![](https://a.b/track-spacer.jpg)]",
+  "params": {
+   "img": "<img src=\"/track-spacer.jpg\">",
+   "expected": "![](https://a.b/track-spacer.jpg)"
+  }
+ },
+ {
+  "id": "test_images_picture_noscript_placeholders[<img src=\"/blank.gif\">-![](https://a.b/blank.gif)]",
+  "params": {
+   "img": "<img src=\"/blank.gif\">",
+   "expected": "![](https://a.b/blank.gif)"
+  }
+ },
+ {
+  "id": "test_links",
+  "params": {}
+ },
+ {
+  "id": "test_links_relative_to_page[-sibling.html-https://example.org/a/b/sibling.html]",
+  "params": {
+   "head": "",
+   "href": "sibling.html",
+   "expected": "https://example.org/a/b/sibling.html"
+  }
+ },
+ {
+  "id": "test_links_relative_to_page[-../up.html-https://example.org/a/up.html]",
+  "params": {
+   "head": "",
+   "href": "../up.html",
+   "expected": "https://example.org/a/up.html"
+  }
+ },
+ {
+  "id": "test_links_relative_to_page[-#part-https://example.org/a/b/page.html#part]",
+  "params": {
+   "head": "",
+   "href": "#part",
+   "expected": "https://example.org/a/b/page.html#part"
+  }
+ },
+ {
+  "id": "test_links_relative_to_page[-/root.html-https://example.org/root.html]",
+  "params": {
+   "head": "",
+   "href": "/root.html",
+   "expected": "https://example.org/root.html"
+  }
+ },
+ {
+  "id": "test_links_relative_to_page[<base target=\"_blank\">-sibling.html-https://example.org/a/b/sibling.html]",
+  "params": {
+   "head": "<base target=\"_blank\">",
+   "href": "sibling.html",
+   "expected": "https://example.org/a/b/sibling.html"
+  }
+ },
+ {
+  "id": "test_links_relative_to_page[<base href=\"https://cdn.example.net/docs/\">-file.html-https://cdn.example.net/docs/file.html]",
+  "params": {
+   "head": "<base href=\"https://cdn.example.net/docs/\">",
+   "href": "file.html",
+   "expected": "https://cdn.example.net/docs/file.html"
+  }
+ },
+ {
+  "id": "test_links_relative_to_page[<base href=\"/docs/\">-file.html-https://example.org/docs/file.html]",
+  "params": {
+   "head": "<base href=\"/docs/\">",
+   "href": "file.html",
+   "expected": "https://example.org/docs/file.html"
+  }
+ },
+ {
+  "id": "test_links_relative_to_page[<base href=\"../\">-file.html-https://example.org/a/file.html]",
+  "params": {
+   "head": "<base href=\"../\">",
+   "href": "file.html",
+   "expected": "https://example.org/a/file.html"
+  }
+ },
+ {
+  "id": "test_links_relative_to_page[<base href=\"javascript:void(0)\">-file.html-https://example.org/a/b/file.html]",
+  "params": {
+   "head": "<base href=\"javascript:void(0)\">",
+   "href": "file.html",
+   "expected": "https://example.org/a/b/file.html"
+  }
+ },
+ {
+  "id": "test_links_relative_to_page[<base href=\"ftp://x.org/\">-file.html-https://example.org/a/b/file.html]",
+  "params": {
+   "head": "<base href=\"ftp://x.org/\">",
+   "href": "file.html",
+   "expected": "https://example.org/a/b/file.html"
+  }
+ },
+ {
+  "id": "test_images_relative_to_page[<base href=\"https://cdn.example.net/docs/\">-<p><img src=\"pic.jpg\"/></p>-https://cdn.example.net/docs/pic.jpg]",
+  "params": {
+   "head": "<base href=\"https://cdn.example.net/docs/\">",
+   "body": "<p><img src=\"pic.jpg\"/></p>",
+   "expected": "https://cdn.example.net/docs/pic.jpg"
+  }
+ },
+ {
+  "id": "test_images_relative_to_page[<base href=\"/docs/\">-<p><img src=\"pic.jpg\"/></p>-https://example.org/docs/pic.jpg]",
+  "params": {
+   "head": "<base href=\"/docs/\">",
+   "body": "<p><img src=\"pic.jpg\"/></p>",
+   "expected": "https://example.org/docs/pic.jpg"
+  }
+ },
+ {
+  "id": "test_images_relative_to_page[-<h2><img src=\"icon.png\"/>Heading</h2>-https://example.org/a/b/icon.png]",
+  "params": {
+   "head": "",
+   "body": "<h2><img src=\"icon.png\"/>Heading</h2>",
+   "expected": "https://example.org/a/b/icon.png"
+  }
+ },
+ {
+  "id": "test_images_relative_to_page[<base href=\"/docs/\">-<h2><img src=\"icon.png\"/>Heading</h2>-https://example.org/docs/icon.png]",
+  "params": {
+   "head": "<base href=\"/docs/\">",
+   "body": "<h2><img src=\"icon.png\"/>Heading</h2>",
+   "expected": "https://example.org/docs/icon.png"
+  }
+ },
+ {
+  "id": "test_links_relative_to_base_without_page_url[<base href=\"https://cdn.example.net/docs/\">-https://cdn.example.net/docs/file.html]",
+  "params": {
+   "head": "<base href=\"https://cdn.example.net/docs/\">",
+   "expected": "https://cdn.example.net/docs/file.html"
+  }
+ },
+ {
+  "id": "test_links_relative_to_base_without_page_url[<base href=\"/docs/\">-file.html]",
+  "params": {
+   "head": "<base href=\"/docs/\">",
+   "expected": "file.html"
+  }
+ },
+ {
+  "id": "test_links_relative_to_base_without_page_url[-file.html]",
+  "params": {
+   "head": "",
+   "expected": "file.html"
+  }
+ },
+ {
+  "id": "test_empty_anchor_keeps_heading_text",
+  "params": {}
+ },
+ {
+  "id": "test_heading_permalink_symbols[Install<a class=\"headerlink\" href=\"#install\">\\xb6</a>ation-False]",
+  "params": {
+   "heading": "Install<a class=\"headerlink\" href=\"#install\">¶</a>ation",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[Install<a class=\"headerlink\" href=\"#install\">\\xb6</a>ation-True]",
+  "params": {
+   "heading": "Install<a class=\"headerlink\" href=\"#install\">¶</a>ation",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[<a class=\"doc-anchor\" href=\"#installation\">\\xa7</a>Installation-False]",
+  "params": {
+   "heading": "<a class=\"doc-anchor\" href=\"#installation\">§</a>Installation",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[<a class=\"doc-anchor\" href=\"#installation\">\\xa7</a>Installation-True]",
+  "params": {
+   "heading": "<a class=\"doc-anchor\" href=\"#installation\">§</a>Installation",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[Install<a class=\"extra headerlink extra\" href=\"#install\"> \\xb6 </a>ation-False]",
+  "params": {
+   "heading": "Install<a class=\"extra headerlink extra\" href=\"#install\"> ¶ </a>ation",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[Install<a class=\"extra headerlink extra\" href=\"#install\"> \\xb6 </a>ation-True]",
+  "params": {
+   "heading": "Install<a class=\"extra headerlink extra\" href=\"#install\"> ¶ </a>ation",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[Install<span><a class=\"headerlink\" href=\"#install\">\\xb6</a></span>ation-False]",
+  "params": {
+   "heading": "Install<span><a class=\"headerlink\" href=\"#install\">¶</a></span>ation",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[Install<span><a class=\"headerlink\" href=\"#install\">\\xb6</a></span>ation-True]",
+  "params": {
+   "heading": "Install<span><a class=\"headerlink\" href=\"#install\">¶</a></span>ation",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[<span><a class=\"doc-anchor\" href=\"#installation\">\\xa7</a>Install</span>ation-False]",
+  "params": {
+   "heading": "<span><a class=\"doc-anchor\" href=\"#installation\">§</a>Install</span>ation",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[<span><a class=\"doc-anchor\" href=\"#installation\">\\xa7</a>Install</span>ation-True]",
+  "params": {
+   "heading": "<span><a class=\"doc-anchor\" href=\"#installation\">§</a>Install</span>ation",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[Install<em><a class=\"extra headerlink\" href=\"#install\"> \\xb6 </a></em>ation-False]",
+  "params": {
+   "heading": "Install<em><a class=\"extra headerlink\" href=\"#install\"> ¶ </a></em>ation",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[Install<em><a class=\"extra headerlink\" href=\"#install\"> \\xb6 </a></em>ation-True]",
+  "params": {
+   "heading": "Install<em><a class=\"extra headerlink\" href=\"#install\"> ¶ </a></em>ation",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[Install<em><span><a class=\"headerlink\" href=\"#install\">\\xb6</a></span></em>ation-False]",
+  "params": {
+   "heading": "Install<em><span><a class=\"headerlink\" href=\"#install\">¶</a></span></em>ation",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols[Install<em><span><a class=\"headerlink\" href=\"#install\">\\xb6</a></span></em>ation-True]",
+  "params": {
+   "heading": "Install<em><span><a class=\"headerlink\" href=\"#install\">¶</a></span></em>ation",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<a class=\"headerlink\" href=\"https://example.org/#section\">\\xa7</a></h2>-False]",
+  "params": {
+   "content": "<h2>Read<a class=\"headerlink\" href=\"https://example.org/#section\">§</a></h2>",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<a class=\"headerlink\" href=\"https://example.org/#section\">\\xa7</a></h2>-True]",
+  "params": {
+   "content": "<h2>Read<a class=\"headerlink\" href=\"https://example.org/#section\">§</a></h2>",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<a class=\"not-headerlink\" href=\"#section\">\\xb6</a></h2>-False]",
+  "params": {
+   "content": "<h2>Read<a class=\"not-headerlink\" href=\"#section\">¶</a></h2>",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<a class=\"not-headerlink\" href=\"#section\">\\xb6</a></h2>-True]",
+  "params": {
+   "content": "<h2>Read<a class=\"not-headerlink\" href=\"#section\">¶</a></h2>",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<a href=\"#section\">\\xa7</a></h2>-False]",
+  "params": {
+   "content": "<h2>Read<a href=\"#section\">§</a></h2>",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<a href=\"#section\">\\xa7</a></h2>-True]",
+  "params": {
+   "content": "<h2>Read<a href=\"#section\">§</a></h2>",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<a class=\"headerlink\" href=\"\">\\xb6</a></h2>-False]",
+  "params": {
+   "content": "<h2>Read<a class=\"headerlink\" href=\"\">¶</a></h2>",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<a class=\"headerlink\" href=\"\">\\xb6</a></h2>-True]",
+  "params": {
+   "content": "<h2>Read<a class=\"headerlink\" href=\"\">¶</a></h2>",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<a class=\"headerlink\" href=\"#\">\\xa7</a></h2>-False]",
+  "params": {
+   "content": "<h2>Read<a class=\"headerlink\" href=\"#\">§</a></h2>",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<a class=\"headerlink\" href=\"#\">\\xa7</a></h2>-True]",
+  "params": {
+   "content": "<h2>Read<a class=\"headerlink\" href=\"#\">§</a></h2>",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Literal \\xb6 and \\xa7</h2>-False]",
+  "params": {
+   "content": "<h2>Literal ¶ and §</h2>",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Literal \\xb6 and \\xa7</h2>-True]",
+  "params": {
+   "content": "<h2>Literal ¶ and §</h2>",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<p>Prose<a class=\"headerlink\" href=\"#section\">\\xb6</a> and \\xa7</p>-False]",
+  "params": {
+   "content": "<p>Prose<a class=\"headerlink\" href=\"#section\">¶</a> and §</p>",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<p>Prose<a class=\"headerlink\" href=\"#section\">\\xb6</a> and \\xa7</p>-True]",
+  "params": {
+   "content": "<p>Prose<a class=\"headerlink\" href=\"#section\">¶</a> and §</p>",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<span><a class=\"headerlink\" href=\"https://example.org/#section\">\\xa7</a></span></h2>-False]",
+  "params": {
+   "content": "<h2>Read<span><a class=\"headerlink\" href=\"https://example.org/#section\">§</a></span></h2>",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<span><a class=\"headerlink\" href=\"https://example.org/#section\">\\xa7</a></span></h2>-True]",
+  "params": {
+   "content": "<h2>Read<span><a class=\"headerlink\" href=\"https://example.org/#section\">§</a></span></h2>",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<span><a class=\"not-headerlink\" href=\"#section\">\\xb6</a></span></h2>-False]",
+  "params": {
+   "content": "<h2>Read<span><a class=\"not-headerlink\" href=\"#section\">¶</a></span></h2>",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<h2>Read<span><a class=\"not-headerlink\" href=\"#section\">\\xb6</a></span></h2>-True]",
+  "params": {
+   "content": "<h2>Read<span><a class=\"not-headerlink\" href=\"#section\">¶</a></span></h2>",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<p>Prose<span><a class=\"headerlink\" href=\"#section\">\\xb6</a></span> and \\xa7</p>-False]",
+  "params": {
+   "content": "<p>Prose<span><a class=\"headerlink\" href=\"#section\">¶</a></span> and §</p>",
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_content[<p>Prose<span><a class=\"headerlink\" href=\"#section\">\\xb6</a></span> and \\xa7</p>-True]",
+  "params": {
+   "content": "<p>Prose<span><a class=\"headerlink\" href=\"#section\">¶</a></span> and §</p>",
+   "links": true
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_wrapper_whitespace[False]",
+  "params": {
+   "links": false
+  }
+ },
+ {
+  "id": "test_heading_permalink_symbols_preserve_wrapper_whitespace[True]",
+  "params": {
+   "links": true
+  }
+ },
+ {
+  "id": "test_empty_element_whitespace_tail",
+  "params": {}
+ },
+ {
+  "id": "test_tei",
+  "params": {}
+ },
+ {
+  "id": "test_check_tei_loose_text[text-<p>text</p>]",
+  "params": {
+   "div": "text",
+   "expected": "<p>text</p>"
+  }
+ },
+ {
+  "id": "test_check_tei_loose_text[<div>text1<p>text2</p></div>-<div><p>text1 text2</p></div>]",
+  "params": {
+   "div": "<div>text1<p>text2</p></div>",
+   "expected": "<div><p>text1 text2</p></div>"
+  }
+ },
+ {
+  "id": "test_check_tei_loose_text[<div>text1<head>text2</head></div>-<div><p>text1</p><ab type=\"header\">text2</ab></div>]",
+  "params": {
+   "div": "<div>text1<head>text2</head></div>",
+   "expected": "<div><p>text1</p><ab type=\"header\">text2</ab></div>"
+  }
+ },
+ {
+  "id": "test_check_tei_loose_text[<div>text1<p>text2</p></div>has to be there-<div><p>text1 text2 has to be there</p></div>]",
+  "params": {
+   "div": "<div>text1<p>text2</p></div>has to be there",
+   "expected": "<div><p>text1 text2 has to be there</p></div>"
+  }
+ },
+ {
+  "id": "test_check_tei_loose_text[<div>text1<quote>text2</quote></div>has to be there-<div><p>text1</p><quote>text2</quote><p>has to be there</p></div>]",
+  "params": {
+   "div": "<div>text1<quote>text2</quote></div>has to be there",
+   "expected": "<div><p>text1</p><quote>text2</quote><p>has to be there</p></div>"
+  }
+ },
+ {
+  "id": "test_check_tei_loose_text[<div>text1<p>text2</p>has to be there</div>-<div><p>text1 text2 has to be there</p></div>]",
+  "params": {
+   "div": "<div>text1<p>text2</p>has to be there</div>",
+   "expected": "<div><p>text1 text2 has to be there</p></div>"
+  }
+ },
+ {
+  "id": "test_htmlprocessing",
+  "params": {}
+ },
+ {
+  "id": "test_prune_unwanted_nodes_guard[300-False]",
+  "params": {
+   "widget_words": 300,
+   "pruned": false
+  }
+ },
+ {
+  "id": "test_prune_unwanted_nodes_guard[3-True]",
+  "params": {
+   "widget_words": 3,
+   "pruned": true
+  }
+ },
+ {
+  "id": "test_extract_restored_subtree_not_extracted_twice",
+  "params": {}
+ },
+ {
+  "id": "test_readability_div_keeps_inline_link[<a href=\"https://example.org/plots\">three plots</a>]",
+  "params": {
+   "link": "<a href=\"https://example.org/plots\">three plots</a>"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_inline_link[<a href=\"https://example.org/plots\"><b>three plots</b></a>]",
+  "params": {
+   "link": "<a href=\"https://example.org/plots\"><b>three plots</b></a>"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_linked_blocks[div]",
+  "params": {
+   "block": "div"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_linked_blocks[p]",
+  "params": {
+   "block": "p"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_linked_blocks[blockquote]",
+  "params": {
+   "block": "blockquote"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_linked_blocks[article]",
+  "params": {
+   "block": "article"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_linked_blocks[aside]",
+  "params": {
+   "block": "aside"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_linked_blocks[address]",
+  "params": {
+   "block": "address"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_link_wrappers[link-only]",
+  "params": {
+   "content": "<a href=\"https://example.org/plots\">Plot measurements</a>"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_link_wrappers[link-in-span]",
+  "params": {
+   "content": "<span>Garden plan</span><span><a href=\"https://example.org/plots\">Plot measurements</a></span>"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_link_wrappers[nested-img]",
+  "params": {
+   "content": "<span><img src='a.jpg'/></span> caption"
+  }
+ },
+ {
+  "id": "test_readability_div_keeps_link_wrappers[nested-picture]",
+  "params": {
+   "content": "<span><picture></picture></span> caption"
+  }
+ },
+ {
+  "id": "test_readability_div_tails_keep_order",
+  "params": {}
+ },
+ {
+  "id": "test_readability_sanitize_drops_all_matches",
+  "params": {}
+ },
+ {
+  "id": "test_readability_unlikely_candidates",
+  "params": {}
+ },
+ {
+  "id": "test_readability_scoring_edge_cases",
+  "params": {}
+ },
+ {
+  "id": "test_readability_sanitize_textless_block_between_long_neighbours[150-True]",
+  "params": {
+   "words": 150,
+   "kept": true
+  }
+ },
+ {
+  "id": "test_readability_sanitize_textless_block_between_long_neighbours[10-False]",
+  "params": {
+   "words": 10,
+   "kept": false
+  }
+ },
+ {
+  "id": "test_extract_div_keeps_inline_link",
+  "params": {}
+ },
+ {
+  "id": "test_extraction_options",
+  "params": {}
+ },
+ {
+  "id": "test_extractor_parity[blacklists]",
+  "params": {
+   "case": {
+    "favor_precision": true,
+    "config": {
+     "$repr": "<configparser.ConfigParser object at 0x11449a0d0>",
+     "$type": "ConfigParser"
+    },
+    "only_with_metadata": true,
+    "url_blacklist": {
+     "$set": [
+      "https://example.org/blocked"
+     ]
+    },
+    "author_blacklist": {
+     "$set": [
+      "Jane Doe"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "test_extractor_parity[settingsfile]",
+  "params": {
+   "case": {
+    "favor_recall": true,
+    "settingsfile": "/tests/resources/newsettings.cfg",
+    "with_metadata": true
+   }
+  }
+ },
+ {
+  "id": "test_precision_recall",
+  "params": {}
+ },
+ {
+  "id": "test_url_blacklist",
+  "params": {}
+ },
+ {
+  "id": "test_url_with_options",
+  "params": {}
+ },
+ {
+  "id": "test_recover_wild_text_default_tags",
+  "params": {}
+ },
+ {
+  "id": "test_recover_wild_text_list_after_colon",
+  "params": {}
+ },
+ {
+  "id": "test_link_density_tables_threshold[html_str0-True]",
+  "params": {
+   "html_str": "<table><cell>yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy<ref target=\"/x\">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</ref></cell></table>",
+   "expected": true
+  }
+ },
+ {
+  "id": "test_link_density_tables_threshold[html_str1-False]",
+  "params": {
+   "html_str": "<table><cell>yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy<ref target=\"/x\">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</ref></cell></table>",
+   "expected": false
+  }
+ },
+ {
+  "id": "test_link_density_tables_threshold[html_str2-False]",
+  "params": {
+   "html_str": "<table><cell>yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy<ref target=\"/x\">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</ref></cell></table>",
+   "expected": false
+  }
+ },
+ {
+  "id": "test_link_density_tables_threshold[html_str3-True]",
+  "params": {
+   "html_str": "<table><cell>yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy<ref target=\"/x\">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</ref></cell></table>",
+   "expected": true
+  }
+ },
+ {
+  "id": "test_link_density_tables_threshold[html_str4-False]",
+  "params": {
+   "html_str": "<table><cell>yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy<ref target=\"/x\">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</ref></cell></table>",
+   "expected": false
+  }
+ },
+ {
+  "id": "test_link_density_tables_textless_links_kept",
+  "params": {}
+ },
+ {
+  "id": "test_link_density_test[short-link-list-kept]",
+  "params": {
+   "items": "<ref target=\"/p0\">Recommended product number 0: a nice gadget</ref> <ref target=\"/p1\">Recommended product number 1: a nice gadget</ref> <ref target=\"/p2\">Recommended product number 2: a nice gadget</ref> ",
+   "short": true,
+   "expected": false
+  }
+ },
+ {
+  "id": "test_link_density_test[584-large-link-farm-pruned]",
+  "params": {
+   "items": "<ref target=\"/n0\">Latest news headline number 0 about some topic today</ref> <ref target=\"/n1\">Latest news headline number 1 about some topic today</ref> <ref target=\"/n2\">Latest news headline number 2 about some topic today</ref> <ref target=\"/n3\">Latest news headline number 3 about some topic today</ref> <ref target=\"/n4\">Latest news headline number 4 about some topic today</ref> <ref target=\"/n5\">Latest news headline number 5 about some topic today</ref> <ref target=\"/n6\">Latest news headline number 6 about some topic today</ref> <ref target=\"/n7\">Latest news headline number 7 about some topic today</ref> <ref target=\"/n8\">Latest news headline number 8 about some topic today</ref> <ref target=\"/n9\">Latest news headline number 9 about some topic today</ref> <ref target=\"/n10\">Latest news headline number 10 about some topic today</ref> <ref target=\"/n11\">Latest news headline number 11 about some topic today</ref> <ref target=\"/n12\">Latest news headline number 12 about some topic today</ref> <ref target=\"/n13\">Latest news headline number 13 about some topic today</ref> <ref target=\"/n14\">Latest news headline number 14 about some topic today</ref> <ref target=\"/n15\">Latest news headline number 15 about some topic today</ref> <ref target=\"/n16\">Latest news headline number 16 about some topic today</ref> <ref target=\"/n17\">Latest news headline number 17 about some topic today</ref> <ref target=\"/n18\">Latest news headline number 18 about some topic today</ref> <ref target=\"/n19\">Latest news headline number 19 about some topic today</ref> ",
+   "short": false,
+   "expected": true
+  }
+ },
+ {
+  "id": "test_link_density_test[584-whole-card-links-kept]",
+  "params": {
+   "items": "<ref target=\"/w0\">Align: a widget that aligns its child within itself and optionally sizes itself based on the child's given size</ref> <ref target=\"/w1\">Align: a widget that aligns its child within itself and optionally sizes itself based on the child's given size</ref> <ref target=\"/w2\">Align: a widget that aligns its child within itself and optionally sizes itself based on the child's given size</ref> <ref target=\"/w3\">Align: a widget that aligns its child within itself and optionally sizes itself based on the child's given size</ref> <ref target=\"/w4\">Align: a widget that aligns its child within itself and optionally sizes itself based on the child's given size</ref> <ref target=\"/w5\">Align: a widget that aligns its child within itself and optionally sizes itself based on the child's given size</ref> <ref target=\"/w6\">Align: a widget that aligns its child within itself and optionally sizes itself based on the child's given size</ref> <ref target=\"/w7\">Align: a widget that aligns its child within itself and optionally sizes itself based on the child's given size</ref> ",
+   "short": false,
+   "expected": false
+  }
+ },
+ {
+  "id": "test_link_density_test[900-paragraph-listing-kept]",
+  "params": {
+   "items": "<p><ref target=\"/d0.pdf\">Instruktionsbok MC 258 part 0</ref></p><p><ref target=\"/d1.pdf\">Instruktionsbok MC 258 part 1</ref></p><p><ref target=\"/d2.pdf\">Instruktionsbok MC 258 part 2</ref></p><p><ref target=\"/d3.pdf\">Instruktionsbok MC 258 part 3</ref></p><p><ref target=\"/d4.pdf\">Instruktionsbok MC 258 part 4</ref></p><p><ref target=\"/d5.pdf\">Instruktionsbok MC 258 part 5</ref></p><p><ref target=\"/d6.pdf\">Instruktionsbok MC 258 part 6</ref></p><p><ref target=\"/d7.pdf\">Instruktionsbok MC 258 part 7</ref></p><p><ref target=\"/d8.pdf\">Instruktionsbok MC 258 part 8</ref></p><p><ref target=\"/d9.pdf\">Instruktionsbok MC 258 part 9</ref></p><p><ref target=\"/d10.pdf\">Instruktionsbok MC 258 part 10</ref></p><p><ref target=\"/d11.pdf\">Instruktionsbok MC 258 part 11</ref></p><p><ref target=\"/d12.pdf\">Instruktionsbok MC 258 part 12</ref></p><p><ref target=\"/d13.pdf\">Instruktionsbok MC 258 part 13</ref></p>",
+   "short": false,
+   "expected": false
+  }
+ },
+ {
+  "id": "test_link_density_test[900-links-sharing-a-paragraph-pruned]",
+  "params": {
+   "items": "<p><ref target=\"/n0\">Latest news headline number 0 about some topic today</ref> <ref target=\"/n1\">Latest news headline number 1 about some topic today</ref> <ref target=\"/n2\">Latest news headline number 2 about some topic today</ref> <ref target=\"/n3\">Latest news headline number 3 about some topic today</ref> <ref target=\"/n4\">Latest news headline number 4 about some topic today</ref> <ref target=\"/n5\">Latest news headline number 5 about some topic today</ref> <ref target=\"/n6\">Latest news headline number 6 about some topic today</ref> <ref target=\"/n7\">Latest news headline number 7 about some topic today</ref> <ref target=\"/n8\">Latest news headline number 8 about some topic today</ref> <ref target=\"/n9\">Latest news headline number 9 about some topic today</ref> <ref target=\"/n10\">Latest news headline number 10 about some topic today</ref> <ref target=\"/n11\">Latest news headline number 11 about some topic today</ref> <ref target=\"/n12\">Latest news headline number 12 about some topic today</ref> <ref target=\"/n13\">Latest news headline number 13 about some topic today</ref> <ref target=\"/n14\">Latest news headline number 14 about some topic today</ref> <ref target=\"/n15\">Latest news headline number 15 about some topic today</ref> <ref target=\"/n16\">Latest news headline number 16 about some topic today</ref> <ref target=\"/n17\">Latest news headline number 17 about some topic today</ref> <ref target=\"/n18\">Latest news headline number 18 about some topic today</ref> <ref target=\"/n19\">Latest news headline number 19 about some topic today</ref> </p>",
+   "short": false,
+   "expected": true
+  }
+ },
+ {
+  "id": "test_link_density_test[900-listing-with-one-shared-paragraph-pruned]",
+  "params": {
+   "items": "<p><ref target=\"/d0.pdf\">Instruktionsbok MC 258 part 0</ref></p><p><ref target=\"/d1.pdf\">Instruktionsbok MC 258 part 1</ref></p><p><ref target=\"/d2.pdf\">Instruktionsbok MC 258 part 2</ref></p><p><ref target=\"/d3.pdf\">Instruktionsbok MC 258 part 3</ref></p><p><ref target=\"/d4.pdf\">Instruktionsbok MC 258 part 4</ref></p><p><ref target=\"/d5.pdf\">Instruktionsbok MC 258 part 5</ref></p><p><ref target=\"/d6.pdf\">Instruktionsbok MC 258 part 6</ref></p><p><ref target=\"/d7.pdf\">Instruktionsbok MC 258 part 7</ref></p><p><ref target=\"/d8.pdf\">Instruktionsbok MC 258 part 8</ref></p><p><ref target=\"/d9.pdf\">Instruktionsbok MC 258 part 9</ref></p><p><ref target=\"/d10.pdf\">Instruktionsbok MC 258 part 10</ref></p><p><ref target=\"/d11.pdf\">Instruktionsbok MC 258 part 11</ref></p><p><ref target=\"/d12.pdf\">Instruktionsbok MC 258 part 12</ref></p><p><ref target=\"/d13.pdf\">Instruktionsbok MC 258 part 13</ref></p><p><ref target=\"/a\">Also see this page</ref> <ref target=\"/b\">and this other one</ref></p>",
+   "short": false,
+   "expected": true
+  }
+ },
+ {
+  "id": "test_delete_by_link_density_backtracking",
+  "params": {}
+ },
+ {
+  "id": "test_link_density_footnote_list_kept",
+  "params": {}
+ },
+ {
+  "id": "test_link_density_menu_list_pruned",
+  "params": {}
+ },
+ {
+  "id": "test_extract_keeps_pandoc_footnotes",
+  "params": {}
+ },
+ {
+  "id": "test_overall_discard_legacy_tokens",
+  "params": {}
+ },
+ {
+  "id": "test_overall_discard_matches_both_attributes",
+  "params": {}
+ },
+ {
+  "id": "test_xpath_alt_rejects_empty_group",
+  "params": {}
+ },
+ {
+  "id": "test_precision_discard_link_token_only",
+  "params": {}
+ },
+ {
+  "id": "test_precision_discard_bottom_token_boundary",
+  "params": {}
+ },
+ {
+  "id": "test_template_content_dropped",
+  "params": {}
+ },
+ {
+  "id": "test_wrapper_form_kept",
+  "params": {}
+ },
+ {
+  "id": "test_no_duplicate_paragraph_from_lb_tail",
+  "params": {}
+ },
+ {
+  "id": "test_lb_only_subtree_stays_one_paragraph",
+  "params": {}
+ },
+ {
+  "id": "test_extract_deep_caller_supplied_tree",
+  "params": {}
+ },
+ {
+  "id": "test_extract_leaves_caller_tree_intact",
+  "params": {}
+ },
+ {
+  "id": "test_text_after_block_is_kept[<ul><li>Improve the tram network</li><li>Expand the bicycle lanes</li></ul>]",
+  "params": {
+   "block": "<ul><li>Improve the tram network</li><li>Expand the bicycle lanes</li></ul>"
+  }
+ },
+ {
+  "id": "test_text_after_block_is_kept[<table><tr><td>Budget</td><td>40</td></tr><tr><td>Staff</td><td>12</td></tr></table>]",
+  "params": {
+   "block": "<table><tr><td>Budget</td><td>40</td></tr><tr><td>Staff</td><td>12</td></tr></table>"
+  }
+ },
+ {
+  "id": "test_text_after_block_is_kept[<blockquote><p>We will deliver the plan on time and on budget.</p></blockquote>]",
+  "params": {
+   "block": "<blockquote><p>We will deliver the plan on time and on budget.</p></blockquote>"
+  }
+ },
+ {
+  "id": "test_text_after_block_is_kept[<pre>total = sum(values)</pre>]",
+  "params": {
+   "block": "<pre>total = sum(values)</pre>"
+  }
+ },
+ {
+  "id": "test_text_after_inline_code_not_duplicated",
+  "params": {}
+ },
+ {
+  "id": "test_body_xpath_fulltext_class",
+  "params": {}
+ },
+ {
+  "id": "test_basic_cleaning_cookie_banner_scope",
+  "params": {}
+ },
+ {
+  "id": "test_cell_context_follows_real_ancestry",
+  "params": {}
+ },
+ {
+  "id": "test_table_colspan_content[one-colspan-row]",
+  "params": {
+   "rows": 1,
+   "expected": "| a | b | c | \n| a | b c |  |"
+  }
+ },
+ {
+  "id": "test_table_colspan_content[two-colspan-rows]",
+  "params": {
+   "rows": 2,
+   "expected": "| a | b | c | \n| a | b c |  | \n| a | b c |  |"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><!-- c1 --><tr><td>cell text<!-- c2 --></td></tr></table>-False-<row><cell>cell text</cell></row>]",
+  "params": {
+   "table": "<table><!-- c1 --><tr><td>cell text<!-- c2 --></td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>cell text</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><!-- ignored --><td>visible</td></tr></table>-False-<row><cell>visible</cell></row>]",
+  "params": {
+   "table": "<table><tr><!-- ignored --><td>visible</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>visible</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td>cell1</td><td>cell2</td></tr><tr><td>cell3</td><td>cell4</td></tr></table>-False-<row><cell>cell1</cell><cell>cell2</cell></row><row><cell>cell3</cell><cell>cell4</cell></row>]",
+  "params": {
+   "table": "<table><tr><td>cell1</td><td>cell2</td></tr><tr><td>cell3</td><td>cell4</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>cell1</cell><cell>cell2</cell></row><row><cell>cell3</cell><cell>cell4</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td><p>text</p><p>more text</p></td></tr></table>-False-<row><cell><p>text</p><p>more text</p></cell></row>]",
+  "params": {
+   "table": "<table><tr><td><p>text</p><p>more text</p></td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell><p>text</p><p>more text</p></cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td>text<lb/><p>more text</p></td></tr></table>-False-<row><cell>text<p>more text</p></cell></row>]",
+  "params": {
+   "table": "<table><tr><td>text<lb/><p>more text</p></td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>text<p>more text</p></cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td><ref target='test'>link</ref></td></tr></table>-False-<row><cell><ref target=\"test\">link</ref></cell></row>]",
+  "params": {
+   "table": "<table><tr><td><ref target='test'>link</ref></td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell><ref target=\"test\">link</ref></cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><th>Month</th><th>Days</th></tr><tr><td>January</td><td>31</td></tr></table>-False-expected6]",
+  "params": {
+   "table": "<table><tr><th>Month</th><th>Days</th></tr><tr><td>January</td><td>31</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell role=\"head\">Month</cell><cell role=\"head\">Days</cell></row><row><cell>January</cell><cell>31</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[table7-False-expected7]",
+  "params": {
+   "table": "<table><tr><th>Name</th><th colspan='2'>Phone</th></tr><tr><td>J</td><td>p1</td><td>p2</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell role=\"head\">Name</cell><cell role=\"head\">Phone</cell><cell role=\"head\"/></row><row><cell>J</cell><cell>p1</cell><cell>p2</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td><hi>highlighted text</hi></td></tr></table>-False-<row><cell><hi>highlighted text</hi></cell></row>]",
+  "params": {
+   "table": "<table><tr><td><hi>highlighted text</hi></td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell><hi>highlighted text</hi></cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td>\\n<table><tr><td>1</td></tr></table>\\n</td></tr></table>-False-<row><cell>\\n</cell></row>]",
+  "params": {
+   "table": "<table><tr><td>\n<table><tr><td>1</td></tr></table>\n</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>\n</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[table10-False-<row><cell>\\n</cell><cell>text1</cell></row><row><cell>text2</cell><cell/></row>]",
+  "params": {
+   "table": "<table><tr><td>\n<table><tr><td>1</td></tr></table>\n</td><td>text1</td></tr><tr><td>text2</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>\n</cell><cell>text1</cell></row><row><cell>text2</cell><cell/></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[table11-False-<row><cell>A</cell></row><row><cell>AFTER</cell></row>]",
+  "params": {
+   "table": "<table><tr><td>A</td></tr><tr><td><table><tr><td>inner</td></tr></table></td></tr><tr><td>AFTER</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>A</cell></row><row><cell>AFTER</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td>before<table><tr><td>i</td></tr></table>after</td></tr></table>-False-<row><cell>before after</cell></row>]",
+  "params": {
+   "table": "<table><tr><td>before<table><tr><td>i</td></tr></table>after</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>before after</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td><del>struck</del><table><tr><td>i</td></tr></table>after</td></tr></table>-False-<row><cell><del>struck</del> after</cell></row>]",
+  "params": {
+   "table": "<table><tr><td><del>struck</del><table><tr><td>i</td></tr></table>after</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell><del>struck</del> after</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td><p>a list</p><list><item>one</item></list></td></tr></table>-False-<row><cell><p>a list</p></cell></row>]",
+  "params": {
+   "table": "<table><tr><td><p>a list</p><list><item>one</item></list></td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell><p>a list</p></cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td><p>a list</p><list><item>one</item></list></td></tr></table>-True-<row><cell><p>a list</p><list><item>one</item></list></cell></row>]",
+  "params": {
+   "table": "<table><tr><td><p>a list</p><list><item>one</item></list></td></tr></table>",
+   "recall": true,
+   "expected": "<row><cell><p>a list</p><list><item>one</item></list></cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><td>cell1</td><tr><td>cell2</td></tr></table>-False-<row><cell>cell1</cell></row><row><cell>cell2</cell></row>]",
+  "params": {
+   "table": "<table><td>cell1</td><tr><td>cell2</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>cell1</cell></row><row><cell>cell2</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td>a</td></tr><td>b</td><tr><td>c</td></tr></table>-False-<row><cell>a</cell><cell>b</cell></row><row><cell>c</cell></row>]",
+  "params": {
+   "table": "<table><tr><td>a</td></tr><td>b</td><tr><td>c</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>a</cell><cell>b</cell></row><row><cell>c</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><p>text</p></tr><tr><td>cell</td></tr></table>-False-<row><cell>cell</cell></row>]",
+  "params": {
+   "table": "<table><tr><p>text</p></tr><tr><td>cell</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>cell</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><td>a</td><td>b</td></table>-False-<row><cell>a</cell><cell>b</cell></row>]",
+  "params": {
+   "table": "<table><td>a</td><td>b</td></table>",
+   "recall": false,
+   "expected": "<row><cell>a</cell><cell>b</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><tr><td><div><td>inner</td></div></td></tr></table>-False-<row><cell><cell>inner</cell></cell></row>]",
+  "params": {
+   "table": "<table><tr><td><div><td>inner</td></div></td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell><cell>inner</cell></cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[table21-False-<row><cell>a</cell><cell>b</cell></row>]",
+  "params": {
+   "table": "<table><colgroup><col style='width:50%'><col style='width:50%'></colgroup><tr><td>a</td><td>b</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>a</cell><cell>b</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><col span='2'><tr><td>x</td><td>y</td></tr></table>-False-<row><cell>x</cell><cell>y</cell></row>]",
+  "params": {
+   "table": "<table><col span='2'><tr><td>x</td><td>y</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>x</cell><cell>y</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><col><td>orphan</td><tr><td>normal</td></tr></table>-False-<row><cell>orphan</cell></row><row><cell>normal</cell></row>]",
+  "params": {
+   "table": "<table><col><td>orphan</td><tr><td>normal</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>orphan</cell></row><row><cell>normal</cell></row>"
+  }
+ },
+ {
+  "id": "test_handle_table[<table><caption>  </caption><tr><td>x</td></tr></table>-False-<row><cell>x</cell></row>]",
+  "params": {
+   "table": "<table><caption>  </caption><tr><td>x</td></tr></table>",
+   "recall": false,
+   "expected": "<row><cell>x</cell></row>"
+  }
+ },
+ {
+  "id": "test_table_processing",
+  "params": {}
+ },
+ {
+  "id": "test_table_image_in_cell[text-img-span]",
+  "params": {
+   "cell1": "<td>a<img src=\"http://aa.bb/c.jpg\" alt=\"img\"/><span>a</span></td>",
+   "expected_cell1": "a ![img](http://aa.bb/c.jpg) a"
+  }
+ },
+ {
+  "id": "test_table_image_in_cell[linked-img-span]",
+  "params": {
+   "cell1": "<td><a href=\"http://aa.bb/c.jpg\"><img src=\"http://aa.bb/c.jpg\" alt=\"img\"/><span>a</span></a></td>",
+   "expected_cell1": "![img](http://aa.bb/c.jpg) a"
+  }
+ },
+ {
+  "id": "test_table_image_in_cell[img-span]",
+  "params": {
+   "cell1": "<td><img src=\"http://aa.bb/c.jpg\" alt=\"img\"/><span>a</span></td>",
+   "expected_cell1": "![img](http://aa.bb/c.jpg) a"
+  }
+ },
+ {
+  "id": "test_table_image_in_cell[two-imgs]",
+  "params": {
+   "cell1": "<td><img src=\"http://aa.bb/c.jpg\" alt=\"img1\"/><span>a</span><img src=\"http://aa.bb/c.jpg\" alt=\"img2\"/></td>",
+   "expected_cell1": "![img1](http://aa.bb/c.jpg) a ![img2](http://aa.bb/c.jpg)"
+  }
+ },
+ {
+  "id": "test_combined_links_formatting_images_tables",
+  "params": {}
+ },
+ {
+  "id": "test_combined_flags_toggle_off[include_links-Intro with a link and **bold** word.\\n\\n| h1 | h2 | \\n| **bold link** | ![pic](http://x.io/i.jpg) |]",
+  "params": {
+   "off": "include_links",
+   "expected": "Intro with a link and **bold** word.\n\n| h1 | h2 | \n| **bold link** | ![pic](http://x.io/i.jpg) |"
+  }
+ },
+ {
+  "id": "test_combined_flags_toggle_off[include_formatting-expected1]",
+  "params": {
+   "off": "include_formatting",
+   "expected": "Intro with a [link](http://x.io/p) and bold word.\n| h1 | h2 | \n| [bold link](http://x.io/c) | ![pic](http://x.io/i.jpg) |"
+  }
+ },
+ {
+  "id": "test_combined_flags_toggle_off[include_images-expected2]",
+  "params": {
+   "off": "include_images",
+   "expected": "Intro with a [link](http://x.io/p) and **bold** word.\n\n| h1 | h2 | \n| [**bold link**](http://x.io/c) |  |"
+  }
+ },
+ {
+  "id": "test_combined_flags_toggle_off[include_tables-Intro with a [link](http://x.io/p) and **bold** word.]",
+  "params": {
+   "off": "include_tables",
+   "expected": "Intro with a [link](http://x.io/p) and **bold** word."
+  }
+ },
+ {
+  "id": "test_table_colspan_padding",
+  "params": {}
+ },
+ {
+  "id": "test_table_footer_after_body",
+  "params": {}
+ },
+ {
+  "id": "test_table_head_td_cells",
+  "params": {}
+ },
+ {
+  "id": "test_table_bad_span_attr_treated_as_colspan1[span=\"2\"]",
+  "params": {
+   "bad_span": "span=\"2\""
+  }
+ },
+ {
+  "id": "test_table_bad_span_attr_treated_as_colspan1[span=\"2.1\"]",
+  "params": {
+   "bad_span": "span=\"2.1\""
+  }
+ },
+ {
+  "id": "test_table_bad_span_attr_treated_as_colspan1[span=\"-1\"]",
+  "params": {
+   "bad_span": "span=\"-1\""
+  }
+ },
+ {
+  "id": "test_table_bad_span_attr_treated_as_colspan1[span=\"abc\"]",
+  "params": {
+   "bad_span": "span=\"abc\""
+  }
+ },
+ {
+  "id": "test_table_huge_or_bad_colspan_no_crash[<td colspan=\"9007199254740991\">a</td>]",
+  "params": {
+   "first_cell": "<td colspan=\"9007199254740991\">a</td>"
+  }
+ },
+ {
+  "id": "test_table_huge_or_bad_colspan_no_crash[<th colspan=\"9007199254740991\">a</th>]",
+  "params": {
+   "first_cell": "<th colspan=\"9007199254740991\">a</th>"
+  }
+ },
+ {
+  "id": "test_table_huge_or_bad_colspan_no_crash[<td colspan=\"2x\">a</td>]",
+  "params": {
+   "first_cell": "<td colspan=\"2x\">a</td>"
+  }
+ },
+ {
+  "id": "test_colspan_zero_trust[1-1]",
+  "params": {
+   "colspan": "1",
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_colspan_zero_trust[3-3]",
+  "params": {
+   "colspan": "3",
+   "expected": 3
+  }
+ },
+ {
+  "id": "test_colspan_zero_trust[12-12]",
+  "params": {
+   "colspan": "12",
+   "expected": 12
+  }
+ },
+ {
+  "id": "test_colspan_zero_trust[\\xb2-1]",
+  "params": {
+   "colspan": "²",
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_colspan_zero_trust[1\\xb2-1]",
+  "params": {
+   "colspan": "1²",
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_colspan_zero_trust[2x-1]",
+  "params": {
+   "colspan": "2x",
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_colspan_zero_trust[-1]",
+  "params": {
+   "colspan": "",
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_colspan_zero_trust[-2-1]",
+  "params": {
+   "colspan": "-2",
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_table_rowspan[aligned]",
+  "params": {
+   "table": "<tr><td rowspan='2'>x</td><td>a</td></tr><tr><td>b</td></tr>",
+   "suffix": "| x | a | \n|  | b |"
+  }
+ },
+ {
+  "id": "test_table_rowspan[colspan-combined]",
+  "params": {
+   "table": "<tr><td rowspan='2' colspan='2'>big</td><td>c</td></tr><tr><td>x</td></tr>",
+   "suffix": "|  |  | x |"
+  }
+ },
+ {
+  "id": "test_table_rowspan[decrement-on-padding]",
+  "params": {
+   "table": "<tr><td>a</td><td rowspan='2'>b</td><td>c</td></tr><tr><td>x</td></tr><tr><td>d</td><td>e</td><td>f</td></tr>",
+   "suffix": "| d | e | f |"
+  }
+ },
+ {
+  "id": "test_table_rowspan[through-empty-row]",
+  "params": {
+   "table": "<tr><td rowspan='3'>a</td><td>b</td></tr><tr></tr><tr><td>c</td></tr>",
+   "suffix": "| a | b | \n|  | c |"
+  }
+ },
+ {
+  "id": "test_table_rowspan[ends-on-empty-row]",
+  "params": {
+   "table": "<tr><td rowspan='2'>a</td><td>b</td></tr><tr></tr><tr><td>c</td><td>d</td></tr>",
+   "suffix": "| a | b | \n| c | d |"
+  }
+ },
+ {
+  "id": "test_table_empty_cells_and_rows[leading-empty]",
+  "params": {
+   "html": "<table><tr><td></td><td>b</td></tr></table>",
+   "suffix": "|  | b |"
+  }
+ },
+ {
+  "id": "test_table_empty_cells_and_rows[trailing-empty]",
+  "params": {
+   "html": "<table><tr><td>a</td><td></td></tr></table>",
+   "suffix": "| a |  |"
+  }
+ },
+ {
+  "id": "test_table_empty_cells_and_rows[all-empty-row-dropped]",
+  "params": {
+   "html": "<table><tr><td>a</td><td>b</td></tr><tr><td></td><td></td></tr></table>",
+   "suffix": "| a | b |"
+  }
+ },
+ {
+  "id": "test_table_empty_cells_and_rows[empty-row-middle]",
+  "params": {
+   "html": "<table><tr><td>a</td><td>c</td></tr><tr><td></td><td></td></tr><tr><td>d</td><td>e</td></tr></table>",
+   "suffix": "| a | c | \n| d | e |"
+  }
+ },
+ {
+  "id": "test_table_empty_cells_and_rows[empty-tr]",
+  "params": {
+   "html": "<table><tr><td>a</td><td>c</td></tr><tr></tr><tr><td>d</td><td>e</td></tr></table>",
+   "suffix": "| a | c | \n| d | e |"
+  }
+ },
+ {
+  "id": "test_xml_table_preserves_empty_cells[leading-empty-xml]",
+  "params": {
+   "first_row": "<td></td><td>b</td><td>c</td>",
+   "expected": [
+    null,
+    "b",
+    "c"
+   ],
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_xml_table_preserves_empty_cells[leading-empty-xmltei]",
+  "params": {
+   "first_row": "<td></td><td>b</td><td>c</td>",
+   "expected": [
+    null,
+    "b",
+    "c"
+   ],
+   "output_format": "xmltei"
+  }
+ },
+ {
+  "id": "test_xml_table_preserves_empty_cells[middle-empty-xml]",
+  "params": {
+   "first_row": "<td>a</td><td></td><td>c</td>",
+   "expected": [
+    "a",
+    null,
+    "c"
+   ],
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_xml_table_preserves_empty_cells[middle-empty-xmltei]",
+  "params": {
+   "first_row": "<td>a</td><td></td><td>c</td>",
+   "expected": [
+    "a",
+    null,
+    "c"
+   ],
+   "output_format": "xmltei"
+  }
+ },
+ {
+  "id": "test_xml_table_preserves_empty_cells[trailing-empty-xml]",
+  "params": {
+   "first_row": "<td>a</td><td>b</td><td></td>",
+   "expected": [
+    "a",
+    "b",
+    null
+   ],
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_xml_table_preserves_empty_cells[trailing-empty-xmltei]",
+  "params": {
+   "first_row": "<td>a</td><td>b</td><td></td>",
+   "expected": [
+    "a",
+    "b",
+    null
+   ],
+   "output_format": "xmltei"
+  }
+ },
+ {
+  "id": "test_xml_table_preserves_empty_cells[colspan-placeholder-xml]",
+  "params": {
+   "first_row": "<td colspan='2'>a</td><td>c</td>",
+   "expected": [
+    "a",
+    null,
+    "c"
+   ],
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_xml_table_preserves_empty_cells[colspan-placeholder-xmltei]",
+  "params": {
+   "first_row": "<td colspan='2'>a</td><td>c</td>",
+   "expected": [
+    "a",
+    null,
+    "c"
+   ],
+   "output_format": "xmltei"
+  }
+ },
+ {
+  "id": "test_xml_table_preserves_empty_cells[emptied-cell-xml]",
+  "params": {
+   "first_row": "<td>a</td><td><p></p></td><td>c</td>",
+   "expected": [
+    "a",
+    null,
+    "c"
+   ],
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_xml_table_preserves_empty_cells[emptied-cell-xmltei]",
+  "params": {
+   "first_row": "<td>a</td><td><p></p></td><td>c</td>",
+   "expected": [
+    "a",
+    null,
+    "c"
+   ],
+   "output_format": "xmltei"
+  }
+ },
+ {
+  "id": "test_table_cell_list_no_row_break",
+  "params": {}
+ },
+ {
+  "id": "test_table_cell_block_elements_flattened[heading]",
+  "params": {
+   "html": "<table><tr><td><h2>Title</h2></td><td>b</td></tr></table>",
+   "suffix": "| Title | b |",
+   "kwargs": {}
+  }
+ },
+ {
+  "id": "test_table_cell_block_elements_flattened[paragraph]",
+  "params": {
+   "html": "<table><tr><td><p>para</p></td><td>b</td></tr></table>",
+   "suffix": "| para | b |",
+   "kwargs": {}
+  }
+ },
+ {
+  "id": "test_table_cell_block_elements_flattened[heading-plus-tail]",
+  "params": {
+   "html": "<table><tr><td><h2>Title</h2>txt</td><td>b</td></tr></table>",
+   "suffix": "| Title txt | b |",
+   "kwargs": {}
+  }
+ },
+ {
+  "id": "test_table_cell_block_elements_flattened[list-recall]",
+  "params": {
+   "html": "<table><tr><td><ul><li>i1</li><li>i2</li></ul></td><td>b</td></tr></table>",
+   "suffix": "| i1 i2 | b |",
+   "kwargs": {
+    "favor_recall": true
+   }
+  }
+ },
+ {
+  "id": "test_table_cell_keeps_nested_formatting[**bold**-<p><b>bold</b></p>-kwargs0]",
+  "params": {
+   "expected": "**bold**",
+   "cell": "<p><b>bold</b></p>",
+   "kwargs": {
+    "include_formatting": true
+   }
+  }
+ },
+ {
+  "id": "test_table_cell_keeps_nested_formatting[![a](/i.jpg)-<p><img src='/i.jpg' alt='a'></p>-kwargs1]",
+  "params": {
+   "expected": "![a](/i.jpg)",
+   "cell": "<p><img src='/i.jpg' alt='a'></p>",
+   "kwargs": {
+    "include_images": true
+   }
+  }
+ },
+ {
+  "id": "test_table_cell_keeps_nested_formatting[pre **mid** post-<p>pre <b>mid</b> post</p>-kwargs2]",
+  "params": {
+   "expected": "pre **mid** post",
+   "cell": "<p>pre <b>mid</b> post</p>",
+   "kwargs": {
+    "include_formatting": true
+   }
+  }
+ },
+ {
+  "id": "test_table_cell_keeps_nested_formatting[x ~~gone~~ y-<p>x <del>gone</del> y</p>-kwargs3]",
+  "params": {
+   "expected": "x ~~gone~~ y",
+   "cell": "<p>x <del>gone</del> y</p>",
+   "kwargs": {
+    "include_formatting": true
+   }
+  }
+ },
+ {
+  "id": "test_table_cell_keeps_nested_formatting[x `c` y-<p>x <code>c</code> y</p>-kwargs4]",
+  "params": {
+   "expected": "x `c` y",
+   "cell": "<p>x <code>c</code> y</p>",
+   "kwargs": {
+    "include_formatting": true
+   }
+  }
+ },
+ {
+  "id": "test_table_cell_escaping_stays_out_of_xml[xml]",
+  "params": {
+   "fmt": "xml"
+  }
+ },
+ {
+  "id": "test_table_cell_escaping_stays_out_of_xml[xmltei]",
+  "params": {
+   "fmt": "xmltei"
+  }
+ },
+ {
+  "id": "test_include_images_does_not_truncate",
+  "params": {}
+ },
+ {
+  "id": "test_short_document_fallback_preserves_image",
+  "params": {}
+ },
+ {
+  "id": "test_longer_fallback_can_replace_requested_image",
+  "params": {}
+ },
+ {
+  "id": "test_no_duplicate_content",
+  "params": {}
+ },
+ {
+  "id": "test_short_document_keeps_structure",
+  "params": {}
+ },
+ {
+  "id": "test_short_document_baseline_rescue_accepted",
+  "params": {}
+ },
+ {
+  "id": "test_no_duplicate_content_list_item",
+  "params": {}
+ },
+ {
+  "id": "test_no_duplicate_content_nonadjacent",
+  "params": {}
+ },
+ {
+  "id": "test_no_duplicate_content_short_elements",
+  "params": {}
+ },
+ {
+  "id": "test_recover_wild_text_inline_formatting_dedup",
+  "params": {}
+ },
+ {
+  "id": "test_recover_wild_text_dedup_scan_cap",
+  "params": {}
+ },
+ {
+  "id": "test_paragraph_text_threshold[0-<root/>]",
+  "params": {
+   "minimum": 0,
+   "markup": "<root/>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[0-<root><p/></root>]",
+  "params": {
+   "minimum": 0,
+   "markup": "<root><p/></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[0-<root><p>abc</p><p>def</p></root>]",
+  "params": {
+   "minimum": 0,
+   "markup": "<root><p>abc</p><p>def</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[0-<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>]",
+  "params": {
+   "minimum": 0,
+   "markup": "<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[0-<root><p>\\u03b1\\u4e2d\\U0001f642</p><p>text</p></root>]",
+  "params": {
+   "minimum": 0,
+   "markup": "<root><p>α中🙂</p><p>text</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[0-<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>]",
+  "params": {
+   "minimum": 0,
+   "markup": "<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[0-<root><p>A<!--ignored-->B<?ignored text?>C</p></root>]",
+  "params": {
+   "minimum": 0,
+   "markup": "<root><p>A<!--ignored-->B<?ignored text?>C</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[0-<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>]",
+  "params": {
+   "minimum": 0,
+   "markup": "<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[1-<root/>]",
+  "params": {
+   "minimum": 1,
+   "markup": "<root/>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[1-<root><p/></root>]",
+  "params": {
+   "minimum": 1,
+   "markup": "<root><p/></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[1-<root><p>abc</p><p>def</p></root>]",
+  "params": {
+   "minimum": 1,
+   "markup": "<root><p>abc</p><p>def</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[1-<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>]",
+  "params": {
+   "minimum": 1,
+   "markup": "<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[1-<root><p>\\u03b1\\u4e2d\\U0001f642</p><p>text</p></root>]",
+  "params": {
+   "minimum": 1,
+   "markup": "<root><p>α中🙂</p><p>text</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[1-<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>]",
+  "params": {
+   "minimum": 1,
+   "markup": "<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[1-<root><p>A<!--ignored-->B<?ignored text?>C</p></root>]",
+  "params": {
+   "minimum": 1,
+   "markup": "<root><p>A<!--ignored-->B<?ignored text?>C</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[1-<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>]",
+  "params": {
+   "minimum": 1,
+   "markup": "<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[3-<root/>]",
+  "params": {
+   "minimum": 3,
+   "markup": "<root/>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[3-<root><p/></root>]",
+  "params": {
+   "minimum": 3,
+   "markup": "<root><p/></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[3-<root><p>abc</p><p>def</p></root>]",
+  "params": {
+   "minimum": 3,
+   "markup": "<root><p>abc</p><p>def</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[3-<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>]",
+  "params": {
+   "minimum": 3,
+   "markup": "<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[3-<root><p>\\u03b1\\u4e2d\\U0001f642</p><p>text</p></root>]",
+  "params": {
+   "minimum": 3,
+   "markup": "<root><p>α中🙂</p><p>text</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[3-<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>]",
+  "params": {
+   "minimum": 3,
+   "markup": "<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[3-<root><p>A<!--ignored-->B<?ignored text?>C</p></root>]",
+  "params": {
+   "minimum": 3,
+   "markup": "<root><p>A<!--ignored-->B<?ignored text?>C</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[3-<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>]",
+  "params": {
+   "minimum": 3,
+   "markup": "<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[5-<root/>]",
+  "params": {
+   "minimum": 5,
+   "markup": "<root/>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[5-<root><p/></root>]",
+  "params": {
+   "minimum": 5,
+   "markup": "<root><p/></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[5-<root><p>abc</p><p>def</p></root>]",
+  "params": {
+   "minimum": 5,
+   "markup": "<root><p>abc</p><p>def</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[5-<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>]",
+  "params": {
+   "minimum": 5,
+   "markup": "<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[5-<root><p>\\u03b1\\u4e2d\\U0001f642</p><p>text</p></root>]",
+  "params": {
+   "minimum": 5,
+   "markup": "<root><p>α中🙂</p><p>text</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[5-<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>]",
+  "params": {
+   "minimum": 5,
+   "markup": "<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[5-<root><p>A<!--ignored-->B<?ignored text?>C</p></root>]",
+  "params": {
+   "minimum": 5,
+   "markup": "<root><p>A<!--ignored-->B<?ignored text?>C</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[5-<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>]",
+  "params": {
+   "minimum": 5,
+   "markup": "<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[6-<root/>]",
+  "params": {
+   "minimum": 6,
+   "markup": "<root/>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[6-<root><p/></root>]",
+  "params": {
+   "minimum": 6,
+   "markup": "<root><p/></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[6-<root><p>abc</p><p>def</p></root>]",
+  "params": {
+   "minimum": 6,
+   "markup": "<root><p>abc</p><p>def</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[6-<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>]",
+  "params": {
+   "minimum": 6,
+   "markup": "<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[6-<root><p>\\u03b1\\u4e2d\\U0001f642</p><p>text</p></root>]",
+  "params": {
+   "minimum": 6,
+   "markup": "<root><p>α中🙂</p><p>text</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[6-<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>]",
+  "params": {
+   "minimum": 6,
+   "markup": "<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[6-<root><p>A<!--ignored-->B<?ignored text?>C</p></root>]",
+  "params": {
+   "minimum": 6,
+   "markup": "<root><p>A<!--ignored-->B<?ignored text?>C</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[6-<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>]",
+  "params": {
+   "minimum": 6,
+   "markup": "<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[7-<root/>]",
+  "params": {
+   "minimum": 7,
+   "markup": "<root/>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[7-<root><p/></root>]",
+  "params": {
+   "minimum": 7,
+   "markup": "<root><p/></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[7-<root><p>abc</p><p>def</p></root>]",
+  "params": {
+   "minimum": 7,
+   "markup": "<root><p>abc</p><p>def</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[7-<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>]",
+  "params": {
+   "minimum": 7,
+   "markup": "<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[7-<root><p>\\u03b1\\u4e2d\\U0001f642</p><p>text</p></root>]",
+  "params": {
+   "minimum": 7,
+   "markup": "<root><p>α中🙂</p><p>text</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[7-<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>]",
+  "params": {
+   "minimum": 7,
+   "markup": "<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[7-<root><p>A<!--ignored-->B<?ignored text?>C</p></root>]",
+  "params": {
+   "minimum": 7,
+   "markup": "<root><p>A<!--ignored-->B<?ignored text?>C</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[7-<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>]",
+  "params": {
+   "minimum": 7,
+   "markup": "<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[8-<root/>]",
+  "params": {
+   "minimum": 8,
+   "markup": "<root/>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[8-<root><p/></root>]",
+  "params": {
+   "minimum": 8,
+   "markup": "<root><p/></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[8-<root><p>abc</p><p>def</p></root>]",
+  "params": {
+   "minimum": 8,
+   "markup": "<root><p>abc</p><p>def</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[8-<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>]",
+  "params": {
+   "minimum": 8,
+   "markup": "<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[8-<root><p>\\u03b1\\u4e2d\\U0001f642</p><p>text</p></root>]",
+  "params": {
+   "minimum": 8,
+   "markup": "<root><p>α中🙂</p><p>text</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[8-<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>]",
+  "params": {
+   "minimum": 8,
+   "markup": "<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[8-<root><p>A<!--ignored-->B<?ignored text?>C</p></root>]",
+  "params": {
+   "minimum": 8,
+   "markup": "<root><p>A<!--ignored-->B<?ignored text?>C</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[8-<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>]",
+  "params": {
+   "minimum": 8,
+   "markup": "<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[20-<root/>]",
+  "params": {
+   "minimum": 20,
+   "markup": "<root/>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[20-<root><p/></root>]",
+  "params": {
+   "minimum": 20,
+   "markup": "<root><p/></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[20-<root><p>abc</p><p>def</p></root>]",
+  "params": {
+   "minimum": 20,
+   "markup": "<root><p>abc</p><p>def</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[20-<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>]",
+  "params": {
+   "minimum": 20,
+   "markup": "<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[20-<root><p>\\u03b1\\u4e2d\\U0001f642</p><p>text</p></root>]",
+  "params": {
+   "minimum": 20,
+   "markup": "<root><p>α中🙂</p><p>text</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[20-<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>]",
+  "params": {
+   "minimum": 20,
+   "markup": "<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[20-<root><p>A<!--ignored-->B<?ignored text?>C</p></root>]",
+  "params": {
+   "minimum": 20,
+   "markup": "<root><p>A<!--ignored-->B<?ignored text?>C</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[20-<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>]",
+  "params": {
+   "minimum": 20,
+   "markup": "<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[100-<root/>]",
+  "params": {
+   "minimum": 100,
+   "markup": "<root/>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[100-<root><p/></root>]",
+  "params": {
+   "minimum": 100,
+   "markup": "<root><p/></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[100-<root><p>abc</p><p>def</p></root>]",
+  "params": {
+   "minimum": 100,
+   "markup": "<root><p>abc</p><p>def</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[100-<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>]",
+  "params": {
+   "minimum": 100,
+   "markup": "<root><p>A<hi>B</hi>C<hi>D</hi>E</p>outside</root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[100-<root><p>\\u03b1\\u4e2d\\U0001f642</p><p>text</p></root>]",
+  "params": {
+   "minimum": 100,
+   "markup": "<root><p>α中🙂</p><p>text</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[100-<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>]",
+  "params": {
+   "minimum": 100,
+   "markup": "<root><p>A<p>B<hi>C</hi>D</p>E</p><p>F</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[100-<root><p>A<!--ignored-->B<?ignored text?>C</p></root>]",
+  "params": {
+   "minimum": 100,
+   "markup": "<root><p>A<!--ignored-->B<?ignored text?>C</p></root>"
+  }
+ },
+ {
+  "id": "test_paragraph_text_threshold[100-<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>]",
+  "params": {
+   "minimum": 100,
+   "markup": "<root><div><p>long enough paragraph</p></div><article><p>x</p></article></root>"
+  }
+ },
+ {
+  "id": "test_prune_boilerplate_table_after_nested",
+  "params": {}
+ },
+ {
+  "id": "test_prune_strips_span_and_ref",
+  "params": {}
+ },
+ {
+  "id": "test_prune_keep_teasers",
+  "params": {}
+ },
+ {
+  "id": "test_recall_escalation",
+  "params": {}
+ },
+ {
+  "id": "test_recall_escalation_justext[bare-balanced]",
+  "params": {
+   "intro_layout": "bare",
+   "focus": "balanced"
+  }
+ },
+ {
+  "id": "test_recall_escalation_justext[bare-recall]",
+  "params": {
+   "intro_layout": "bare",
+   "focus": "recall"
+  }
+ },
+ {
+  "id": "test_recall_escalation_justext[bare-precision]",
+  "params": {
+   "intro_layout": "bare",
+   "focus": "precision"
+  }
+ },
+ {
+  "id": "test_recall_escalation_justext[content-balanced]",
+  "params": {
+   "intro_layout": "content",
+   "focus": "balanced"
+  }
+ },
+ {
+  "id": "test_recall_escalation_justext[content-recall]",
+  "params": {
+   "intro_layout": "content",
+   "focus": "recall"
+  }
+ },
+ {
+  "id": "test_recall_escalation_justext[content-precision]",
+  "params": {
+   "intro_layout": "content",
+   "focus": "precision"
+  }
+ },
+ {
+  "id": "test_recall_escalation_rejected_justext[False-balanced]",
+  "params": {
+   "fast": false,
+   "focus": "balanced"
+  }
+ },
+ {
+  "id": "test_recall_escalation_rejected_justext[False-recall]",
+  "params": {
+   "fast": false,
+   "focus": "recall"
+  }
+ },
+ {
+  "id": "test_recall_escalation_rejected_justext[False-precision]",
+  "params": {
+   "fast": false,
+   "focus": "precision"
+  }
+ },
+ {
+  "id": "test_recall_escalation_rejected_justext[True-balanced]",
+  "params": {
+   "fast": true,
+   "focus": "balanced"
+  }
+ },
+ {
+  "id": "test_recall_escalation_rejected_justext[True-recall]",
+  "params": {
+   "fast": true,
+   "focus": "recall"
+  }
+ },
+ {
+  "id": "test_recall_escalation_rejected_justext[True-precision]",
+  "params": {
+   "fast": true,
+   "focus": "precision"
+  }
+ },
+ {
+  "id": "test_recall_escalation_justext_over_longer_retry[1000-justext]",
+  "params": {
+   "jt_words": 1000,
+   "winner": "justext"
+  }
+ },
+ {
+  "id": "test_recall_escalation_justext_over_longer_retry[40-retry]",
+  "params": {
+   "jt_words": 40,
+   "winner": "retry"
+  }
+ },
+ {
+  "id": "test_comments_keep_inline_formatting_in_paragraph[False-txt]",
+  "params": {
+   "fast": false,
+   "output_format": "txt"
+  }
+ },
+ {
+  "id": "test_comments_keep_inline_formatting_in_paragraph[False-markdown]",
+  "params": {
+   "fast": false,
+   "output_format": "markdown"
+  }
+ },
+ {
+  "id": "test_comments_keep_inline_formatting_in_paragraph[False-json]",
+  "params": {
+   "fast": false,
+   "output_format": "json"
+  }
+ },
+ {
+  "id": "test_comments_keep_inline_formatting_in_paragraph[False-xml]",
+  "params": {
+   "fast": false,
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_comments_keep_inline_formatting_in_paragraph[True-txt]",
+  "params": {
+   "fast": true,
+   "output_format": "txt"
+  }
+ },
+ {
+  "id": "test_comments_keep_inline_formatting_in_paragraph[True-markdown]",
+  "params": {
+   "fast": true,
+   "output_format": "markdown"
+  }
+ },
+ {
+  "id": "test_comments_keep_inline_formatting_in_paragraph[True-json]",
+  "params": {
+   "fast": true,
+   "output_format": "json"
+  }
+ },
+ {
+  "id": "test_comments_keep_inline_formatting_in_paragraph[True-xml]",
+  "params": {
+   "fast": true,
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_comments_preserve_nested_inline_text[<p><b>Really <i>useful</i></b> article for everybody reading it today.</p>-Really useful article for everybody reading it today.]",
+  "params": {
+   "comment": "<p><b>Really <i>useful</i></b> article for everybody reading it today.</p>",
+   "expected": "Really useful article for everybody reading it today."
+  }
+ },
+ {
+  "id": "test_comments_preserve_nested_inline_text[<p>Hyper<b>link</b>ed words stay connected in this reader comment.</p>-Hyperlinked words stay connected in this reader comment.]",
+  "params": {
+   "comment": "<p>Hyper<b>link</b>ed words stay connected in this reader comment.</p>",
+   "expected": "Hyperlinked words stay connected in this reader comment."
+  }
+ },
+ {
+  "id": "test_comments_preserve_nested_inline_text[comment2-I really love this post, thanks a lot for sharing it with everybody here.]",
+  "params": {
+   "comment": "<p>  I really  <b>love</b>   this post, <i>thanks</i>  a lot for sharing it with everybody here.  </p>",
+   "expected": "I really love this post, thanks a lot for sharing it with everybody here."
+  }
+ },
+ {
+  "id": "test_comments_without_formatting_still_preserve_text",
+  "params": {}
+ },
+ {
+  "id": "test_thread_page_reply_count[blog_excludes_comments]",
+  "params": {
+   "page": {},
+   "options": {},
+   "replies": 0
+  }
+ },
+ {
+  "id": "test_thread_page_reply_count[blog_excludes_comments_fast]",
+  "params": {
+   "page": {},
+   "options": {
+    "fast": true
+   },
+   "replies": 0
+  }
+ },
+ {
+  "id": "test_thread_page_reply_count[forum_keeps_posts]",
+  "params": {
+   "page": {
+    "jsonld": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"DiscussionForumPosting\",\"headline\":\"Test thread\"}</script>"
+   },
+   "options": {},
+   "replies": 8
+  }
+ },
+ {
+  "id": "test_thread_page_reply_count[blog_comment_leak]",
+  "params": {
+   "page": {
+    "wrap": false
+   },
+   "options": {
+    "include_comments": true
+   },
+   "replies": 0
+  }
+ },
+ {
+  "id": "test_thread_page_reply_count[blog_comment_leak_fast]",
+  "params": {
+   "page": {
+    "wrap": false
+   },
+   "options": {
+    "include_comments": true,
+    "fast": true
+   },
+   "replies": 0
+  }
+ },
+ {
+  "id": "test_thread_page_reply_count[dfp_captured_as_comments]",
+  "params": {
+   "page": {
+    "jsonld": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"DiscussionForumPosting\",\"headline\":\"Test thread\"}</script>",
+    "reply_tag": "p"
+   },
+   "options": {
+    "include_comments": true
+   },
+   "replies": 8
+  }
+ },
+ {
+  "id": "test_thread_page_reply_count[dfp_capture_missed]",
+  "params": {
+   "page": {
+    "jsonld": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"DiscussionForumPosting\",\"headline\":\"Test thread\"}</script>"
+   },
+   "options": {
+    "include_comments": true
+   },
+   "replies": 8
+  }
+ },
+ {
+  "id": "test_thread_page_reply_count[dfp_long_opening_post]",
+  "params": {
+   "page": {
+    "jsonld": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"DiscussionForumPosting\",\"headline\":\"Test thread\"}</script>",
+    "reply_tag": "p",
+    "intro": "<p>Opening post paragraph 0 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 1 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 2 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 3 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 4 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 5 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 6 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 7 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 8 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 9 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 10 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 11 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 12 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 13 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 14 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p><p>Opening post paragraph 15 lays out the question in full detail, with context, history and several worked examples that make the thread starter alone longer than the escalation length gate, so no rescue pass can be relied upon for the replies.</p>"
+   },
+   "options": {
+    "include_comments": true
+   },
+   "replies": 8
+  }
+ },
+ {
+  "id": "test_thread_page_reply_count[dfp_precision]",
+  "params": {
+   "page": {
+    "jsonld": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"DiscussionForumPosting\",\"headline\":\"Test thread\"}</script>",
+    "reply_tag": "p"
+   },
+   "options": {
+    "include_comments": true,
+    "favor_precision": true
+   },
+   "replies": 8
+  }
+ },
+ {
+  "id": "test_thread_page_reply_count[dfp_fast]",
+  "params": {
+   "page": {
+    "jsonld": "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"DiscussionForumPosting\",\"headline\":\"Test thread\"}</script>",
+    "reply_tag": "p"
+   },
+   "options": {
+    "include_comments": true,
+    "fast": true
+   },
+   "replies": 8
+  }
+ },
+ {
+  "id": "test_recall_escalation_captured_comment_list[full]",
+  "params": {
+   "fast": false
+  }
+ },
+ {
+  "id": "test_recall_escalation_captured_comment_list[fast]",
+  "params": {
+   "fast": true
+  }
+ },
+ {
+  "id": "test_escalation_retry_no_comment_capture",
+  "params": {}
+ },
+ {
+  "id": "test_main_pass_excludes_comments_when_disabled",
+  "params": {}
+ },
+ {
+  "id": "test_main_pass_excludes_details_wrapped_comments",
+  "params": {}
+ },
+ {
+  "id": "test_comment_container_with_h1_kept",
+  "params": {}
+ },
+ {
+  "id": "test_div_text_comments_captured[full]",
+  "params": {
+   "fast": false
+  }
+ },
+ {
+  "id": "test_div_text_comments_captured[fast]",
+  "params": {
+   "fast": true
+  }
+ },
+ {
+  "id": "test_infinite_scroll_container_with_h1_kept",
+  "params": {}
+ },
+ {
+  "id": "test_infinite_scroll_container_with_primary_h2_kept[mode0]",
+  "params": {
+   "mode": {}
+  }
+ },
+ {
+  "id": "test_infinite_scroll_container_with_primary_h2_kept[mode1]",
+  "params": {
+   "mode": {
+    "favor_precision": true
+   }
+  }
+ },
+ {
+  "id": "test_infinite_scroll_container_with_primary_h2_kept[mode2]",
+  "params": {
+   "mode": {
+    "fast": true
+   }
+  }
+ },
+ {
+  "id": "test_infinite_scroll_h2_preview_before_h1_pruned",
+  "params": {}
+ },
+ {
+  "id": "test_compare_extraction_justext_override[unclean_ratio_keeps_own]",
+  "params": {
+   "unclean": true,
+   "own_len": 350,
+   "jt_len": 100,
+   "expect_jt": false
+  }
+ },
+ {
+  "id": "test_compare_extraction_justext_override[unclean_ratio_justext]",
+  "params": {
+   "unclean": true,
+   "own_len": 250,
+   "jt_len": 100,
+   "expect_jt": true
+  }
+ },
+ {
+  "id": "test_compare_extraction_justext_override[short_keeps_own]",
+  "params": {
+   "unclean": false,
+   "own_len": 150,
+   "jt_len": 149,
+   "expect_jt": false
+  }
+ },
+ {
+  "id": "test_compare_extraction_justext_override[short_justext_adds]",
+  "params": {
+   "unclean": false,
+   "own_len": 150,
+   "jt_len": 300,
+   "expect_jt": true
+  }
+ },
+ {
+  "id": "test_compare_extraction_justext_input_cleaned",
+  "params": {}
+ },
+ {
+  "id": "test_prefer_readability_rejects_raw_json",
+  "params": {}
+ },
+ {
+  "id": "test_markdown_blockquote[paragraphs]",
+  "params": {
+   "body": "<blockquote><p>One</p><p>Two</p></blockquote><p>After</p>",
+   "expected": "> One\n>\n> Two\n\nAfter"
+  }
+ },
+ {
+  "id": "test_markdown_blockquote[tail-outside]",
+  "params": {
+   "body": "<blockquote>quoted</blockquote>tail",
+   "expected": "> quoted\n\ntail"
+  }
+ },
+ {
+  "id": "test_markdown_blockquote[list]",
+  "params": {
+   "body": "<blockquote><p>Lead</p><ul><li>one</li><li>two</li></ul></blockquote><p>After</p>",
+   "expected": "> Lead\n>\n> - one\n> - two\n\nAfter"
+  }
+ },
+ {
+  "id": "test_markdown_blockquote[code-block]",
+  "params": {
+   "body": "<blockquote><p>Run</p><pre><code>a = 1\nb = 2</code></pre></blockquote><p>After</p>",
+   "expected": "> Run\n>\n> ```\n> a = 1\n> b = 2\n> ```\n\nAfter"
+  }
+ },
+ {
+  "id": "test_markdown_preformatted_not_quoted[pre-text]",
+  "params": {
+   "body": "<pre>col1   col2\nval1   val2</pre><p>After</p>",
+   "expected": "col1   col2\nval1   val2\n\nAfter"
+  }
+ },
+ {
+  "id": "test_markdown_preformatted_not_quoted[pre-in-quote]",
+  "params": {
+   "body": "<blockquote><p>Q</p><pre>col1   col2</pre></blockquote><p>After</p>",
+   "expected": "> Q\n>\n> col1 col2\n\nAfter"
+  }
+ },
+ {
+  "id": "test_markdown_blockquote_nested",
+  "params": {}
+ },
+ {
+  "id": "test_markdown_blockquote_after_spaces",
+  "params": {}
+ },
+ {
+  "id": "test_txt_blockquote_unmarked",
+  "params": {}
+ },
+ {
+  "id": "test_markdown_inline_rendering[item-block-child-single-bullet]",
+  "params": {
+   "body": "<ul><li><p>x <b>bold</b> y</p></li></ul>",
+   "expected": "- x **bold** y"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[843-flanking-b]",
+  "params": {
+   "body": "<p>a <b> x </b> b</p>",
+   "expected": "a  **x**  b"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[843-flanking-i]",
+  "params": {
+   "body": "<p>a <i> x </i> b</p>",
+   "expected": "a  *x*  b"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[843-flanking-del]",
+  "params": {
+   "body": "<p>a <del> x </del> b</p>",
+   "expected": "a  ~~x~~  b"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[843-flanking-code]",
+  "params": {
+   "body": "<p>a <code> x </code> b</p>",
+   "expected": "a  `x`  b"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[843-whitespace-only-inline]",
+  "params": {
+   "body": "<p>a <b>   </b> b</p>",
+   "expected": "a     b"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[843-link-flanking]",
+  "params": {
+   "body": "<p>see <a href='/x'> bold link </a> ok</p>",
+   "expected": "see  [bold link](/x)  ok"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[843-ordered]",
+  "params": {
+   "body": "<ol><li>one</li><li>two</li><li>three</li></ol>",
+   "expected": "1. one\n2. two\n3. three"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[843-ordered-single]",
+  "params": {
+   "body": "<ol><li>only</li></ol>",
+   "expected": "1. only"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[843-unordered]",
+  "params": {
+   "body": "<ul><li>a</li><li>b</li></ul>",
+   "expected": "- a\n- b"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[A5-nested]",
+  "params": {
+   "body": "<ul><li>a<ul><li>b</li><li>c</li></ul></li><li>d</li></ul>",
+   "expected": "- a\n  - b\n  - c\n- d"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[A5-nested-ordered]",
+  "params": {
+   "body": "<ul><li>a<ol><li>b</li></ol></li></ul>",
+   "expected": "- a\n  1. b"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[nested-in-ordered]",
+  "params": {
+   "body": "<ol><li>a<ol><li>b</li></ol></li><li>c</li></ol>",
+   "expected": "1. a\n   1. b\n2. c"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[bullets-in-ordered]",
+  "params": {
+   "body": "<ol><li>a<ul><li>b</li></ul></li></ol>",
+   "expected": "1. a\n   - b"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[nested-in-two-digit-item]",
+  "params": {
+   "body": "<ol><li>x</li><li>x</li><li>x</li><li>x</li><li>x</li><li>x</li><li>x</li><li>x</li><li>x</li><li>ten<ul><li>b</li></ul></li></ol>",
+   "expected": "1. x\n2. x\n3. x\n4. x\n5. x\n6. x\n7. x\n8. x\n9. x\n10. ten\n    - b"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[A5-sublist-only-item]",
+  "params": {
+   "body": "<ul><li><ul><li>b</li></ul></li><li>d</li></ul>",
+   "expected": "  - b\n- d"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[A5-item-paragraph]",
+  "params": {
+   "body": "<ul><li><p>a</p></li><li>b</li></ul>",
+   "expected": "- a\n- b"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[A5-item-leading-br]",
+  "params": {
+   "body": "<ul><li><br/>a</li><li>b<br/>c</li></ul>",
+   "expected": "- a\n- b\nc"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[A5-empty-item]",
+  "params": {
+   "body": "<ul><li><a href=\"/x\"></a></li><li><a href=\"/y\">b</a></li><li>c</li></ul>",
+   "expected": "- [b](/y)\n- c"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[item-link-bold-only]",
+  "params": {
+   "body": "<ul><li>see <a href='http://x.com'><b>bold link</b></a> here</li></ul>",
+   "expected": "- see [**bold link**](http://x.com) here"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[item-link-mixed]",
+  "params": {
+   "body": "<ul><li>see <a href='http://x.com'>link <b>bold</b></a> here</li></ul>",
+   "expected": "- see [link **bold**](http://x.com) here"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[p-link-bold]",
+  "params": {
+   "body": "<p>see <a href='http://x.com'><b>bold</b></a> more</p>",
+   "expected": "see [**bold**](http://x.com) more"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[nested-bold-italic]",
+  "params": {
+   "body": "<p>text <b><i>nested</i></b> end</p>",
+   "expected": "text ***nested*** end"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[nested-italic-in-bold]",
+  "params": {
+   "body": "<p><b>prefix <i>italic</i></b></p>",
+   "expected": "**prefix *italic***"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[nested-in-item]",
+  "params": {
+   "body": "<ul><li>text <b><i>nested</i></b> end</li></ul>",
+   "expected": "- text ***nested*** end"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[blockquote-bare-inline]",
+  "params": {
+   "body": "<blockquote><b>bold</b> text here</blockquote>",
+   "expected": "> **bold** text here"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[del-top-level]",
+  "params": {
+   "body": "<del>gone</del>",
+   "expected": "~~gone~~"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[del-in-item]",
+  "params": {
+   "body": "<ul><li>text <del>struck</del> more</li></ul>",
+   "expected": "- text ~~struck~~ more"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[del-in-blockquote]",
+  "params": {
+   "body": "<blockquote>text <del>struck</del> more</blockquote>",
+   "expected": "> text ~~struck~~ more"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[code-in-item]",
+  "params": {
+   "body": "<ul><li>use <code>func()</code> here</li></ul>",
+   "expected": "- use `func()` here"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[del-in-bold-with-text]",
+  "params": {
+   "body": "<p>before <b>bold <del>struck</del></b></p>",
+   "expected": "before **bold ~~struck~~**"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[845-item-tail-space]",
+  "params": {
+   "body": "<ol><li>Foo <em>bar</em> baz.</li></ol>",
+   "expected": "1. Foo *bar* baz."
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[blockquote-bold]",
+  "params": {
+   "body": "<blockquote><p>A <b>bold</b> word</p></blockquote>",
+   "expected": "> A **bold** word"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[blockquote-link]",
+  "params": {
+   "body": "<blockquote><p>see <a href='http://x.com'>link</a></p></blockquote>",
+   "expected": "> see [link](http://x.com)"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[blockquote-image]",
+  "params": {
+   "body": "<blockquote><p>text</p><img src='x.jpg' alt='img'/></blockquote>",
+   "expected": "> text\n>\n> ![img](x.jpg)"
+  }
+ },
+ {
+  "id": "test_markdown_inline_rendering[item-image-bullet]",
+  "params": {
+   "body": "<ul><li><img src='/i.jpg' alt='a'></li><li>plain</li></ul>",
+   "expected": "- ![a](/i.jpg)\n- plain"
+  }
+ },
+ {
+  "id": "test_loose_text_tail_not_squished",
+  "params": {}
+ },
+ {
+  "id": "test_heading_level_zero_trust[h1-# T]",
+  "params": {
+   "rend": "h1",
+   "expected": "# T"
+  }
+ },
+ {
+  "id": "test_heading_level_zero_trust[h2-## T]",
+  "params": {
+   "rend": "h2",
+   "expected": "## T"
+  }
+ },
+ {
+  "id": "test_heading_level_zero_trust[h6-###### T]",
+  "params": {
+   "rend": "h6",
+   "expected": "###### T"
+  }
+ },
+ {
+  "id": "test_heading_level_zero_trust[None-## T]",
+  "params": {
+   "rend": null,
+   "expected": "## T"
+  }
+ },
+ {
+  "id": "test_heading_level_zero_trust[-## T]",
+  "params": {
+   "rend": "",
+   "expected": "## T"
+  }
+ },
+ {
+  "id": "test_heading_level_zero_trust[h-## T]",
+  "params": {
+   "rend": "h",
+   "expected": "## T"
+  }
+ },
+ {
+  "id": "test_heading_level_zero_trust[hx-## T]",
+  "params": {
+   "rend": "hx",
+   "expected": "## T"
+  }
+ },
+ {
+  "id": "test_heading_level_zero_trust[h\\xb2-## T]",
+  "params": {
+   "rend": "h²",
+   "expected": "## T"
+  }
+ },
+ {
+  "id": "test_heading_level_zero_trust[h\\u0664-## T]",
+  "params": {
+   "rend": "h٤",
+   "expected": "## T"
+  }
+ },
+ {
+  "id": "test_heading_level_zero_trust[h0-## T]",
+  "params": {
+   "rend": "h0",
+   "expected": "## T"
+  }
+ },
+ {
+  "id": "test_heading_level_zero_trust[h9-## T]",
+  "params": {
+   "rend": "h9",
+   "expected": "## T"
+  }
+ },
+ {
+  "id": "test_table_nested_in_cell_pipeline",
+  "params": {}
+ },
+ {
+  "id": "test_table_caption",
+  "params": {}
+ },
+ {
+  "id": "test_table_caption_image_kept",
+  "params": {}
+ },
+ {
+  "id": "test_aria_layout_table_reclassified[presentation]",
+  "params": {
+   "role": "presentation"
+  }
+ },
+ {
+  "id": "test_aria_layout_table_reclassified[none]",
+  "params": {
+   "role": "none"
+  }
+ },
+ {
+  "id": "test_sanitize_tree_th_dedup",
+  "params": {}
+ },
+ {
+  "id": "test_list_item_attr_whitelist",
+  "params": {}
+ },
+ {
+  "id": "test_xml_output_drops_source_attributes",
+  "params": {}
+ },
+ {
+  "id": "test_image_tail_not_duplicated",
+  "params": {}
+ },
+ {
+  "id": "test_image_in_link_tail_stays_in_place[<b>pre</b> <img src='a.png'/> tail-<graphic src=\"a.png\"/><ref target=\"/u\"><hi rend=\"#b\">pre</hi> tail</ref>]",
+  "params": {
+   "link": "<b>pre</b> <img src='a.png'/> tail",
+   "expected": "<graphic src=\"a.png\"/><ref target=\"/u\"><hi rend=\"#b\">pre</hi> tail</ref>"
+  }
+ },
+ {
+  "id": "test_image_in_link_tail_stays_in_place[<b>x <img src='a.png'/> y</b> z-<graphic src=\"a.png\"/><ref target=\"/u\"><hi rend=\"#b\">x y</hi> z</ref>]",
+  "params": {
+   "link": "<b>x <img src='a.png'/> y</b> z",
+   "expected": "<graphic src=\"a.png\"/><ref target=\"/u\"><hi rend=\"#b\">x y</hi> z</ref>"
+  }
+ },
+ {
+  "id": "test_image_in_link_tail_stays_in_place[<img src='a.png'/>mid<img src='b.png'/>end-<graphic src=\"a.png\"/><graphic src=\"b.png\"/><ref target=\"/u\">midend</ref>]",
+  "params": {
+   "link": "<img src='a.png'/>mid<img src='b.png'/>end",
+   "expected": "<graphic src=\"a.png\"/><graphic src=\"b.png\"/><ref target=\"/u\">midend</ref>"
+  }
+ },
+ {
+  "id": "test_image_in_link_keeps_order",
+  "params": {}
+ },
+ {
+  "id": "test_handle_lists[Description:<item>a</item><item>b</item>-<item>Description:</item><item>a</item><item>b</item>]",
+  "params": {
+   "items": "Description:<item>a</item><item>b</item>",
+   "expected": "<item>Description:</item><item>a</item><item>b</item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[header<item>text</item>-<item>header</item><item>text</item>]",
+  "params": {
+   "items": "header<item>text</item>",
+   "expected": "<item>header</item><item>text</item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[   <item>text</item>-<item>text</item>]",
+  "params": {
+   "items": "   <item>text</item>",
+   "expected": "<item>text</item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[<item><p>text</p></item>-<item><p>text</p></item>]",
+  "params": {
+   "items": "<item><p>text</p></item>",
+   "expected": "<item><p>text</p></item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[<item>text1<p>text2</p></item>-<item>text1<p>text2</p></item>]",
+  "params": {
+   "items": "<item>text1<p>text2</p></item>",
+   "expected": "<item>text1<p>text2</p></item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[<item>text<lb/>more text</item>-<item>text<lb/>more text</item>]",
+  "params": {
+   "items": "<item>text<lb/>more text</item>",
+   "expected": "<item>text<lb/>more text</item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[<item>text</item>tail-<item>text tail</item>]",
+  "params": {
+   "items": "<item>text</item>tail",
+   "expected": "<item>text tail</item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[<item><p>text</p></item>tail-<item><p>text</p>tail</item>]",
+  "params": {
+   "items": "<item><p>text</p></item>tail",
+   "expected": "<item><p>text</p>tail</item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[<item><p>text</p>tail1</item>tail-<item><p>text</p>tail1 tail</item>]",
+  "params": {
+   "items": "<item><p>text</p>tail1</item>tail",
+   "expected": "<item><p>text</p>tail1 tail</item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[<item><p>text</p>\\n</item>tail-<item><p>text</p>tail</item>]",
+  "params": {
+   "items": "<item><p>text</p>\n</item>tail",
+   "expected": "<item><p>text</p>tail</item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[<item><list><item>text</item></list></item>tail-<item><list><item>text</item></list>tail</item>]",
+  "params": {
+   "items": "<item><list><item>text</item></list></item>tail",
+   "expected": "<item><list><item>text</item></list>tail</item>"
+  }
+ },
+ {
+  "id": "test_handle_lists[<item>a<list><item>b<list><item>c</item></list></item></list></item>-<item>a<list><item>b<list><item>c</item></list></item></list></item>]",
+  "params": {
+   "items": "<item>a<list><item>b<list><item>c</item></list></item></list></item>",
+   "expected": "<item>a<list><item>b<list><item>c</item></list></item></list></item>"
+  }
+ },
+ {
+  "id": "test_list_processing",
+  "params": {}
+ },
+ {
+  "id": "test_nested_list_first_item_not_duplicated",
+  "params": {}
+ },
+ {
+  "id": "test_code_blocks",
+  "params": {}
+ },
+ {
+  "id": "test_markdown_escaping",
+  "params": {}
+ },
+ {
+  "id": "test_markdown_asterisk_escaping",
+  "params": {}
+ },
+ {
+  "id": "test_markdown_special_char_escaping",
+  "params": {}
+ },
+ {
+  "id": "test_markdown_link_code_brackets",
+  "params": {}
+ },
+ {
+  "id": "test_markdown_link_angle_bracket_targets",
+  "params": {}
+ },
+ {
+  "id": "test_xmltotxt_decodes_text_but_preserves_urls[False]",
+  "params": {
+   "include_formatting": false
+  }
+ },
+ {
+  "id": "test_xmltotxt_decodes_text_but_preserves_urls[True]",
+  "params": {
+   "include_formatting": true
+  }
+ },
+ {
+  "id": "test_xmltotxt_no_mutation",
+  "params": {}
+ },
+ {
+  "id": "test_ordered_list_numbering_does_not_rescan_sibling_prefixes[True-True]",
+  "params": {
+   "nested": true,
+   "include_formatting": true
+  }
+ },
+ {
+  "id": "test_ordered_list_numbering_does_not_rescan_sibling_prefixes[True-False]",
+  "params": {
+   "nested": true,
+   "include_formatting": false
+  }
+ },
+ {
+  "id": "test_ordered_list_numbering_does_not_rescan_sibling_prefixes[False-True]",
+  "params": {
+   "nested": false,
+   "include_formatting": true
+  }
+ },
+ {
+  "id": "test_ordered_list_numbering_does_not_rescan_sibling_prefixes[False-False]",
+  "params": {
+   "nested": false,
+   "include_formatting": false
+  }
+ },
+ {
+  "id": "test_ordered_list_numbers_ignore_non_item_children",
+  "params": {}
+ },
+ {
+  "id": "test_math_conversion",
+  "params": {}
+ },
+ {
+  "id": "test_math_is_not_commonmark_escaped",
+  "params": {}
+ },
+ {
+  "id": "test_dollar_math_is_not_commonmark_escaped",
+  "params": {}
+ },
+ {
+  "id": "test_math_recovery",
+  "params": {}
+ },
+ {
+  "id": "test_inline_edge_cases",
+  "params": {}
+ },
+ {
+  "id": "test_heading_inline_formatting",
+  "params": {}
+ },
+ {
+  "id": "test_mixed_content_extraction",
+  "params": {}
+ },
+ {
+  "id": "test_nonstd_html_entities",
+  "params": {}
+ },
+ {
+  "id": "test_large_doc_performance",
+  "params": {}
+ },
+ {
+  "id": "test_lang_detection",
+  "params": {}
+ },
+ {
+  "id": "test_config_loading",
+  "params": {}
+ },
+ {
+  "id": "test_settings_element_lists",
+  "params": {}
+ },
+ {
+  "id": "test_is_probably_readerable",
+  "params": {}
+ },
+ {
+  "id": "test_html_conversion",
+  "params": {}
+ },
+ {
+  "id": "test_html_output_preserves_document[False]",
+  "params": {
+   "with_metadata": false
+  }
+ },
+ {
+  "id": "test_html_output_preserves_document[True]",
+  "params": {
+   "with_metadata": true
+  }
+ },
+ {
+  "id": "test_html_output_comments_option",
+  "params": {}
+ },
+ {
+  "id": "test_deprecations",
+  "params": {}
+ },
+ {
+  "id": "test_incompatible_options",
+  "params": {}
+ },
+ {
+  "id": "test_tree_cleaning_recall_keeps_paragraphs",
+  "params": {}
+ },
+ {
+  "id": "test_tree_cleaning_undo_without_tables",
+  "params": {}
+ },
+ {
+  "id": "test_tree_cleaning_same_tag_after_nested",
+  "params": {}
+ },
+ {
+  "id": "test_convert_tags_links_off_keeps_contained_links",
+  "params": {}
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#1;]",
+  "params": {
+   "ref": "&#1;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#8;]",
+  "params": {
+   "ref": "&#8;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#11;]",
+  "params": {
+   "ref": "&#11;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#12;]",
+  "params": {
+   "ref": "&#12;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#31;]",
+  "params": {
+   "ref": "&#31;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#001;]",
+  "params": {
+   "ref": "&#001;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#x1;]",
+  "params": {
+   "ref": "&#x1;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#X1F;]",
+  "params": {
+   "ref": "&#X1F;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#x0001;]",
+  "params": {
+   "ref": "&#x0001;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#65534;]",
+  "params": {
+   "ref": "&#65534;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#65535;]",
+  "params": {
+   "ref": "&#65535;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#xFFFE;]",
+  "params": {
+   "ref": "&#xFFFE;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#xffff;]",
+  "params": {
+   "ref": "&#xffff;"
+  }
+ },
+ {
+  "id": "test_invalid_charref_does_not_discard_document[&#1]",
+  "params": {
+   "ref": "&#1"
+  }
+ },
+ {
+  "id": "test_invalid_charref_pattern",
+  "params": {}
+ },
+ {
+  "id": "test_tree_input_matches_string_input[<p>Start of the text. End of the text.</p>]",
+  "params": {
+   "body": "<p>Start of the text. End of the text.</p>"
+  }
+ },
+ {
+  "id": "test_tree_input_matches_string_input[<p>Start of the text. <!-- note --> End of the text.</p>]",
+  "params": {
+   "body": "<p>Start of the text. <!-- note --> End of the text.</p>"
+  }
+ },
+ {
+  "id": "test_tree_input_matches_string_input[<p>Start of the text. <?php echo 1; ?> End of the text.</p>]",
+  "params": {
+   "body": "<p>Start of the text. <?php echo 1; ?> End of the text.</p>"
+  }
+ },
+ {
+  "id": "test_tree_input_matches_string_input[<h2>Title <!-- draft --> here</h2><p>Text.</p>]",
+  "params": {
+   "body": "<h2>Title <!-- draft --> here</h2><p>Text.</p>"
+  }
+ },
+ {
+  "id": "test_tree_input_matches_string_input[<ul><li>Item <!-- note --> one</li><li>Item two</li></ul>]",
+  "params": {
+   "body": "<ul><li>Item <!-- note --> one</li><li>Item two</li></ul>"
+  }
+ },
+ {
+  "id": "test_tree_input_matches_string_input[<blockquote>Quoted <!-- note --> words.</blockquote>]",
+  "params": {
+   "body": "<blockquote>Quoted <!-- note --> words.</blockquote>"
+  }
+ },
+ {
+  "id": "test_tree_input_matches_string_input[<p>Some text.\\x0b</p>]",
+  "params": {
+   "body": "<p>Some text.\u000b</p>"
+  }
+ },
+ {
+  "id": "test_tree_input_matches_string_input[<p><b>Some</b> te\\x0bxt.</p>]",
+  "params": {
+   "body": "<p><b>Some</b> te\u000bxt.</p>"
+  }
+ },
+ {
+  "id": "test_tree_input_matches_string_input[<p>Some\\x0b text.</p><p>More\\ufffe text.</p>]",
+  "params": {
+   "body": "<p>Some\u000b text.</p><p>More￾ text.</p>"
+  }
+ },
+ {
+  "id": "test_tree_input_matches_string_input[<pre><code>a = 1\\x0b</code></pre>]",
+  "params": {
+   "body": "<pre><code>a = 1\u000b</code></pre>"
+  }
+ },
+ {
+  "id": "test_tree_input_baseline[<p>Some text.\\x0b</p>]",
+  "params": {
+   "body": "<p>Some text.\u000b</p>"
+  }
+ },
+ {
+  "id": "test_tree_input_baseline[<p>Some <!-- note --> text.</p>]",
+  "params": {
+   "body": "<p>Some <!-- note --> text.</p>"
+  }
+ },
+ {
+  "id": "test_tree_input_baseline[<p>Some <?php echo 1; ?>text.</p>]",
+  "params": {
+   "body": "<p>Some <?php echo 1; ?>text.</p>"
+  }
+ }
+]

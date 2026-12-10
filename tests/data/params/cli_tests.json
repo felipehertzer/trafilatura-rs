@@ -1,0 +1,2046 @@
+[
+ {
+  "id": "test_random_filenames_leave_callers_random_state_unchanged",
+  "params": {}
+ },
+ {
+  "id": "test_version",
+  "params": {}
+ },
+ {
+  "id": "test_format_flags[csv]",
+  "params": {
+   "fmt": "csv"
+  }
+ },
+ {
+  "id": "test_format_flags[html]",
+  "params": {
+   "fmt": "html"
+  }
+ },
+ {
+  "id": "test_format_flags[json]",
+  "params": {
+   "fmt": "json"
+  }
+ },
+ {
+  "id": "test_format_flags[markdown]",
+  "params": {
+   "fmt": "markdown"
+  }
+ },
+ {
+  "id": "test_format_flags[xml]",
+  "params": {
+   "fmt": "xml"
+  }
+ },
+ {
+  "id": "test_format_flags[xmltei]",
+  "params": {
+   "fmt": "xmltei"
+  }
+ },
+ {
+  "id": "test_url_filter_values",
+  "params": {}
+ },
+ {
+  "id": "test_input_from_pipe[extra0]",
+  "params": {
+   "extra": [
+    "-i"
+   ]
+  }
+ },
+ {
+  "id": "test_input_from_pipe[extra1]",
+  "params": {
+   "extra": [
+    "-u",
+    "https://example.org",
+    "-b"
+   ]
+  }
+ },
+ {
+  "id": "test_config_file_from_pipe",
+  "params": {}
+ },
+ {
+  "id": "test_input_file_unreadable_parent",
+  "params": {}
+ },
+ {
+  "id": "test_config_file_malformed_content[MIN_OUTPUT_SIZE = 1\\n-File contains no section headers]",
+  "params": {
+   "content": "MIN_OUTPUT_SIZE = 1\n",
+   "message": "File contains no section headers"
+  }
+ },
+ {
+  "id": "test_config_file_malformed_content[[DEFAULT]\\nMIN_EXTRACTED_SIZE = 250.5\\n-invalid literal for int()]",
+  "params": {
+   "content": "[DEFAULT]\nMIN_EXTRACTED_SIZE = 250.5\n",
+   "message": "invalid literal for int()"
+  }
+ },
+ {
+  "id": "test_config_file_malformed_content[[DEFAULT]\\nEXTENSIVE_DATE_SEARCH = maybe\\n-Not a boolean: maybe]",
+  "params": {
+   "content": "[DEFAULT]\nEXTENSIVE_DATE_SEARCH = maybe\n",
+   "message": "Not a boolean: maybe"
+  }
+ },
+ {
+  "id": "test_config_file_malformed_content[[DEFAULT]\\nSLEEP_TIME = abc\\n-could not convert string to float: 'abc']",
+  "params": {
+   "content": "[DEFAULT]\nSLEEP_TIME = abc\n",
+   "message": "could not convert string to float: 'abc'"
+  }
+ },
+ {
+  "id": "test_config_file_malformed_content[[DEFAULT]\\nMAX_REDIRECTS = x\\n-invalid literal for int()]",
+  "params": {
+   "content": "[DEFAULT]\nMAX_REDIRECTS = x\n",
+   "message": "invalid literal for int()"
+  }
+ },
+ {
+  "id": "test_config_file_malformed_content[[DEFAULT]\\nSSRF_PROTECTION = maybe\\n-Not a boolean: maybe]",
+  "params": {
+   "content": "[DEFAULT]\nSSRF_PROTECTION = maybe\n",
+   "message": "Not a boolean: maybe"
+  }
+ },
+ {
+  "id": "test_config_file_non_utf8",
+  "params": {}
+ },
+ {
+  "id": "test_unreadable_file[-i--i/--input-file]",
+  "params": {
+   "option": "-i",
+   "label": "-i/--input-file"
+  }
+ },
+ {
+  "id": "test_unreadable_file[-b--b/--blacklist]",
+  "params": {
+   "option": "-b",
+   "label": "-b/--blacklist"
+  }
+ },
+ {
+  "id": "test_unreadable_file[--config-file---config-file]",
+  "params": {
+   "option": "--config-file",
+   "label": "--config-file"
+  }
+ },
+ {
+  "id": "test_verbosity_levels[flags0-30]",
+  "params": {
+   "flags": [],
+   "level": 30
+  }
+ },
+ {
+  "id": "test_verbosity_levels[flags1-20]",
+  "params": {
+   "flags": [
+    "-v"
+   ],
+   "level": 20
+  }
+ },
+ {
+  "id": "test_verbosity_levels[flags2-10]",
+  "params": {
+   "flags": [
+    "-vv"
+   ],
+   "level": 10
+  }
+ },
+ {
+  "id": "test_verbosity_levels[flags3-10]",
+  "params": {
+   "flags": [
+    "-vvv"
+   ],
+   "level": 10
+  }
+ },
+ {
+  "id": "test_seed_filters[--crawl-buffered_response_downloads-filters0]",
+  "params": {
+   "option": "--crawl",
+   "fetcher": "buffered_response_downloads",
+   "filters": [
+    "-b",
+    "blacklist"
+   ]
+  }
+ },
+ {
+  "id": "test_seed_filters[--crawl-buffered_response_downloads-filters1]",
+  "params": {
+   "option": "--crawl",
+   "fetcher": "buffered_response_downloads",
+   "filters": [
+    "--url-filter",
+    "/news/"
+   ]
+  }
+ },
+ {
+  "id": "test_seed_filters[--probe-buffered_downloads-filters0]",
+  "params": {
+   "option": "--probe",
+   "fetcher": "buffered_downloads",
+   "filters": [
+    "-b",
+    "blacklist"
+   ]
+  }
+ },
+ {
+  "id": "test_seed_filters[--probe-buffered_downloads-filters1]",
+  "params": {
+   "option": "--probe",
+   "fetcher": "buffered_downloads",
+   "filters": [
+    "--url-filter",
+    "/news/"
+   ]
+  }
+ },
+ {
+  "id": "test_probe_skips_failed_and_short_pages",
+  "params": {}
+ },
+ {
+  "id": "test_archived_retry_exit_code[errors0-archived_errors0-0]",
+  "params": {
+   "errors": [],
+   "archived_errors": [],
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_archived_retry_exit_code[errors1-archived_errors1-0]",
+  "params": {
+   "errors": [
+    "https://example.org/a"
+   ],
+   "archived_errors": [],
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_archived_retry_exit_code[errors2-archived_errors2-1]",
+  "params": {
+   "errors": [
+    "https://example.org/a"
+   ],
+   "archived_errors": [
+    "archived"
+   ],
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_archived_retry_exit_code[errors3-archived_errors3-126]",
+  "params": {
+   "errors": [
+    "https://example.org/a",
+    "https://example.org/b"
+   ],
+   "archived_errors": [
+    "archived1",
+    "archived2"
+   ],
+   "expected": 126
+  }
+ },
+ {
+  "id": "test_url_filenames_are_portable[readable]",
+  "params": {
+   "url": "https://www.example.com/page3",
+   "prefix": "www.example.com_page3-"
+  }
+ },
+ {
+  "id": "test_url_filenames_are_portable[credentials-and-query]",
+  "params": {
+   "url": "https://user:password@example.com/a%20b?q=secret",
+   "prefix": "example.com_a_b-"
+  }
+ },
+ {
+  "id": "test_url_filenames_are_portable[unsafe-characters]",
+  "params": {
+   "url": "https://example.com/../../CON:a?b=1",
+   "prefix": "example.com_.._.._CON_a-"
+  }
+ },
+ {
+  "id": "test_url_filenames_are_portable[long-path]",
+  "params": {
+   "url": "https://example.com/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "prefix": "example.com_"
+  }
+ },
+ {
+  "id": "test_url_filenames_are_portable[unicode]",
+  "params": {
+   "url": "https://example.com/中文",
+   "prefix": "example.com-"
+  }
+ },
+ {
+  "id": "test_url_filenames_are_portable[empty-prefix]",
+  "params": {
+   "url": "https://例子.测试/中文",
+   "prefix": "-"
+  }
+ },
+ {
+  "id": "test_url_filename_blake2b_suffix",
+  "params": {}
+ },
+ {
+  "id": "test_url_filenames_distinguish_urls[sanitized-path]",
+  "params": {
+   "urls": [
+    "https://example.com/a/b",
+    "https://example.com/a_b"
+   ]
+  }
+ },
+ {
+  "id": "test_url_filenames_distinguish_urls[query]",
+  "params": {
+   "urls": [
+    "https://example.com/page?a=1",
+    "https://example.com/page?a=2"
+   ]
+  }
+ },
+ {
+  "id": "test_url_filenames_distinguish_urls[scheme]",
+  "params": {
+   "urls": [
+    "http://example.com/page",
+    "https://example.com/page"
+   ]
+  }
+ },
+ {
+  "id": "test_url_filenames_distinguish_urls[case-insensitive-filesystem]",
+  "params": {
+   "urls": [
+    "https://example.com/Page",
+    "https://example.com/page"
+   ]
+  }
+ },
+ {
+  "id": "test_url_filenames_distinguish_urls[truncated-path]",
+  "params": {
+   "urls": [
+    "https://example.com/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa",
+    "https://example.com/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb"
+   ]
+  }
+ },
+ {
+  "id": "test_url_mode_passes_url",
+  "params": {}
+ },
+ {
+  "id": "test_url_filenames_write_results[flat-directory-extraction]",
+  "params": {
+   "counter": -1,
+   "backup": false
+  }
+ },
+ {
+  "id": "test_url_filenames_write_results[flat-directory-paired-backup]",
+  "params": {
+   "counter": -1,
+   "backup": true
+  }
+ },
+ {
+  "id": "test_url_filenames_write_results[counter-directory-extraction]",
+  "params": {
+   "counter": 0,
+   "backup": false
+  }
+ },
+ {
+  "id": "test_url_filenames_write_results[counter-directory-paired-backup]",
+  "params": {
+   "counter": 0,
+   "backup": true
+  }
+ },
+ {
+  "id": "test_hash_output_filename",
+  "params": {}
+ },
+ {
+  "id": "test_archive_html",
+  "params": {}
+ },
+ {
+  "id": "test_writable_path_skips_existing",
+  "params": {}
+ },
+ {
+  "id": "test_unwritable_destination_writes_nothing",
+  "params": {}
+ },
+ {
+  "id": "test_url_filenames_cli_download[single-url]",
+  "params": {
+   "batch": false
+  }
+ },
+ {
+  "id": "test_url_filenames_cli_download[url-list]",
+  "params": {
+   "batch": true
+  }
+ },
+ {
+  "id": "test_url_filenames_ignored_for_list",
+  "params": {}
+ },
+ {
+  "id": "test_list_ignores_extraction_opts",
+  "params": {}
+ },
+ {
+  "id": "test_list_ignores_output_and_tei_opts",
+  "params": {}
+ },
+ {
+  "id": "test_list_ignores_target_language",
+  "params": {}
+ },
+ {
+  "id": "test_help",
+  "params": {}
+ },
+ {
+  "id": "test_args_to_extractor_kwargs",
+  "params": {}
+ },
+ {
+  "id": "test_cli_exit_codes[help]",
+  "params": {
+   "argv": [
+    "--help"
+   ],
+   "stdin": null,
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[url]",
+  "params": {
+   "argv": [
+    "-u",
+    "{base}/ok"
+   ],
+   "stdin": null,
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[url-404]",
+  "params": {
+   "argv": [
+    "-u",
+    "{base}/dead"
+   ],
+   "stdin": null,
+   "expected": 126
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[url-too-small]",
+  "params": {
+   "argv": [
+    "-u",
+    "{base}/tiny"
+   ],
+   "stdin": null,
+   "expected": 126
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[list-partial]",
+  "params": {
+   "argv": [
+    "-i",
+    "{tmp}/partial"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[list-dead]",
+  "params": {
+   "argv": [
+    "-i",
+    "{tmp}/dead"
+   ],
+   "stdin": null,
+   "expected": 126
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[list-empty]",
+  "params": {
+   "argv": [
+    "-i",
+    "{tmp}/empty"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[url-invalid]",
+  "params": {
+   "argv": [
+    "-u",
+    "notaurl"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[list-filtered]",
+  "params": {
+   "argv": [
+    "-i",
+    "{tmp}/partial",
+    "--url-filter",
+    "nomatch"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[list-missing]",
+  "params": {
+   "argv": [
+    "-i",
+    "{tmp}/missing"
+   ],
+   "stdin": null,
+   "expected": 2
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[input-dir]",
+  "params": {
+   "argv": [
+    "--input-dir",
+    "{tmp}/in"
+   ],
+   "stdin": null,
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[input-dir-missing]",
+  "params": {
+   "argv": [
+    "--input-dir",
+    "{tmp}/missing"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[output-unwritable]",
+  "params": {
+   "argv": [
+    "--input-dir",
+    "{tmp}/in",
+    "-o",
+    "{tmp}/blocker/out"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[backup-unwritable]",
+  "params": {
+   "argv": [
+    "--input-dir",
+    "{tmp}/in",
+    "--backup-dir",
+    "{tmp}/blocker/out"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[output-unwritable-list]",
+  "params": {
+   "argv": [
+    "--input-dir",
+    "{tmp}/in",
+    "--list",
+    "-o",
+    "{tmp}/blocker/out"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[stdin]",
+  "params": {
+   "argv": [],
+   "stdin": {
+    "$bytes": "<html><body><article><p>Paragraph 0 word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word </p><p>Paragraph 1 word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word </p><p>Paragraph 2 word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word </p><p>Paragraph 3 word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word </p><p>Paragraph 4 word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word </p></article></body></html>"
+   },
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[stdin-rejected]",
+  "params": {
+   "argv": [],
+   "stdin": {
+    "$bytes": "<p>x</p>"
+   },
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[crawl]",
+  "params": {
+   "argv": [
+    "--crawl",
+    "{base}/ok"
+   ],
+   "stdin": null,
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[crawl-dead]",
+  "params": {
+   "argv": [
+    "--crawl",
+    "{base}/dead"
+   ],
+   "stdin": null,
+   "expected": 126
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[crawl-invalid]",
+  "params": {
+   "argv": [
+    "--crawl",
+    "notaurl"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[probe]",
+  "params": {
+   "argv": [
+    "--probe",
+    "{base}/ok"
+   ],
+   "stdin": null,
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[probe-dead]",
+  "params": {
+   "argv": [
+    "--probe",
+    "{base}/dead"
+   ],
+   "stdin": null,
+   "expected": 126
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[crawl-partial]",
+  "params": {
+   "argv": [
+    "--crawl",
+    "-i",
+    "{tmp}/twohosts"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[probe-partial]",
+  "params": {
+   "argv": [
+    "--probe",
+    "-i",
+    "{tmp}/twohosts"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[probe-header]",
+  "params": {
+   "argv": [
+    "--probe",
+    "-i",
+    "{tmp}/header"
+   ],
+   "stdin": null,
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[feed-dead]",
+  "params": {
+   "argv": [
+    "--feed",
+    "{base}/dead"
+   ],
+   "stdin": null,
+   "expected": 1
+  }
+ },
+ {
+  "id": "test_cli_exit_codes[explore-dead]",
+  "params": {
+   "argv": [
+    "--explore",
+    "{base}/dead"
+   ],
+   "stdin": null,
+   "expected": 126
+  }
+ },
+ {
+  "id": "test_cli_non_ascii_output[ascii]",
+  "params": {
+   "encoding": "ascii"
+  }
+ },
+ {
+  "id": "test_cli_non_ascii_output[utf-8]",
+  "params": {
+   "encoding": "utf-8"
+  }
+ },
+ {
+  "id": "test_cli_probe_prints_urls",
+  "params": {}
+ },
+ {
+  "id": "test_input_type",
+  "params": {}
+ },
+ {
+  "id": "test_cli_stdin[html]",
+  "params": {
+   "stdin": {
+    "$bytes": "<html><body><article><p>Piped paragraph content.</p><p>Piped paragraph content.</p><p>Piped paragraph content.</p><p>Piped paragraph content.</p><p>Piped paragraph content.</p></article></body></html>"
+   },
+   "tail": "Piped paragraph content."
+  }
+ },
+ {
+  "id": "test_cli_stdin[gzip]",
+  "params": {
+   "stdin": {
+    "$bytes": "\u001f\b\bf5ya\u0000\u0003index.html\u0000Ô[ksÛ8²ý¼ù\u0015\u0012?(d\u0019¢$;¯¡Ìø&±g{'ã\\ÇÙ-EHPbB\u001a\u0010¢õßïi¤([~dvöVíÖTd¼\u001aF?N7¸ÇÍÓó7ÿüpÖ¨iòòÑ1ý4\u0012}K¤í¿´\u001aAÂóÜ·Ò¬ý5·hàáËG;\nÅ\u001bÁË\\(ßúûåÏí\u0017ÖËã<ñL5Ôj&|Kïªó/¸éµ^ÚË8\r³¥ûÛÅÙßß_]Ùú×_o\u001cÇÓXùkþ÷Ö¡HW_8WÞÀ\u001añi;\u0010Iâ¦²\u001drÅÝT(k¸Ùôï d<\u0014òK¥Q<ö×I\u001c4\u0017ÿ#V\u0015=ë=ûiô\"\bXÏf\u0018â*ÎÒw§Õëv»OzO>·6ýÛh³/_RùE?æ±\u0014~4O\u0003Zm+&Xê¬ËvCÚhÅÝ\u0014tè¬\u0017\\6bþö×âû,*÷Ö8BÏ ;t\u0003$vì\u0016C¬\"+Ê¥zbo8\u0010Ã¾\u0014j.iøêJ8\u001b\u0016³j¡³)\u0006i§²s\u00036¬¢åût3YÔ¨Ã)ÕûúQ&m³y·\u001f\u001f§n\"Ò±ôã\u0003\u0007§\u001bÄC§bec¯{Þà\u000ea8ëMÕËñbuµ¬êÉ0c0wÓli;MâìÈær<\u0014Çt8IçIâ©I\u0014,\u000e\u001b]Ý±Ù\u0010Û¯lkÂÓ0\u0011Ã8Z/\u001c\u0016áç'\u00054&Ðï\u0005þR\u0007BbÖúî ûúÖûÖ<\rE\u0014§\"ÜJ¯PT,¥\nµZvù§;}Ú?ô\u0007\u0016\fã\u0003\u001fO±XþÆ§ÂbÔóf«lúJ)\u0019æªè<2o5·\u0012=Ø-Î'ØY<\f/³Kâ\u00108MÀÇÛX\u000b\b\u000bkÈf¾ÅgqÛb?;°âïiÛês;dõ;qÖ9ôÇíÙ`Í.£\u0015\u0003Î]Ð\"F_é¹zµÓea>ÍÓìKK¸ÈÀ;\u001dÊÌeÓÌ\u0014¥òù¥X°8NÀ9ô\u00167.ä×æBàÔîLf*Ó¾d\u001dHÁÐÞî¹hv\nëdÒ×\u001a\u0011û{\u0014^ô+õJ\u000eÊ;¯ô)\u000etX3\u0018Nài¬l;>±,\\ å\u001cXQÚÎ\u0015ª¶Z²xH\u0018;J®J=\u0016.9­yÚjï\u0006ê\u001cLlå¬ÕDfËF±\u0007\u0015Xª¦2½RiÊj\u0003¥X­ëóÓpË\u0004MÛà¸xËù\u0012îáÎèbè·R:ó`ñ8Í¤`Yz\f¥ä°0MËÍá\u001e±\u0011³k45\u001c\bÒòÁ§Õºìï.°rì··¡`2´£¡§C\u001a\u000eË`Z\u0000rmö\u0018âTl½\u0019²Ã;}Ò\u0017¦MVÇ\u0012\f\u0016\u001eLøÛ^úª<sIx7Yy·v¯/áß@G·\u001eÈáYÙè«\bÕ¬\u0014©p¥>©[\u0012C\u0004§­\u0001¬`\u0011æRG\u001aO\u0016Ç9ºÇeþ\u0011¤\u0010\tóVk&$4åi H<'ï¹¸°¼4´¯\rÙãÙ¯'Lùw[[×)ÌG\u001bØe<\u0015mæ8m^÷Ë[\u0007\\xÐ½Ë¸i?Úë:ýí1åÖæÝ,\b\u0012ðZ\u0017ÿÊsM\u0002¦3ù±Áû®ÔpÔ´êêª©?\b²äê\n>2\u0011\u001e\u0014Êßö:5¹K³ÁÓ»7Øz\u000fE<¥PSÛN?u!Ï3\u000e;Ý.\u001aG±ÌU{ÆáËÌÖ)Lë$D\f§¤ßl`E3iÁGIFíj_A'wWP\bÈÔR\u0015ÍëÄZ­]jÁ]ä6Îµ¸zëir¾ìjò\t\u0011½¦³5JöM;\u0014öJC¹\u0013\u0018\u0004l¥Þ¥³9n\b´$'\u000bÞå\u0017Ö©\u001aq\nþ¡¥°£i«Õ\u001c\u001b_Óeåâøâ#©\t|¿&³óÐM_\u001cû3£á'¸¢8,[má³BõZ-L#½-fÚ¢ícìÚ2Ç\u0013e}Å]ñÇ\u0016)\r¹ ê0ÖI\u001c\u0002¥ê{Ó2!X¾C\u0004ÀAA\u000e\b\u0001Ú\u0016ù\u001düÓÐ^¨ÕÒS¿,\u0000\n¾\u0014\u001bcÚCaHù(Aôßéw¯/kµî\u0018t\u000b\u001aà¯Ùs\u00036g9\u000bwÑl\u0007ò$h=wØ´p{ö©OðñÃÖ½r!\u0017\ræ\f\n\u0002Ã7£m\u0001ö,tÖöû{léô)~\u0006nfzì5tK®.A3G*`Le¸)Cè\u0002¸r~+±Ø\u0010ßB,A\u0015ûLq~~+ýÌÐÏ·ôµ¦ð\nh¨Oâ\b\u0010a4\"!Eè5»;t5,\u0007È:[`ó_áàEj\u001afþæÎ =6\u0001\f\u0010`¿!\u0014\u0013+\b\u0016Ìfó\\\u0014Ï2®ÊæÁÄ@a²×vË]Üë,Àp]2ßÄÊÐûì~7Jº\u001e\u0017¡±Ù#µQMßßíi±³ÙÕÍl;Z\u0006ëÔÏvã³¨79Â5?e2ÂM°\u0003>Ä^)~¶\u0004Ë6&¡|eæûOBæ`þsÇþüñÀù\u001f|ä\u0011qØJù\"\u001esI\u0017\u0002¯ÆÕeDþ!d\u0013\u0011,Ý+wúH\u0005\"Xd(¾ã~ß\u0000à\u0001\u0013;°ÂvïæH<Vc6@«áÁ\u0002\u0001½z4[sÚÊÙÂðíeLoYç÷\u0005Òª\u0018¾V6Ó*T\u0000R;©ýíUÇÃÒÍyÖ\"Îã\u0011¹ÍZÛje[Ê7+\u0003k¤\\µ8­±~Ì2ÆëV¶*Z\u0013SÁ\u0014ädØ¡\u001f«\u0000>m\f÷Ëë\"H±\u0010vï¢<Íßni\rM}ß \u000f­¥\u0018}!a.µÞ£½¡O×Ù7Wüâ¡PfDÆ·h¯®6+7m('6e\u0006,òÕA6ô-\u0002Ê\u0005\u0018<ð{UB\u00166s®ï6\tC¼ÏÏé\u0007\u0001oªUÿ\u0006Úúé>\u0016©G\\]\u0001^#KÜXÐ\u0000_NTaâ\u001ePfé\u001a$\f\u0005¹\u001dÒ««.N÷JJ¾²ããîI×³?8ÇqßÉp\u001e_\rÄ¬j%ÙM\\ØëÞdµfn\u0006rï½ê\"²Õ\u0010w«u³Ï-côÃH\u0014ÓÝÂ¿©ä¾\u000bã\u0016âGª+;¶^AhÊ¸và<Q:^À¸ãq»×SJKF©\u001d;o\u0012ÀÕpÒûfâò\u0011\u0004%Â««\fÞ¤Õ;QfÍöº\"¨WLÅRm%(®åÐËüxÞÏá½A>,Òä\b©ÁÌ\u000f\u0007ËA:¬îoÜÇÍó=\u00181Ú%ÆF\u001dÄJê¿\u0002îÄnÊ)F¢v¦iÝDh¦võÎV¹ê N\u0003)ÿwÆý¦:\u0006\u0005d.½\u001aÉEM¼Dñêj0Ük£3âl¦§ÄØt;ib¸ª\t4GOí²I/}Aùà \u0005?A¢ñ\u0005\u0013dÕo\u000f4à¦¬¨\u0010²¤FþZGë^\u0018]RL³Øí2ª+x)åþÞ%Eî-X`*\u0003(à7a_/b\u0005ß^³·)¯kt-(ºKU«§\u0005Õ .ÿÔ1¶³¶C(F¤Â-Nn«\u0012ê~âxð-ÉÆTÕÇ\u000f|+ÿU0lÞ8Ëu=O×\u0000C\u0012ÍþIü­Å#ûíï¤«çòcU\u0011AÆ»Ý(46\t\u000fqvÐ±Êï\n§,´**ä\u001a­K±1&\u0015®Ö¸ÒÁ¶ZE7@_^¯,í­·~'sáI¶±¢\f\u0000¸\u0014ÁIVo\u0003PUàPØî¦Æ\u0011xùg=¿I(î\bl|\u001d»FlØ\u0003ÜbSÐ2+\n\u0006v\n´e¶²So®\u0010e\u0019!\u000eï?&Ë,O%8DÊº-ï¡o3\u0019j´{\u00070þ\u001aQ\u0006y,|âÍu|p°)9ïQ\nÆ¡¥ËÎFûnJÌ$]÷8v\u0002É\u0017pEåS²\u0017eU9+\u0002ò\u0017:QO®\u0018¾^]ò1ûl«xrq\u0006]íérSÀAfbÏ\r±#ñ\u0004¾Ü¦ÀànH¨µó0lºRÜb)t6°Ïjï\u0014Ä8©\u0010ÜÖ$Ü£ñå©\u000f#ï\u0003ðN¹üF\u0019uÒÁ-\u001e¼/2ò!Ó Ü£YTO¿©C§0kªÀÅq·ìwu\u0001E£ä-È(5ó:\u001dË\u0001^¸m<×\u0013N¤Ë áVr`ÑàAÑË\u0004²lª}ÿ\u0002D\u0000¨×\u0002ñÂ¨W\b¨f\u0005Ùt\bÀ7ì¼pÁvhà\u001c\u0010²½SlÁoÅ\u0013fÓ7&!öØÎ~!iM#Ý:2O\u001aÛt>0>n^ÚvzÏ\u001cô?1Ùþ!¥ù3÷zY\u0012²Ì\u00134{'Z2\u0000ýZ@\u0016\u0016\u0016À\u0016þÔ-¡.\u001bû73\u0001¤ª\u0016W\nÙ¦î·Ø\n+þñþ×· t!þ#áFl­¶¾\u0005qª\u0019ÚS7ÉÆ9ý¢úà¯?^z[½e\u001fßySzx70(ÙK/H\u0004å¼½ðVìâì1±Üîì\u0013\u001a\u001böá\u0002~ Ä+\u0017ìý9\u001aïçJïY&õæåá;ÐóAÉ\u000e;ó×#Á\u0011Q<zÜyd×¯o\u001b5Êd}ÍÛFñªB9t£½Ã^Ï®»_skÃÎI.Kü7\u0018\u000f[­fçÏ?v\\CìMIÙûZüZ\u001b5ñøR«í°4[ze2\u001eÇ©÷\u0015á Ù÷ü]ÂÜup8g\u0015u/gaë\u00127Úèd}DycÏaÊ~ê°\u0005<±é_Û:=_èì¯äÓ`±\u0019%ylªG\rKêq<¬ /Kµ=äd\u000feú\u0013Ó\u00023X,q´7(-C\u0017NG+z1ÛwÈ\u001d\u0003Ñ·xáw\u000bül-qÄvåÚïÏ£j@XÇ,ày½×ÈLÖrÆYÎfº\u001cÄÍ\u0013Tæµ\u0007Ká\u001a<¡\u0018Ø[^]­7ELNàôí\u0001\u000e3\u0013Ý`Èò!Sð\u0018vz`ïNå\bØê×pÁÌ/ßpÝeµiZ>4i\næÖOÍz6­^Ì\u0004ý¦D\u0013ffÂ¦Ä\b\u001cxúDxv\n/ÂD X¥ \u00063¤\u0019I«ì\u0002ÏÛFÍá\u0019  ³\u000bÄO¢\\ÕÜXÄtÒ·Úä4¥K\u001f\u0017¼Rv\u0002ÎÐçÇ¢DèsÊ\u001e|1\u000fÉ\u0007\u000e \rnG\u000e@\u0001\u0002\u0010Òü$8\u001eí\u0014ÐcG\u001d]ÒÉMsJ\u000féEgÚ\u0002Yj*\u0003KÌTAÀÕÈ3Ð7\u0014h½ÈôÕLý¨\u0012\"\u000e|\\y\u0010ñ!á\u0000VIÝ(ácÆÒ\u001bõz\rçæ\u001aEñ´§y¸¶ö/\u0016íaöN©r¸ö\u0014(ó\u0000ÒÄÑZ/ÀQõ³R\bÚû±&\u0005=my7Á\u0010}«°¡çÆíØ\u0019¤äe³¡C±\u0005¢\u0010i¦_0ËªER¢gNð_\f8%÷|ûñ¸öÊP>\u0018]Ow.fð\u0006²i*¨íZÔ2DQ\u0013LJê\räGé\u0018£«Ý®\tÊ+0ÕÀ^# \b  èÍíí¤ò+×PæÄBME\f\u0007º\u001e«þÁAêèÏFª\u0005hlNÄò*ÖæëÆÛó>\t¸\u0007Í#¾7{·¼åç,EçG×\u0006Þ\u0015\n\u001eÔúÁh~éøsí~é\u0002Ë\u0001!àæ;\u0006¶½|ô·â+\"zø¢²X\u0012\u0011«QÔä}k\u0019jâb\u0001xÚÖ\rÖ ÷\u0018¶C1ßs»\u0016\u0011\u0002©$N¿5\u0010`ýÇa·gRD\u0002Êõ¸1Á_þãN'\f\"Wä³ÂïãFGo_|®Dp¯õyËßOß´O/ß¼ë@|açu©\\áì\u0014³_V'9V±JÄË7Ù<\t\u001bï¡r\u0013(ï«@ÍÉ¯6~\u0015|!\u001a\u0013Ñ8EÞ\u001d\u0010à\n\u001a\u001fàÉW'«ÆÏñB\\Nb´ÎâñD\u001dw\f­G5Ñ<Ù\bû>®\u0004óxÊ¿·ã)`\u0005\u0004çé÷\f}¬ãf»Ýøo¡fÈX\u001b\u001fc%\u001a£\u0002Ð7!ävÛ\bÍHþ$ÁY ¦/up\nZØO7Ì÷\\Ôì,\u00015\u000eu§\u0016l%¶\bçPú\u001cÎ¡¥·ï+\u001d5\u0001fÏ;$Øöµ©\u001d@\rÕ!âyçJxþ\u000b4UäßÚ¯³$lÿ.FîvÏ@fyn\u001bP3ÍÒ\u0015½Xÿ\t§¹\u0010ã9né?ú@¡\b vÓ,Í`\u000eí¥\u0018Q÷COs¯\u0006aLiLÙÄ¦©X¹ã¬2×{Ï\u0012®¨¢êªe¬@âá+\u0019çT¾/\u0004Âó\\ÐI~»t39~ «0]\u001e\u001eâxÙ8\u0011ù*\r\u000bó|ø~j\u0016ü+Ës\u0011 \tÍG<ÌÝ1Òº9À¾~e¤äåa4ËeÁâã)Oq¨\u001f\u0010ØÎjÊ¿àäó?³\u001c'øáÕÕÆÙwß\\­p!\u0013A\"Cÿ1LlTò[;GËU;ÈáÇ\u000bb÷Øf\u0006É<Ub1Â\u001dR\u001d½N 1á\u0004é«ÿÔ}áö\u001e7t~ì?Fð1ìéûÙ1\u0014j®^>\"`Ð¦g'ñ8mç*\u0000«.¯èêo\u001e\u001dýï<½fDjÍ:ù×¼S§±Ó¹¯l'bÌÕ\u0018¸nïÙM9ÜyM9¯×h>ä¢ngp\u001cGm:p{4W*£/\u0010iüGø,=ý,Ã;çk\u0014;äñÑµkC;\u0003p¹O~õH?Ãç½\u00118vÁÓm\\\u0016f`À\u001eñd¢K;KE\u001c¶¿æm(¸ä°\u0000BÔ§zì<\u0015ïN\u001b~*yT'³¼5}A\u001f;g¾ºü¥ýó»Ogoß]\\þóìÝ/o/ÝßÏ^·?\\ZÌ¢Oè?à¸j¾£gV(Fsx\u000bfI\u001c,K\u0001é3Û²Öæ}î|Þ'Ï\u001dÃiµ\bä\u0002>q¤þìÖ³®ÁHk³é?Ú\"í:Ð­.àÖpÛY\u001cvè^Ù1²xw\n¸{RþÔ¿óì÷É÷ñË{Xy Î\u0016d¡\u00179GÇ¸TZÞª¨¦í¨À\rvÌ}þ\u000b\\Õ-þë\u001fs\u0001Wl~êÛ\u001f¹ÏÜ®ÙÝ\fb_)þ\u001d»¶§ñXÒ×n;»\u001f¹;»\u0017þÂËÐg\u0001±Ú=DÈ\bGYöí¶«(Çÿí\u0014 \u0010\u0011<ÎÔmììÎúÿQÕHÃLvfsde«Û\u00183£·0¤9ç\u0010cÂ¯{¯³\u001f~»4CÚ{\u0001á%ô&ð\u0011|\u0014¤b_w§ôÉ\u0018\u0012\b &ÂºßwüÈÕ\u0014ÖïÆôÜz)ÕÑþ\nc¡/0dNÖ·»_ïB0í·ñ\u0017(À½qëk~Ä[Aµ½Ör«År þ\u00009\u0016ýX\u0010(Uúþ±vÙÝ\u0015uq8Æ]ìU¼b~»4\u0007äîü©\u001cî\u001c>\u001d\u001dçGâéÑÓH<\u0015/ÝgGÏ^ôÂQïðÉóÃg£îÑ0<zòü\u0018=\u000bsþÓh$~z*z/zÝ :þ»k]nÛH³¿­§è¢kÆ\u0001¢\u001b@\u0003/Ù$3;Þ¸Æ\u001eçÏT¹ \u0012ðV\u0004EÙN¹*¯±U»/'Ùs¾î\u0006AJ%;ÎÖn.R£¯ßýÒÝ.\u000bÊxäb¬h½B`z¶@ô#$(Ó7\u0010ðf_g¾üêë/C(Í|2ÓçÐ¾Àç§º´yÉ÷uü9Bo¹N8æÇ\u0005Àp»>ò>ÏÙ«\u001a­¾x²-\u000e\\Ñ\u0007\u0002½Þ;xñ1tîdT¯¹Ö9éic²Ý\u0016³zÂe®\u00108Þù¬×c4\"^ðç9ÿê\u000f¸ÿ\u0014 j¿ÿ\b¹Þ\"ÒjØî?EKî?ý«ßkñi:\bµgD|Ñè|=^¬Øúí\byþjôF=ÿi4ÞÐnp¯\nM·ßùb´¨ÏÎOþö¼\rXór2d\r\u0018:\u0002}ÎÖ3RF\bóí§Ñ¿ÿýÉ\u000bûÂtÙ|\"WbÐÎ|Ú\u0007B\u0001ãöëÖd!uW¥¾L{ßb\u001c#YÌÙiK-VÙ«iÅ¦¢\u0003 ¯*»0ïJ\u0000a>¼2:Åh'¸Ç\u001f>I¶EWçïU?V e\u001dûû¬c\u0012\u0006ó£æ§õb\u0019ªR¡øü\fS7÷[ª ø\u001düÄ\u0012Î[^ÎR[\u00025ï«ç£y-oó^Ö«=`Õ\u0001`ÓL°ê\u001a`sf\u0018\u001dé$2¹¯ÔÄ$±ÇI\u0012*>XrdôÇJLâ%GÊ¿äÈ:¿äp=É*X\fw\f-O&<QªÒ|i0`õ\u0000«Ïaù{\u0017Ã3\u0004fû¶æ7Âv_'\fkë\u000e\u0005bû^sÇ»¶\u0019»Ç\\/'n\u0013´ßS7Ú}þ±YÌÑ·ÿ¸3Y=ÃO(¼s\u001b©Ï\u0001·ûbÉ\\\u0016QÔ«Àò¾é½E¿\u0019NÖÿüÇwW-¹j¿MÑD_÷¨÷ç¹\t\u0004\u0018²Z\u000eâåxù\u0005fèíîô.¦\u0017¹Éé¨Y_µf§Ù­}#Û ·3<áýÇª{Ô;ãm\u001dÞ'éµý°X\rÑä)Ùêíïê \bXóñÞÞ6N\u0002\u0018Ámúu\rþùÍÞvÐûùùùb4;\u0019\roÃV7¢\u000fQíKéóÕô\füCúå\u001fÌ_ñß\u0015ÃYë¥\u0000Å[k>Æì³ñ\u0012nòÅ\u0003üÿ\u0010N¼¤å\u0003¹¾~ä¥åHù\u001eú=ÞðÌ7ë7±ì\u0005óÅ¿ÑJýÜ6òÎV±r\u001d\u001e´íï®f::]ïMr8p}¬æùèÁNÃ¬^Á E+b¬\u001bMýX\r'«\u0017`ûu\u000bäË×ï[BzÞ\u0012|.{\u0003èÝÔ×/\u001d®Yá\u0000øíÆ}¨Ø=ÿÑ\u001cGHÁQÉE­`XÞóç\u001d=-ùá{ko-«}¬Òï=æA¢;Ðè¨Ü \tý?«ïNåk&j¸\u00185àÂZ\u0019§&tå>gr\u001fmÒ\u0002«v¡¦õÛ7Jî'\f\u001cª7±ús_fã<Çèø'\u0015\u0007º°·;{wy¤{ÑR}\u0016º5ê³«:r¢;4ÜZ\u000fâÁªwüÙråN{-Á!Ô¾[\u0014\nþök,ðê%ß³úýÞõPÞ^=ð\u000b¶«ìÞ\u0019ø\u001e1®úvU/ÇÛË\u0002NBþÊÈ£ÞâìXö¶\u0011öÄD^Ñ[2Åm÷\u000f)\u000fÌ\f;Ù÷\u0013ÉÞ¡ÅánÜ\u0010Ø\u0002l îæ\u0007j½\u0000²«\u0011¯·Vúa4aýF­Ç5¤ðüï¢2\tWÀüBH#À ý2%ÔÅh5R¿þò_'.ñdýë/ÿ­. Þªfí\u0000aØºª¯bÖ?\u0019ýúË\u000e\\\u0013Y7 ±À\u0012æüãÝÒ¤É+Ñó\u001c=\u000e[C¾\\Üåá6}¡\u0013$\u001eøïsùyít³Åpr:ùØÙ@ûf¸F«3Éþ1È¡¢\u00197N@}¾¤hú\u0004µ¯þ·´Öß9-Ó&µI¦Í\"m_W\\}qñ¨8@q,÷:°¼wÀØ¥\u0007Û\u0011i\u001d\u001aÁkÌ;z7¿âW®áÛð¹!qØI>*²X5ý3àFKp¯Ö}±ºj)\u001e²·'\t¢º{¹ÑU\u0013\u001c#¶ä^]UaMb\u0004|)uyh\u001c÷Î0[\u0016U^Ú¢¨tfSÝ\u0019æ¤ß\u001b\u0015\u0011¼ô]\u001ev¼\u0003'0-rm½\u001e\u001aä÷l\u0007Í²3vçÀYýzWÊÓ\u001dÉÚí<¨W]xó\u0019b7¯äZÙ+¯.ò¥\u001d\t°iÞ7h\n¥±\u0005´È\u001c\u001cå\u0014\u00009ðÿîî2­OFSÝM Vl«7\u0007ÇðÝîK;B×.fv$A\u001c\\\\»Ùq¹\u001f´§Åé]ðÍ|x Á\u0001ñ¯ã!\u000f%'Ms>\u001aÞÒÌ»)þÿùVwÓ\u0019ØÎmÎ}1Ø¿Q\u0011\u0006¼ÿþÄõæøV©ùªivö=!\u001dhÔé\bbdQ]\u0016Ý÷Çþ×CÇ©û½\u0000`'¸G¼<\u00048½súÍ.7Ï\u0011\u00066ñúõzwKèÞ×\u0017AéMèþ\u0011åÎÝ\u0014Áú^\rÓáçÜ\u001e¸÷øèç^û^ëqx·­\u0019\u0000µ[n½û½ó§¸ÿ1ºh¾ôÑøý\u001e\u000f¾o¾?uwM~n{þ0:*\u0013O\u0015<¿»ßãg#yÕìC÷¤iL@tg+õlzã¿(ÉÜî7û>õQf·«¥Å1ù±ÎÚ®ãñ-Y¾_ÕóÉÛÚ}û®7¿ú\r«Î\u0016rn\fäzâÝæ|ØemûÓD\\,ZM\u0006ã¨OKÞ.ùdÏÇ6¹ï.Ì÷óÌnÅA|{\u0007 ÷î]8Ðëâû\fv³é%Ýæ('PÏÛÃÏgÛ#\u000b\u0017\u001et&ì.yÿvä¹¡Î^§­ÖÉz-î|Ú\u0012¥°å»wG;¯\u001c\\¹yÀíî\u001eÁÏ3Fí~?\u001c7·Èàù\u0012ø|¦\nðN\u0011½¨»§§§\u000fÞ\u001d\r'x\nÌNÀ¦H>4\u00140z<v§ûÍd~6\u001dEKîª¸ªö6\u0003Þím\u0003l-õ¬n~&\u0003ç\b±ð£ÞÝÑ°Ðiý\u001bZB.àÅOÄítñZ`N¦À<n6g_lü\u0001\u0001ÉÓ\u0001P¶\u0007çkåüD@Ö\u001bÎ\u001fãÇ!@h;aø\t¤èÓÂr~ÊºÔË.x\u000fûî¹\u000fO\u0016Ã7á{ºÝ3h=ñÚ\u0005Mçi}>EÔ\"ÂâEÝ¾\u00024\u0019Fî\u0018CmFÔËz\u001aãBÕLÏÏ¢[ÛhD.Kep÷À¡_íIx×\u0013©ý&póÓd\t\u0003ñ\"áÂfÒ¸Åügz\u001e?G/L¯èBÌó°_\u001eÜÙ¤ÞAºùmÐa;±«PCænÃ¯êù\\\u0012F×ék\u0018ìFþ\u001a\fµoç``øÉðõnXÇ\u0005«0ÓÆèlº8\u0001!OsüÄî8l\u001bîuuFc·*À\u001b(D/ºp/AªÝuxlèßòªÍÕÐÙv\u000b¬@fíbä?Ö³å)dâÑ<º\u0006\u0000è.\u0017©'\u000bÙ'9´ð®}ë¤YÖóÐ÷\u0012?/½°ÄÞíÈÍBÔ8o\u001e\u0010©üE*§&I>zô{±«§M°ßÙj<Ù4ÎräG|¡é«ÅëG½DAÌcSä=UÛ¡K]G¡¼\u000e£À§íqaã$©6&S>1EÚt&q¤ã,mb÷Úr\u001d#ñ¼UYlr£tRaÁt¬ó\u0018þh\u0013åY\\âkÝDnô8­âÜä¢|¬yõÜlMn{ÊãÛ(\nóº\t<\u0014c?_÷í,K±^\u001d\u0000c\u001cç÷Â1\u00045{3@ä9j»p$:NÓÔ°I\\Øk Ð-5BÏ\u000f¢FTj\u001d\u0017¥V¥ÁVR\u0011F9NÝ\n\\N3À\u0012'«2«ÚD®c\u0018æ&zTVÆ6³ã( e\u0019 ,Ò8Mt[±[9 L\u0015ª(-\u0011PÐq^fá)ÍãÊ¼Ñ\u0019'àÐViü*ÐI\b¤Ü¯ðdJH`¡\u0012_­@LN*3qnó}fzÕ Q\u0005\u0016³¨BKâJÄ6N«Ò?\u001dÌ@t?:\u0002/Ê¤\ftÀK\u0002V-Jcc\u0010`Ù8/\u0010uÅ9ÉC\u0019g SB\u000b¬j1U\u0015\u001e¤ÇF&ò\u001a¤\u001dµóqäÔ®\u0015²u¡[VKk¶Ñ\u0005Öd=õ\u0011ä7P\u0000­¯\rE\u000b³ãõ\u0000¬\u0002Ä\u0005\u0018V)@\u0002a¼\u0014\u0000e\u0010À?\u0001:T1,I\u001b\u0001\u0010²iNü¸ÌËðÙJ`d\u0001\u0004èè`§P\u0000Ü\"µ*Á,Ä6\u001fP|¬.(\u000f ª\u0010ÄèÊ?@ ­`!ä<¬Û\u0012¢}t¬\r*àäWÐÊ\u0002bdõ4ÂÔ)%\"ÍÁ/p\u0000Ö\u0011P\u001báwJk¡cÝ>)\u000bÖsß¼åM\u0014\u001cö'4Ø[Uº[î§ðG9 ÊS\u001a\r­Î¨S\u0011ô¦,SjXeÊ(7qV\u0014×\u0006£¬í\u0006ß\u0001Ó\u0000¥N«B°\u0016r¾L'Å\u0015íº\u0018\u00071\u0013\u001bçNv}ÌØÏ¾ñë®¾ÑM\u0004Ù² \u0001\bÎU\n\u0013êR³s\u000f¤\f\u0013\u0001u\u0011ÅyVøb\u001a0²È4\nCya@&[@­±ë&å1-NiÀUg}§Á\bË¯\u0001Õ<Áè,Î=Eñ*<9Ë¸H?6Ø2§iË*\u000bô´\fæÊ?Õ\u0016F¢0ÊÿJð/4«\tW\u0007©N½l)\u0007ª \u0007­\u001a{U\u0016ÚSléÚA%,^ù\u0007Ï5\u0007r\u0012\u0007×\u0002ÌdÚÁ)Á4òs8ãà×Ð0U\u0005\u0010\u001d\u000b½mõ\u000f\u0010²4ßÀ\u0013r\u0001\u0000N\u0018V\\»\u001c\u0019\u000bàKÿ4ö¦\u001d$%LøT®(KQ\u001eçU\u001a\u001e2\u0014³\u0010~Q\u000eÀJ\räuð\u001bIyrDaþ\tò< ñÕÐ'¨Mxðî×Ï¦<5D\u000eWnOÓø¹SÃÎB°\u0000«m¥¼ßðòð2\u0004[A×õÞ&ÃÈëR¼QZtl²0Æ³¶\u0012ZzW´ûáÁiúÆ\u0016°Oå6\u001eæ\u0019Ý*È«ÅUåé\u000eQ0cý*)·¶=\u0017¿\u0017VvA\fæ\u0005~\u0005\u001cÊh\u0018o\u0019üCÙz\u000b¨BQËAbaÚ\u0004Øð\u0000ÌJ[\u00103LÖÁÌr¾}Ìj\u0005vËSã\u0011\t-\u000b\u001d\u001e ¨)\u001c=Pªªòm¯ÏËz³Ç.0ÌÎv?sðv\nd{\" ¿^u$æCÿ¼Ø\u0006þy~9¤\u0019²\u000eb]ªìû\u0017ÊEÔ¨?6ò ;'¼Î¤ü\u001f¸\u0016ã¡n1äÕÚ¯6ªW1gØB%UÔwÙy\"Ãðmëd4\u001d^5$¾H¥êa_\u001eý4Ý\\±3bÂ\u000fªÄ\u0011Ù<û=+×/$M\u0017èk`\u0019zjÉ/v\u0017Ó!óäç~¦u}\"\u001fE{ÔtÈ\u001dx;ëÌ&B>1¸\u001d|ÅZ¡çî¼nF÷J©ªWÚÑåÐL®ã\u000ev¾êFYj ö69}ØwãÝÞZ>>:êfÕí=V÷Tx\u001bÒ\u001f=Ì\u0017¥|å,|ùÕ×{íDtuÆ¿ôêdZ#ÞK³E$¿~_ÒîrõýÔ½]ÇãÁ\u001cÛkÍ·ZdÒÞ\rRïN¦\fcÀ}\"\fKªAÈ\tÿW6+$)qQÁ°Á,\u0019)#:éM$\u000616ºÅyÂ¥ \fá\u0007h%x\u0017&20eËµ$Æ\u00151´(§ö\u001c®5ÍòE¬Ë\u0002\u0016\u000fáÆòXÒ\u0014°Ñ\b\nWÆÊ¦²ae\u00001]ÍÝÊ¦\n+ç²0²5iÐ6\u000b+§yîWÖÂ·\u0016hÀõEÒv2ª\u0000®ÀÁðñpVP6S&D\tý<âJ\u0000N/JÇ6Di\b`áHaÄ]\u0011èU\b\u0010\u0000/\u0007§\u001aËL²%D\u001c@/!fp\u0011,Àk[i1¶r\r9Ìx\"ø\u0016ÕF°\u001e\u0010&vEÀ®\u0019Á \u00175®D¯\u000f~\u00008\u0004p\\\u001a¡#²\u001dÐ ±$§­Ð\u001b|\u0004zp ¨¤Èé[jÂç\rÀvfÂ±1%³ôÄp_@¼|©\u0002\u001fmO\u0011\u0006S\u0015\u0002ôMÜ×ð1³¨ØZr±¨rW§ã¾BÆ%ÆðY\u0003¥V8f, \"myün\f¦O\u0001¶.\u0011Ñé¢\u00141H±NÑ³BôðLK\u0019L0Mså±¬(Á&[À\u0006îp½eÎßcÍôÄ5nõ\nÁ\u0015ÈOd2ÎF\u0004Á_ä+EÊÐpá<a\bÇ\rÅ \rà­'\u0007\u001a\u0001;\u0003o\tõð» tå9'aÏEö1k24AÉ¤¾P!â7×9s\u0000h¤FÄiNÀ\u001c¬Í\u00186j\r\u0010Hw\r¿#WÈ ÅÈ55\rbMp=*¡MR\u0012\f\u0011Q\u000bå­òê*$t/¨CÕ¶¥4­\u000eQ\u0012O×\u001fÌ\u000f4*.ÆÀÜýÎ(í*f\u000eT\fñ/êlZM\rY\u0003\u0010ó¼\u0010dÊB#S\u0005ÐA¬\t\u001d#áÈTä&oc`clk{@CQ*êAe=E:Ó\u0019ß\u0007è\"õÐgº\u0010èI5MqÍ\u0011AWJÀª!LRè À-\u0005àVÈ6\u0017qÐ$sn¨¥(\u001eÖÈ\bÅ\u0013D®\"ûûåÔ{gO\u0001®ãIA\u0016ºcL³10.\u0002F\u0000@{¨.:&\r\u0001\u001f]\u0006Ñ3#Cj£\rPF\u0004\b'b2~LA`È\u00162Å\u0002é%fRÜ\u0012pD¼¶,cn\u0018úW¥p\u001b\u0019(÷ÿ¬\b\u0005d\\\u0014@\n¤«\u0016!oÁÖ\u0017©BÖ\u0002Kkr\u001ddîÌ%\nòPøË£3óLQóTÌ\u0011\u0015bN[ÒõX±Æº- y\"ýD|Ú\"R^ÛÜ\u0001°ã»I¾\u0012*e{&X<F'­ø\r3Bº\u001a$¶T'Q\u001bXT8ÍZFME£QP`«\t öêeE+IeAW¬\u001dQ4yF#K\u0000\r±a\u0011µY)#\u00014VÈ\u0012ÃlCA>KÚ`Ú<&o)\u0010¿·ep\u0006¨fÌØâJk_N!¼N\t*:\u0003\u0010ôàN@\"¥ºä~ üT¤å\u0004V¶Ñúl¤»0ô%Ã\u00005°ê \u00041e¦$æ\u0017²DZ(%BI\u0004FL}J³¡³Sçz0áÛ§ÈF\nØ²\"5bÈÉbNBÂ`Z¡\u001e¼2\fL\u0015wð;ÈðQ´à\\YQÏµeæÊà±³UÖIMé®#c\n4ø¤B\u000fò­0²X\u0011v/a$à<´s(Ä_Ù2,Ö®uVÏÛÕo²x~ÅâLÍÚ(L;ögÈä¸WÄÐ+aÊ\f¾æ®\b®;0Ë*\u0015Ù¡ÿÉ\fEÃµ2_\u001aXQÏ*5\u0012É\u0018\u0002EÉætEY\u0013\fÔs\u001ecH\u0001+tðZVZâãJk~-!öç\u0014ð\f\t0å©¸;\u001axñïÂ\r+0\u0015F¶ªrWF\u000e\u000ed<¡CO\u001d\u0015r\t\f»¦¶\"¦ÈaÆ­1DiúÏÀ¨Ò90Y4\u0012ò¨ÎVy(V\u0002T\u0006}4dbÍÍ.÷\u0010u\u001a¸\u0001é\u0004#8\u0005x-ãC\u0016nñ NÌU\u0016JVàFxà%Ë×1Óú2\u0014TCç \u0015]'\u0018\u0005+f¹\u0002¶ÝQm6 \u0004a\u0004è'Üð0orG¡².¾Ï6\u001f\t\"\b\u001aDöÌ3ÛH<¤Êp\u000f\u0003\u001b\u001b×Ëp5l|ðÁuNÀ\tDÊ\u0011'puÆí\"·O;{\u0011´\u001fíçoóz³=\u0018=;ãe&~«\u001f?\u001dÍÏCZwtg¬î\u001e»Ê¹y³\f~z³=>½¦S\u0014\u000eÒwóßÝÝë\fïÜ¹ýµ¦-X%÷Ñßø.Ö\u0017Í¸æ®õ«Û\\ÕçåÒêT\u001e×¶ïãçlUèöW_ÕîÀüN`û«­=u\u0003°Cß-Ô/\\MgÛèø\u001c<µ?Y`=·\tô\u0010ÂyY|÷åÖÉÈÃóé\u0015>(o¿x C\u0004`fJJí\u001dhàþ\fkGjîÜ\raÛ_\"hï|\u0005ú;;Ûq\u000fûÓÉ-ÐjäÓ±·BÁ\r¹=\u0002Ïwºã\u001e?\u000eøÁd4\u001fn\u0007½\u001bó\u0001àï.vÇ?\u0014\u0002ËÅpP7ë[Jù \tr#;\u0012ä*>\nÍd8ZÜ\n\u0003\u0019ñ\u0001ð¿ì®tG>\nrn5ªh¶8À·,æÓ7\u0007±xß¦äo±µxçN¨8ÔÃþùÔyï#n´?ì\u00033¹j£ÿºpçæU¼cQåöUßÙU?xÇÈJ££K\u0016Y>Ó½\u0010\u0016öÇ¯²Û=\u0001³ÓùÒåµÝ+vþÏ+¹{d\u0005HkÂ\u0014W\u0001¾ÿ«W«ÅEoë@¸Ðr5á«3½C#0y0úíÍ6w¹¶ÅÐ\t«tsòÖhør·S§vn\br»~÷Î ÿÒÂy\u0013ùËÎùÑëñùìd^O¦ðr¼³ªÖ5ï\u000eº×Dä!8b÷4é¼,\"\u0015«òÜÈ+#;Þ¯oj¶~ëòmÅÃ×\u000e<v\u0003¬;{ñ\u0004\u0005þ\u0019\u001cuùnínhÆ±ÿÃÞµ,·dÙ}}E:j¢»o\u0012Uäå\\¶åÔöx6$$Q\u0002\u00016\u0012\u0010E¯ú\u001ff6\u00131þÙõ§ôÌ=73\u0001¢DP¶lÆý°M\u0012ÈÇ}ßÄ¹\u0013w\u001bOéná\u000fwñR¢»\u0012çÈù%Åýã~R\u0013­NEàX2 ºÇj¿Ý$ï\u0017é\u0004ÿô²'\u0007×¿\u0003³³ìâàÃi-2ûîªX^Ùüî¨\u001d´BÆk\u0010sªV\u0019ÌÁå+±íí#[Róf¾ü[ºVî£fX!eèUM\u0007õ.îoõ½\u000bw,\t{«»ÇIGoW\u0016Ä\u0005¿\u001c·ÿd&JùUïDZ!ÈO±ò|Æ\u0018,¼ç²¿x\u0014\u001f&¹(\u000b*RrcVì\u000boÛ\u001aéx½ §õl\u000f\u0014VsB\u001bû÷³n^ñÕÅ\u0017r¡+\f\u0004\\ÎáGOz\u001e%\u0000FXh«îÅwÊê\n\u001a8ýj\u0018Y\u001b\u0018\u0016ïd Éü_|Q\u000bãÎ§=÷Ø¾'\u0007YðüFhó\f¨lýö \nh*\u0003§\u0000jÂzwÙlÈ\f­dÈ\u000b~`~\nÞK1)*{\bþkæÏC­Ä\u001f\u0002^\u001cGÁõb\u001eIá>Ï+ù£\u001d=®P4Kî¾ \u000eàp)=íßY®[g\u0019QzYº»ÂàVÌh\u0006J\u001eÆüt#ÕpY\u0012ýúX§üÐÞ S\u0002ëd\u0016¥üBeàãíL_;/%\u0006q4^ìñoxâ[ ä<Vú\u0014u6»T+9Â\u001dÐ'IË÷\u0015¿RÀx_WsÅ¼\u0010tÏ½ÍÀÎ\u001bLa\u0003m&ÖÞcÑ×ÎÝµ<2!·3Ê»Ü\u0018NÙÃ7ÅðÕ«:èeÁ­û\u0015Az±º³\u000eÍË+yÔº\u0005[Úã·WÂ\"á,Ù%gá3is³Ùïç½û®Ò¸¯,ö÷ÆÇÄh>.ñ«ØÞêN.ÿÂ\u0000©Z}õWÇï¤uðÎÂeEÜá[oÍNC´.ÝÞQà\u0001nÓ\u001cdãex\u0017;\nÄK\u001fGÂÖ9Ûv»>,±qºD»ò?+\r=óz\"ÆÅ´\"¿4\u001bÝ\u0006~ÚÚÂ/[Ýöä2;g-UJks~³A&%·¦MPf\u001aØ\u0002\u00191ùéËé°eé>Î\u001bªýz1¼Ïãß>]ë£Üô\ngÑÄ\u0013û\u0006Qì:ç-\u001f¤&70Âëíô-SP\u0018\u0012\u0016£ÖÝz¾&sÌ¿Á>]c!,\u0018b'¾\u0005S7÷è\\\u000eE?å\u001bbÇK.I\u000e\u0001ºÀn¹­p%ÈÇ\u0011±q\u0004d¬ß£Ð4PÉëÃN¬8«âb~ÅOVÕ¥ kDXíù\náVb©8ei ëÑÏî²\u001f¤dº~ÕÎ³ö×Äm\u001f5Ø\rW¶XÄ½¦%çÈ¬&uS\u0013©7ÛF·ÛÝÚlìlowwZíÇz¯ÕX¹Àr\u0018\u0011¼®«8\u0011Kù\u0010Nb{VÏÿlw­f{³Sw×r¦)Ç­Fè¡L÷/¹¦+ª ¼¸l?ÀSR1\t{ÊÆ8¡\tæ-9µ¸°Á9,\u000b¢sÀæ\u001d-\u0017&bÌ1Sz\u0014\u0015êFxT½³½½M¦(êÂ~%\u001c!4ÏÊN+W92´%Ñ>ÒØ¢Ùi\bAÑG¡\\Å«ö\u0007\u0019\u0019 \u0011~bj¤\t¾\u001f\u000buÉP\u0013Ù c\\.ëéhf>\u001a|\u0010©'\u0019tÚ\u0007Ë)âò)û\u0011òôT1P\u001b\"s2AÂ%X\u0011.®è 8\u0019\u0002Nô)\u0017gÂÚ=Þô\u0005r(\u0012îEt¡¥O¾\u001a\u001b)TK¯³\u0010Oè¶)F¥Ý;#±«ÆûïíÖéï\u001bêñ?ÿá/àú¡µMgh»T|\u00117û%1¿\\÷Bî=È\bsb\u0019èN(\u0014GÓúÆ½À¬×¨°ø[\u001aÞýWjÃo\u0019ÇQÀ\u0017\u0019\u0014\u001bÚ:C¦>\fÄ{\u0002$àÂX%â79\u0014/e\u001cû¨O»¯zDúsû\"J\u0014O!C\u000fÃYP\u0017*\u0014Ceq¢¬\u0010C³¹\u000bä¦Iû4­g\u0004D­&À\u0016'´Â]K)C4\u0000ÐzOTIHçÌ³¯«:\"§\u001d\u0004P'ÏP\u0007±0ý(51v[W\fôjL\u0012\u0014Ddcd\u0010Úl\u0005\tÎÄß%üo\u0003¹ÈrLÓ{¬düd1ÃZÊ\u001e­\u0014£(vÉ\u001b§¤;zA}Ñ\fÔSjBòÈ§«~ï\u0003éÒ5q0@Ni\\G\u001bG\u0017n±¤<R\u0005dF14\u000f-Î\u0019¼fäÁ\u001fV;Êì\u0014§i<ñ\u0010úOÿ#\u001bÜ6L5I\n\u000e-¯\u00149KJ$4\fµ¹Ì°Th)äÌ\u0006ì~CP¾U°\u000e4ëcMtÕà:)\u0013t<[`(rÄ¦éÈ§9@nbh^SÏg\u001fIDhY\u0010!7i\u0004\u001d%KjFoÔ¾ç43·\u0018&3_±öÎìN!\u0015WÂåË\"¦O5qJ:¯Ds§Ó¬\b4\u0006\u0013m\nc\u0004ò<\u0006mÌÛr»08v@Ï\u0011Lüy@Ù¡$ÙÝ)éei@\"\u0013ÁÒ\bÝl\u001d!HC\u0004RMjr\u0005°<5N\u000bq³OGÑÕ\t)ª\b\u0002ÚBÈÓ\u000em¨K\u001c\fÑ¤\u0003\u0018\bÉ²ÅþÕ]?6ãhº¢\u001bBA%l1¶ãf\"BÊX®@°P\"ù\u001b\u000bÉ$Î?Ñ°ßu²ªª©Ä?WSac0-xÉ\u0014JhtÙHÈ&Xº\u000e\u0002 Âd»¤L¿³ÿ(TÉáNo`Ñ2U\u0010ZFóVE^F0\fÈ/\u0006)²1ó\u0014MÆ\u0013\u0000æç;à\u0012vÍÙ¨f£Õ©µhÃ\tãcì&\u0018o\u0004\u0013ä\u0007{\u001bù[A©yÌÇÐ({\u001b=\nàiP\u000bÒÛ¤|$' ù\u0001\u0018\u000bý\u0007&\u0019aÅÑZó£\tþëº\u001bû'Òªþã_Ü­u^ÍÂrè0úÀ2ñ\bni&Kju~Æ9%PwÙJJÒ¥ANÑ\"ý\u000bÆh¶hÃüÂ¥4\u001b??²Tghá¦#ùÆþ»ø\u0019Ø­±¤\u001f\\±X´\u0007\"+.¤Õ)»Å_ÛÆ#;fçU?* T\u001bj\u0016¯2çÖÏËFÿ\u0010sUw\"\u001a¦3/r<¢ïÅ\u001cA2A4²ýex¼þ\u001bGê^3ÐñI¹ûI¤\u000f`\u0002­,\bÈy³06~ð$@¿Äv\u001aø/ñ\ní¨äLÍ+Ë]6$Ù¶ÖÕ\u0001\u0017yîÆì\\»ú%øçKõÈât'ÑäWQ\u0005cUröy\u0011»å4¹}»|lÉJ\u0011\u001aÖª¤\b±QZCZn°>G§åF!6wÊ\u0012z-óñ¯ÿùÏÒã.7\u0011\u0011ÖàÍ{qø)\u000e\u00029+Í©·¯Êsêe´-70êd}FuïQ_È¥[°è4ÁÃ«³Q\u001a£Ð+Í¢ÓÃo­LOÁ£*lx´Õ~PÊt\u0010P\u000fFá/¿Ü\t«¾6ÝS\u000fËì¡N3\u0013Of±'^ÅµÒzð]tª\\¨b9µÝxP:\u001ez*\u0014'Ê/oùÞ~¼÷Îi»t°ø`ÒÓXä«aP`ÒBý=´ù ô*\u001aâÇ©È»÷iûn<Ó·óD=q¤ãIiî\u001cüÇ½çN·ù tèYÖwâ 9÷C\u001d×£wk\u0004\u000e?8õÅªônä\u0007h.1\u001e¯\u0011ýûýçÑÃòH\u0007¡7\u0013G±\nä\u001ayíó×÷M\u000f+­}Ç]¤M8\u0005ñ´sOt\u000b\u000eEãñLD½õ¼ÒÁ\u001aõÖ\u001f\\úb.ø}>ës:RA¯|­õ`\r]ú^¼\u0007fñT(ÞÖÄ¡\u001cOz*\bJ³êðø\u000fÀªUÉ{+ùdÌS%Ë³éÅýÆ\u001f\u0018^Äj(^Ët8\nüòþé\u000f\u0010ß[>Ý2Î3~^G¯èÒ7Ö¥7x»íÏùHNÉjëé\u000f.}ãj«ü¥á(Ý\u000f]ºgöîúóP\\\u001dûÉ¨\u0014U®=\rõöe¹û\u001fêi¨ÒyÛº³Ow{Ò©¤x|íNë©ú\u0003J½ß õVx\u001eÅ½5\fò\u001fàIòCâ\u0012¿\u0011\u0017Qä¼Î¯ç4×8\u0001èü{Ê£[\u0006 2IFj*Þàx¨>ÿëïÿ(_!¹ï!ÎqëÛ«\u0013 â\u001aà}åò&ïýÙ·öLkÄ\u001fCwó¨òÁû:¡\u00031èa\u001do:ÁdD¹Ü\u001aà{_º\"&=¬ýIäj&\u000e\u0002u)\u0001Höp²î\u0007Ç*àM¼öUO­u\u0016íð{¦[Dz[\u000fQ\u0007q Bq:Qýd\rZç°ÓW\f!ÖHQ\u000f(m2µ`ñ\"ö\u0007²«u\u001f,/Ã÷0Øt}¹ñUª\u0013`¢¥þÂcÉ\u0003Õ×W\u001cË³øþ\u0015\u001c[æã\u000f¾õq{N\u001aJ\u001a\u0018£ë­\u0007wSÎ-ÞãPB¬¦åkßúÊõ­ñ\u001dqè{E7ïd\u001a7U\u0011\u0004ë\u0014±¾Ï»+k\u0005¢\u0000eª[ð:cìï\u000e¢(Y2ÉÐGBúMSZ=R@S\u0001èÓ\u000fR ïÜ\bÕ2\u001dù@ÀÏpjâ(\u0011\f\"Vò^ êD\u0003ç\u0002°­@b±JÒ8\u0004âVTÙt\u001b\t\u0013þ.ÍÀr\f\u0013ÁeKáùÀ\u0016&\u0016)Çt\u0004Æ\f\u0019²O0\u0013¿G>faÔ\u0016÷ï\u0011¨\u0018¿f\u001a±ü=³U\u0017÷jÁV\u0016øËÑ2Ú-Ç³\tÕÔîýúá~1/¼2ú\u0012\u001fº\u0017Å\u001ab©»kPo´r\bMSºV:e\f4Ê-jææÔ<æ\u001eÌÎÄa\\¨\f&L\u0004\u001fàD²¹$âBöeØaï\u0019ÔÒ*\"¾»ú5/ÊÙ«r`0|\u0018øù(XIoa©å¢\r\b0Z,\u0000{Ùa\b8\u0006øÊôy`°ª\fÃªbÅ.[ç{!í>!ú©ó\"s°h(,oùÅñ;FzS´DuN¤R\u0003`GY³8qò\u0012N^O\u001a\u0003ûJI\u0019ÿ­\u0015\u0007oÏÞ>\u0013\u001fO_\u001e½=øí \"\u001c\u001d¿89x÷òèðàµxztòìðìøä£8~.Î^>\u0013­ÖÄáñÛ\u0017'ÏNO\u001dÖQltð2KÏÜ®EznõeÐOIåX6\u0006cð\u0001©ï) Ü3»=­D\u0013Å\u0018Kómt8Ì\u0011(\"S\u00102#)\u0012\u0003{±ï\r\u0015C*\u0002©\u000e`q]ïÇÖ\fÿ=RUéë@Õ;ÍçÍÃN£¹Ùm\u001c¶[\u0007O´45ÚÍ§;í­Õ`Iêñ&æ0³\fVbEd¸\u001bÿ$¾NÄAÀ\u0018\u0011\u0010Hå¹$Ý%Í1(iZC\\ç@Ä¢\u0005´16\u0015\u001aÙÎ@¡¦\u0012`øÍÈ\u0010Ô,ðìâ&*Fëk(H\u0014Å4(pí\f\u0002wAI\u0018EëÊ¬\u000e@Ñ\u0007ÐÇ¦åñ\u0016\u0017Ã\u0002tUæA\nºx\u0019MÕsq\u0004\n42ìE-«\u0014HéÌÀw$1Òä[ËØ§A&Ò÷0)ËÃ@öI\u00071/Ó@fü(l¾míà\u000b87`µN!dá85p:@G4Û`[Fª·Çâ¹s°naaJHCÀeµXË)¹i_;ÃF5í¦A¹\u0019\u001c»\u001e Î\u0018¶ië2Ó±\bÚh@ôä\u0012\u0010=ö\u00044`m4*\t\fò©ö\u0002/@)ýÅPhS_\u0013û\u0001øaf\u0000.\u0001è\u0019Á,\u0018H&Å\u001c6ßUÍ¤XÊRN&d³X7ÉÔüõõÙi=d#!Úd4y<S2ÞC\u0018Ä\u001d\u0006{æoÚ¾ý\u0017\u000f³·\u001a¥Õ\n\u001aIüþÁ\u0010@5E·U\u001a`;rë\u0013?ïY\u000f\u0000r\u0006¸×Äb½ö\u0014°¯epvq©À¥NaIZ»$w\u001ewôÈÜº±d\u0019~èâÒh\u0005iè\nã\u001a9£Ø§5º[y\u001fÞ×w\u0000H]ÿ zV\u0015ÈªÖjµ¶ÚÝúV¯\u0012!Gî;\u0019Ìµ7cã¯\u0003D[üc¬#1SAêd¼ÔM«Õ5 d©\rP!\u001b,=ïà}mU\nú&²Ó¹f@\f:hª\fÒRÃ½¸ÈqLÞ¹8,%æ¸n^7xW)IZÕ\u0001\u001a(Ê´sxÀv\u001c\u001aË¼Ád\u0012G\u00172¨BÿÃáj:¾1£#ÀðpM\u0001S3V0la7Ûmg\u0019\u0003¶~À°X·Å¬½\nÏÊ]Â[\u0007²@Æ%kbhÎ*\u000eHw©\u00037¸ÁµatQ\u000fÔü4\u001dÖ_\u001fÖcZõ'ò§Á§ÀG\u0017ºü3ý©?\u0018×èÿ]#«½fsõTÓ\u0007bè^?áÚ½F£ÑÙYI6cðÈ*úãä\bÙÄ\u0005üØ§0\u00168ùýoÉ~ã¹êÅ)í³&\u0000D\u0012QÇÜH.\u000fß²Þ\tkvÓ¤P5fìÙª\u0007L:\u0012Mn²@N+ëåÅ¶Äf¢\u0019\u0002VU½XNÃê@ú\u0014\u0001TéÞ*Ea\t°Ð\u001d4d»N\u0019\u001càöÝÓ\u0000\u0000¥\u001b9b|ÞY¡ÝfXøfgsrY1Àñ\u001b_ð®Õlu;[[ÍÍN·ÛÇ±ïl2\u0017ÿRÌöhJÃc`rî,`-Ó[#éß8÷fckÅÜtÅ\u001dÍÝntVÌMWÜÑÜÝfcÅÜt\u0005ñÛ3Qj;QÑ$\u0000¾mt.`|IÿI\u0006]2c\nJW8¤Æ\u0014ÿ9ÀfÏÇ°}²Ý\u001blo8ºAv\u0007û \u000fÍëFSR\u001cÍÅ?dòÿ£Lî^¦¥C¡\u0017 \np¦ËÂ³¢°å\u001c\bÁ¢O\u0004EÿECJÑÀD³H<¡ð\u001bT<gC7\u000eCâ%\u0015&gEXÿxÍhî.Mú&x¯þo,%àÙO\u0019\u0018?V\u001c\u0002õ\u0003\n\u0001É\u001e¡T2!Ç\u0018,&\u0011K±¼¹ÊE\u000fò\"¢ôÍ\u0006\u0002ö\u0016ºy.P°5\u0015\u0019h4»Rç ð]~5\t2Å8ìØÐ\u0015\u0002¶è®H\"StÇ(Ne¸onÚ\u0004÷\u0006\u0012HÚa$äÄ%&WítÚï»Ra\u0004/µÏðò\"uA&]âÞãÑ-Ðef\u000b\u001bÅÃ¡GY\u0018ñr÷s¸¡Ctx@©£3\n«ÒðÜYÏÂÝ\bO*.[Ge.Îc­\u000b\u001f\u0012}\u0002>ªÄLC²Í´LOÂH\u0014ÀêG}¬\nÕ\u001d¨&\tñzÄDÉZ2Ô[\u001eä\u0018éÌb\u001e ~\u0007ÀrSº ]úz\u000e%\u001f\u001bW!q'J5Bí4äÒXÒ\u0002rxúyDx\u001e¤Ú$YX»\\³p(\fó\u0010»±So¶òî'×t;éQ\u0002]Ý$\u0004¶>%þ}J@È_¡¿Æ©WÕ!ì5 ¯,\u0015w¨GHËAé}ÍÝ#\fÊ¾imkÀ4¹àßü0Çàç¾\u0013\u001e§öYÀ\u001c±\u001aÚâ\u0001í\u001e3Ý  3#d®1B\u000eÅo0Å)âË\u001a\u001a\u0010pâáx¤,\u000bçÊS´WÒ½)¤µëgÁÐñØ\u0010£þçk«zK´®o.Ñºew\tÆÀPÞ\u001c?W»&¶Ä*E§Y5Õ·b\ngú7Tr£5õ\u0015L\u0017\u0005Âc²Ý$2?'\u0011jÌ\t6\u0010^£´(\u000f[ÉOÃLìíd<`RÂ\u0001%ä¦8`Ì$±ÎÉ\u0012Mk®½9g,\u0000P$yM)\u00146\u0015\u0013*r\bþÆ\u000b²ÉW9só\u0007aÃô\u0016NÖw¢LÁYw\u001cÑdG2ÌKH¤½\u000bÉ\u00156è,-ÔÏjéPíÍs\u0006)¸,°|\u0013Ó¡ü\f9Fó<ÖYî.cööõI}#N×,\u0007-õ¨'ûçUw''z®f¹ÊÒ*û¶ù®N/È·¢ßgè\u000eÅ³ª&\u0005Ò\u0003_yÙ\r´¨Oÿ iK¦³&^Ã6\n?m©­\u0016é\u0012Éf§Û¨vvÚ;UÙðTµßïõTok°³½©ÊY\u0006´»\bPj¥µ!û´å\u0019,Q¸%æe#Û2\r\u0004ÜP«¤\u0015©¾yÄòw¶Þ\\¯(\u001a\u000b;ÉT²`z\u0011\u001e L\u0012PÐÁ>*ï\u001b°Ä\u000f\u0019=Yíjl\reB<,BÖ'eE'k\u0005a\nü0µ\u0001Ôô#!ÌÕOö¬\u0018,Ã$\rzäOL¯\u001déúúh\u0019aøåÔF&\u001cn\u0010½|Ôì#\f\u001aFgë%WÃí|\u0012\n!E\u0019©\u001fBÄ\u00122°ÑØ6²ÜÑ\u001dô©°!ÙOü\u000bT/l·? Ì±ïÂk6U¢\u000b\u0012cã×ç\"\u000bWk!¸ÚaÂ>\u0004eø4Àã\bÓ§¨\u000fö¡\u000fµë{d~¶6S\u0013o\fÂ\u0015®Ve½Ñ Ðö\u0001á'¹¹]«éV\u000eÄ}$\\{\u0018Íõ#Z¤\u001c¦Ê<B\u001cùüÐ<\u001c \u001fIè-+\n-rTM¢\u0018\u001dÉ\u0004Õ8E/ÝQl»jf\r5Ù\rì6ó'Ñ\\Sk\u0004è³(\u0015X60\u000fü±øs[9kLÇQYß&\u0004\u0000wë£Í¹\u001eÀfI ûj\u0014\u0005Ø\u001cC_Ì\u0010Ïõú¨¥\fb~¬îªÜâ~ÄnV÷É?íGVÈu·|D\u0011O?MÈ\bTù¹ò@~DKÙÛ\bäç¼Ñ<MR5ómÌ·C+FqVOB2ÿ¦Ç\u001b_§ëSÕ³÷T{iè\u0005ªç\u001cuh¸WL¹ÛØî¶ÚÍ6'U=r ÞÞBæbKk\\ÝsÑS³7\u001a?\u0017vþD{¸1\u0011ì\u001d<·!ënzªæ\u0001äÆµ¿Ti¬sÍ\u001dlã¨ó¯º\u000eHçB||àN«òÕ½êiH<´§L\u000b-g)JÒ3úÑ´måÕB\u0000W>\u000f=\bl;XòªéÏ\u0003Ef\u000eÑàd\u0004\u001d!d¤Ì4{ÎìÊ$ë´a\u0016[\u00012Â\u000bá\\^èægphLfz\u001cQh~Ta±m½{azé1áj'±lX¹??¢í\u0003#ºÀj×?\u0013¸©\u001b\\{³Ûil.ö«êtÆºÚgùÐÕ¼æ¿º\u0011\u001c±\u0004Ì°ëOÇôfË«ñ 2ÎúPª&\u001fK-äT¼Gf5³.L´K\u001cÛpOé+v\u00006zË\u0003\u0015-?gmà\u0011ð¾Om\u000bEK-Ú\u0018Ù>#p~Â>\u001eÿ¿ö-¹m$Éoé\u00140\u001ck¹#\b\u0012|¢,KnÉ=µe)Ùín;\u0018 \u0001PA\u0002\u00035nGì1æ\u0004\u0013±×Ø£ìI6\u001fU@\u0001\u0004)R\u000f·{£ýa\u0011B>êe\u0004®a\u0019ªÇÒ0Z¦ÙntZõÅt\u0006ìlè:\\)¨\u0019\u0019Û\u001e1KY\u0014,·þ\tR»\u0016£V\u0000[¡ú\u0006îê¹\u001d\u0010º|£\u000bÏ¹DcÄ(4è&E\u0007T`Ã&01\u001aõv½Þ¹Þ\u0003í÷1}n9}è!ó\u0014'D(Mj±U«×êu©åõqO^ÑÔ\u0013[Ì7êY½a\u0010Ø=Æ½KÐ¡z\u0017b«ßÃ\u001d%0C\u000eÜÚ-ÖÂêÌ)½,\u000bèóÙâÉS\fVr×¹äÉt½~ô\n]HÔ\u001b8a£¤RÐ7QÌQa_!}Sèïe\u0015Q\fbXÅÄEi¬Ø\u001fHèrêàó$\r>Æ)ÀTBÏ¼\u001e\u000bÇ4Hbl¹Ùeh4ÛXnbÇw\u000b¼Æ\f|UWy±b\u001d\u001a\nùÌP\u000b6¦/}Ã&Tï·æ;Xó\u0017ª¦w¯>Ú¹¸M¥uz\u001b+í>¹\u0002(ø¶Ç&¥²»©G\u001böÿ\u0001ûhÂNàºs¥uùf+l%\u0010ÝY,\u0005®bºC®°v£^ÞÀ»\"}(àWÅÍY?Ã\n3\u0001UÔi4@µ\u001dþ3\u0004'.\u0015'u(F^)¿3÷TöbúöÍRÄ\u0019TÀ]ÐÀ|CÍMßù9»\u0002]üÌìÊ\rå )Á4 \u000eM{Löõ\bÕÁ8\u0011ý\u0010­i}i&ª\u0002\u0006©t««¥Wôrth\u0015\u0000©×õª_»}@êY£Ï°\u0000?C{ÉUèl\u00034\b?zh6;[áv³Þi¯w\u0004°1Èa¨\u001dÓMi|ãZà\u0007Q\f:ÄÈ\u0001Ý4üÅÈ+RWIgA~æ\u0014ø¤\u0016W»#_/ß#±¤!iC@\u0014«ª±,\u001c\u0006eóæ*sÑ,h&'qyÃÅí¼¡§ø®â-Å5b\u0014ØÐBéEô±a\u0017D%2·­ïÑ­»,\u0019ðþ\u0016QW/ÑS\u0013k\u0018ç¹.ì£l!õ\u0017øÀS\u001e\bk¨¨¯YaQ3-k\u0007¨Vî\u001a\u000edq_n\n\u000eÐ4¥ï<^77ÈL\u0014ÿ¤Ì»Õ\u001bá\u0014J<ýU¯ÑÙ¼=¦ô\u001e`@Ù&KñÕ\u001bÛãSÜ\u0014òPyÅåí*jV\u000fW¦:u)£í<JEfæ7å2Tó\u0017÷@\u0019k]:a3\u0017 ;\"ÛZ .n\u0000øi|èûÁÐ`\b«\u0005,¶Ó·\"\u00066Ã1ÏÍ3ÏæÄÁNvQ\u0012å°/5Réâ¼ÄèÍDË½Í\u000b\f}gðÁ\u001bÏuÿ\u0004ò(Ö\u0018^Qä=\t2¹ôkioÉnô\u0016DöJ\b\u0010K5jZµídà\u0019Ö&¨7Æz±}¡Xveë9üîæáø9/\u0005F]5Ç[©A~¶)^Ò±\"\bÉ£-´£\u001c(¶Á\u001b{®Å+êY#ÿ­\\¸_¡þ¤Ûû³TÙ&þ²ì=õ½ôñ©PôCÒ-\n«À@Dè\u0019\u0014uh«Upúdk¿¬i\u001cùºn¶E¼ÂÂ.]Ø¦\u001bdº2p×odnb2]\u0019dºÊ\r4ÚaÝ\u001cWµg\u0003à<dk\u0017ùh!û\u0010L´d!{·l,d'ª\f\u0015Í-<jÌF2ÌEùLáÜÌÙ\u0013jZÙS*»æ75ö\u0017®¦\n \u001f¢ùÒø¨ôBOÈ·ªÒ\u0014°[K²k|óh3Ä\u0014ZªkVäY\u0006ùµ·õcxóßc¢Ð-\nÅiÔñªÝÞz³Ó;\u0016\u001bêcØ\u0018·¾4S3]Ó43+]£±~ëà­Ù8Ó\u0015S«¹qPÈµðÛ\u0000¿ñ%í4j­nâ=Z-7\u001e­YÃ±°wÄ\u0002EPÁÿ\u0013ñb\u00074=ú+\n\u0014ÁÀ\u0013\u000b\u00163¶ö \u0015\u0001cLpnD©cÔ\u0018c<¸CÆj¼0}\u0001é²\u001fpÙ\\Q\\ö¿ÿõï\\ì¤ö\u001eãÓ÷\u001c.\u000bö1É«Ù,ÑroM÷ÃKý7Ú7§ÚÞé\u0007íäo»'Zë¦Ö=9|õê>\u0004Kâ3öß\u0018Ò\u0000\u0006¢4\u0000¥A(o+W\u0016\u0003ÿXYnnX¶52bÐ]Íü\u0014@\u0016Ãø\u0007=yñ44Ð0\r­×ô7\n\u0012gÈExpµ\\Ù\u00054ZÐh]@\u0003å_'i¨ÚQ\u0000[*@!\u00198\u000fN\u0002í\u0018¡[\u000f2>©Ì\f®\u0014Nÿxár\røÃK\u0017Xãë\ró»ë-3pÞÞ2\u001fþ_\u0002f¹ùë*\u001ec!«eìÅ\tc1â³àÒ°\u0001H\u0019\u001c·\u0016D±\u0001³Ö\\é\u000bZ@´\u001c#p­{Æ@í9\\½\u0014ðH¸¼\u0005xôP:'\u00146þxéq\u001f­óg\u001bf½óý÷;å8ïn¿3\u0017þw\u001bOkÂ¶\";hAÏy\u0001Ø²#ýný©hìA÷¡OA©F§U4H¹¾óÂÂZñ¤\u001f\u000f\"/d«\u001f\u00110Ë*t~ÔÉ5\r´Ïîý+2àç?\u0017\u001fJliîu0A \u0011¾GÂRÕÚyoEhFÁã÷L{é`<h$°qðs\u0018\u0013 EO«G\u0007%yU ¿Uô(¥$c\b\u0015\u001bRWWpC¡\fcPY\u0007i@ÿ\fö1È]%Nµ)Ï\u0013E /R\u001aÒ1¤ÖñÆá$EoÑF~-]|¥¡C\u0010Pùºvaù\u0013øYh±Ñ;\tÂ^¦w$Ý^)mS_6\u0017j¢~\u000eñ4[\\NÑ¤èõE¿I^ä\u001cà+mW¾RÌÅò]ú\u0019³E°$WüÀ$\b1§\u0002ïÊnÒ§z\u0016ÍÆ\u0018å#Å \u0003×#/Ð»Þp¬ð´¾ýVÅcÖ#©§Éòý\u0012Ço\u0018Ê)&'\u000f¬)Cc©È¥ÀW\u001a½G´þ\u000bp\"æ\u00194)X­áÉ\u0012Æi£1å\u001c\u0018ÉLëuj».\r$¿Þn-Òø©_DÊ8\u00011ö²Ïª®®¬æÞ=\u0014Ó\u000e+%\f5\u000f\"A×7f(2Å\u000e2®ÞðLñkP]\u0019)7åQ°9\u0004«x®®k®$Âú\f¯(ÔxD¿tÊE\\Ú\u000eóS=ÒíI\r9ñ\u000baôL¤_Ê÷J^\u001aÀÓ(Ò(\u000eë\u0001ff\u001b÷Ai±&4¦QÀ:qq¸?¬&\u0014ÊiE>¨5Å\u0010Ç\u0017_Cã\u0013,\u0018ø']K³ò&ôÎµe)Ì>Í/wB«\u001a+R cY:ÓÐ\u0013þqG\u0014b\f\u000bò\u001a3¾Ü\u0005\u0012¾óBüº#BQ\u0006UËú~Y\n\u0011¾³\u000fÿßãLýð#2ÆAb`&%X\u000fKÇÀpr#cÃu\u001cÐ[e\u0000¾ÔwÞbÒ¡\"ùRçT\u0005£`#'I¤'yâ\u0000UÄ\bìÛI\u001eMÀÏ,ÖV2\u001f\u0001ñxSÑ?\rRú\bv> inë¼¶÷D\u0014@Îá¿@?Ï!wÞô.Æ?\u0017ãº¸%Ó-\u001b»ËqoIdB½h\u0002ò\u0005ÕÒ~.@»®«¯ëL¹\u001aßëBR6\u000fØO8Y~Ë\u000fõ\u001dv¡Æ÷8[1´¤¸ñ:\u000fúËS\u001fa\\Jÿ>©\u001dYq\u0011ðKS'?Ä{Mø×=RC\u001b\r¬\u0014]¨°4å\u0004Eß9¦`ÞkçÆÍÖ\u0017/\u001e;W\u001d[¾ÃAÔ°\u00015è\u0018G\\Ãó\"\u0014¾ô0¶)\b(©½+jïñàÎ\fh \u001b\u0004û8WõFÑe\u0010ù6¨ü|(\u0003_ÖúQp\u0019f4Á3µ L`>\u0010î%U%ÏñcÜÄò<âG<\f\u0015ÃZ¥¤TZ`Q¢Ó¢mô¯¸5ù\u0019|M+6á\u0017r è$\u0019õøüå6õ\u0004Þe\bo9\\\u0014kà¡ÉhûÒége\u0003`Ý]ãö»ÃãÿhÜ\u001eðã9|ï%Y=Ì\u0000Ul<\n?æ xÎ§7ÇXQ3Ë dÉ zô÷Ad\u001fSp\" Å\u0006Í7^öÁ\u0002\rà»¡Ü_tÊ ïqàNbçfê\u0018\u00019yÓ½æ@\u00014];Ðt`Ä\u0001õ§ñ5ÛE¹Àb\r®8}ë-\u00189f8Ë0#>Ñi\u0012\u0017ØÃOÊÉÃt4\u0019ÛY¯a#\u0003ûjèõý@;\n\u0012­I·^\u0003\u001ePC)\u0015Äá\u0018-VÌ\u0013vÇí\u0007J¯7pp\r\u0018X¾çb:-\f\u001bä,PËKÒ\fh/\nê»ÓÐ\u001fÐ¤ø<£ÉgH÷5>{vlb!¨A\u000e\u000f}/>[¾\u0011Î<ßq|aö\\|»\u0016cB<©2wà-ÍH¨ð\\JlQÎ¹²LxF9XDq\r}d¹®çcÎßC{»^~\u0001\u0010ðEt¯ÕìíÖzSNS9qÒ·bÇåyù\u0015ø8#lö:\u0014=Ä¬íÚ%#$3òüæÑ \b¯¶0ð¦®íî=×Ð¢ \u0011¤±hï`Tà®°ªá)GÊU\u0010ã¹\"'ºpì*\u0003\fó6Iù5uÉ,ë3¬aª­luÞ*\u001då1<\u0010\t:;\"¸NñÝ]Á7âÊXlr¢ñJµþ\u0013QßÉEwO\u0005H³§q7\u0017l\"þ[ñÝ÷B6µ<ÑIÈï´ð,'¾k¹Nr¥6MíG\u0013å\u000b\bèÅi¾W±»0åd.aQl\"ËU0©jÿóß7\u000fÓ#èO!rg\bÒ\u0012vfuå \b>{À¢HBÀLdá\u000bïèh\u000f\u0016(ÝP-ì>æû\u0011æFqÌK¦ùÎà\tw\u0003K\u000fY©'Ü]âÚ\u0000à\u0012÷|\u0015Ê\u0016\u000bT\u001a{³¶õÛ\u001d\u0018AÇ\u0004\"6E\bdÎð\u00058ðH\u0007.\"<DÓs\u000e<XÜ°þ´32çµË\u0001\u0012çJÔ\u0012á§$o:B\u0012úDF\u0018z|Ô&þ\u0011üTç±ó\u0005\u0010\\ý[Z-(¢.C+\u001aðÎä~\u000eû90*\t3Ø/ç\u0006¿;w\u0010³îï]ÁD\u000e,TÝÅ\n\u000e\f_ØÖ12\u0003\u0013eÀ\t}'ÁC2®\u000b\n\u000fúú·õ\u0013JÖFÉ8k\u001b~îñé\u001dZ\u001fD*2\u0010õ\u0015óàÙ2\u0018ÇÂh(Ç°ë\u0007Vò%Ô\u001bÑ)\"óF!ÁÆ5±\u001c£\u0011ú¡\u00073[6LÝ¬6j£Àø0#È(\u000b2É¾ªQ\u000eØ¸&ÐT+Òi¦e^¶U£-YÊuô\u0019&¥yqÀ=)õ\u001c1cx°¤ú(7õb?w48ÓßÊâ(À6\u0014`Ì³\u0002¥¤[\u0016#0Dì\u0000ÿÁsE³E\b\u001aCâD»´bêÂÎ¤B7:Ï¸êDì¿x'~°¢Úç`mÌÇÊñ¸\u0016\u001eÞ¬h0ü0Ù]7>`rEQ5ç£ê\u0006\u0011fB&nð4\u001d¦é!^qLðM´\u0004qÚ«\u0015U®¡|Ué\u001c C\u0003smÁ)G%Z\u0002­í\u0005FrÆÔÎã\u001aP\u0005kjuä«çñ³\u000b'Ú®W\u001bÕú\u001aNôµé/\r®oÇkx¬º=u\fô\u001aª`Nµ2²î\u000ejBLáÍ,ª\nÕ\f¦å.I$\u001eÆåúöfÄ§íî\u0000Öv\u0011ÞÎù8\u0014:Ð¦\u0019Ä(\u0011$0C<{\u0006]X\u0015P#¯PÃE'²ÖvV/¬Hë]§PÜ\u0015V\"m[ûª[çÖ\u0017ýÉW}\u0012ùú\u0013ý#RmÙ@ÁÇ\u001aý1ð=¦ù×¿}ÛZ½Y+ÈËMAÊãzµ#çKF÷,Î\\\u0011òQdí {|Ô%'\u001eqåöß9\u0011¦\u0004ÚUS¯@Én\u0018\u001eÚð¼±¹Ñní\r\u0013Óë×;úù½ù¸;:[ôz`Ö\u000fäÛ¨²]Ö±\nO·\u001dh³ÖÒ\u000b@\u001dD5Ô\u0015`#\bºcú\u001asd\u0019b]\u0005Lµji¦\rT>íG¢úzµÉÄÀAÅü\n/12T \u0012ÆÎ-UègQå\u0015Ô8¤\n¯êæº\\¨\u0000½KøCGs\u0005ÚÅ\t\u001ezvÌ«\u0015/Î¼ºÀ\u0016dÌùñÒ5¬zû¡qwý¡/Ø\u000b7\u001fM\tKéÎfÏXz=§Wùxµ=Õû'Ï\u000fwíçÁØõ,ì®\u001f$ñIðÖqa©<Óü¦ïÑ­X0³xµO:UÐ7¤D5ßû \u001c\\aúßõO\u0015@s:öc+9#×¨otÍÖFÓÜü:ý>5ÍGÌ\u0007÷1M\u000bÓsç1PA+üB?v\u0000«\u0019ÞXðÄµüØ©è\u0014p\f,ý¶¹aV\u001aëæ§\nýj·áÇF£SÙÄfÃ¬Ð«¦I?\\Á\u0003JIÑþ¦6Äu\u0010F#Ö6KÁ\u0015Úò\u001aõJóZ\u0018\u0001QÓß\rgÙ\u0010¸\u000e\u001c\u0012T\u0002@\u001d7×hl4*Íõi(\u0000&ÆA­ß>åz\u0011\u001f½0]ÖàÂ\\+aÂ%>æhþí\u0013 \u001fYaH>!\u0002à¹Ñ1+u\u0013ÛpÎü¯ëf£µ`ÕvGÖTÍ\n\u0015MîO5SXií\u0006U/ò'ëËÖG~Ù&A+ÀW=\u000e¡'C\u0015=è{¨\ns<\u0015Ý·hÅpÆ:vàÅ\tì\u0010á\u0011Dàç$\bõ\nå+\u0001i$ÓÉP-q\u0006ÄO\b\u0005\u001e%ðÄé`PðyHÍú`Ól\u000flÛrZnsÝl\u000e:-Ëí·íf³¹awë®]ßl[NgcÐh\r§ÕÜX\u0007-e}£³ÞjvúV\u001bGf\u0019ìÅ\u0000¾»\u001e {2ø¾,´ü×VÍ¡\u0006TaÃÈÀ½®5Á\u000b\u0019x\båP+\u0018\u0006ÁÐwD=~Ò>.«\\?¡äÊ:\u000b\u0002QD¿¡Ò-cM.ÆP:]B)a5\u0012Åé3±æ9ñ\u001f\u0010¿\u0017Ï \u0017\u00073$JJrÈÌdÔ÷S\u001eéX,-\u000e¥IT¼HQ,qû³!¦Ô±eËöÏöÌÁG¸1täû\\\u0019vô$vÞÀç{è&÷2.]\u000f3ðÃ¬\t&±ïê8$½\u0018Î°º\u001eü\n\u001dñÂÚäÑÞÙÜ¤§c\u000bÚ\u0004Bìõz\u001cf\u000b[VHIîn¡üOm6 l}àiÖGÑ\u001dîl\u000fVBÀæ|üs´\u001baèAå¦ ßH\u0013ÐyÜã«²xÃ¥\u001a\u0003ÐqÐÇ=Lð\u001d÷(÷1ÎíûS?{°¶Ô(\u001f³j]\u0013\u0004çÚÂÌ\u00199N\u0017k\u000eº\u0015T4Ç%HÉàò\rÈÉ-4í<ÖÜÉÏr<þIûJÖ´\u0004tb¼Èð±æø\u0015-\u0006\u0015]ÖXáiµ\u0007\u000f´ÇÂÆêÀf«k\u001eiÙÓcñáï¿+\u0015ã×ü²+.i\u0014ËÅÇüåODðÊ7¶êÚÁ`*_\u0015ï÷­BÃ\u001d2¼¢Ã\u000e|¸F^µÂæ`\tÏ²\u0007\\Zåõ*{)Xd\u0012é\n¶ ão)ßgm¤©hkV£X¥p_\u0003Ð\u0019p\u0007÷Çê\u0017\u0012]\u001aAV_WC\u000bÓë\u001e\u0005¶mUT©³<~åã\u0002ËL¯~Lß\u0011ýÝw\\kâ'¡wÄëZM;tù\nµ8MÆ)F¤\u0018\u001azý+\u001a¹¡5XGÄ§\u000bíÂ18\u001d¨Úímm$2^M¼¦²Õª\u0012°Çb ýÅ\u001aÀ2?T\u0011;2U\u0005Îw$òúÄ1Fd\u0000\u000fÍG\u0011aiÛA\u0001Faô-\u0015ô¾þ\u0013%<üf;7h¾\u0015aæn&\u0000ØÊ!´Ô´Y¹¹\u000eüEÿßb\n]ê¡ÿkZLKÙtÏJPðo0+§ÖÌX;·.,.Õw\u0004ùGo\u000fN_ÿþûcú»ýõÛO[ô«îëí¯z\u001fÔ`ÒåúÖÈ\u00188¾_\u001dG\u0006­\u0019;¨¥Â´pÆ±ó\u000e*n»ÞÞìw\u0006\u0016ª\u001cÉåp\u001fIÓ4[õÖú\u0006ê¯ègÿ5zq\u0011üå`ÿ×½\u000f\u0007ïÍ_ß½;;xýË»_\u000e_¼þûþ°ÿÒüðúyýÝéùåýÁîÞ?Në/N\u000fÞîíþòö`\u001býcâL\u0013\u000fÁ9´\\Öh¶¡4!Uéïæîéßrº{ß¿;°Ýîé©»\bô'í]Ã)lÝq\tUÚÄOk(.ÐÃáÑ;«ÿ\u0007ï°r\u0006ô]\u0001\u0000"
+   },
+   "tail": "in deep-red West Virginia."
+  }
+ },
+ {
+  "id": "test_cli_examine_error",
+  "params": {}
+ },
+ {
+  "id": "test_sitemap_list",
+  "params": {}
+ },
+ {
+  "id": "test_csv_stdout_has_no_blank_records[output_args0]",
+  "params": {
+   "output_args": [
+    "--csv"
+   ]
+  }
+ },
+ {
+  "id": "test_csv_stdout_has_no_blank_records[output_args1]",
+  "params": {
+   "output_args": [
+    "--output-format",
+    "csv"
+   ]
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-8-file-None]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-8",
+   "stream_kind": "file",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-8-file-]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-8",
+   "stream_kind": "file",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-8-file-\\r\\n]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-8",
+   "stream_kind": "file",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-8-pipe-None]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-8",
+   "stream_kind": "pipe",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-8-pipe-]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-8",
+   "stream_kind": "pipe",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-8-pipe-\\r\\n]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-8",
+   "stream_kind": "pipe",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-cp1252-file-None]",
+  "params": {
+   "prefix": "",
+   "encoding": "cp1252",
+   "stream_kind": "file",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-cp1252-file-]",
+  "params": {
+   "prefix": "",
+   "encoding": "cp1252",
+   "stream_kind": "file",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-cp1252-file-\\r\\n]",
+  "params": {
+   "prefix": "",
+   "encoding": "cp1252",
+   "stream_kind": "file",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-cp1252-pipe-None]",
+  "params": {
+   "prefix": "",
+   "encoding": "cp1252",
+   "stream_kind": "pipe",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-cp1252-pipe-]",
+  "params": {
+   "prefix": "",
+   "encoding": "cp1252",
+   "stream_kind": "pipe",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-cp1252-pipe-\\r\\n]",
+  "params": {
+   "prefix": "",
+   "encoding": "cp1252",
+   "stream_kind": "pipe",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-8-sig-file-None]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-8-sig",
+   "stream_kind": "file",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-8-sig-file-]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-8-sig",
+   "stream_kind": "file",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-8-sig-file-\\r\\n]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-8-sig",
+   "stream_kind": "file",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-16-file-None]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-16",
+   "stream_kind": "file",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-16-file-]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-16",
+   "stream_kind": "file",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[-utf-16-file-\\r\\n]",
+  "params": {
+   "prefix": "",
+   "encoding": "utf-16",
+   "stream_kind": "file",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-8-file-None]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-8",
+   "stream_kind": "file",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-8-file-]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-8",
+   "stream_kind": "file",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-8-file-\\r\\n]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-8",
+   "stream_kind": "file",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-8-pipe-None]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-8",
+   "stream_kind": "pipe",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-8-pipe-]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-8",
+   "stream_kind": "pipe",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-8-pipe-\\r\\n]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-8",
+   "stream_kind": "pipe",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-cp1252-file-None]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "cp1252",
+   "stream_kind": "file",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-cp1252-file-]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "cp1252",
+   "stream_kind": "file",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-cp1252-file-\\r\\n]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "cp1252",
+   "stream_kind": "file",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-cp1252-pipe-None]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "cp1252",
+   "stream_kind": "pipe",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-cp1252-pipe-]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "cp1252",
+   "stream_kind": "pipe",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-cp1252-pipe-\\r\\n]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "cp1252",
+   "stream_kind": "pipe",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-8-sig-file-None]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-8-sig",
+   "stream_kind": "file",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-8-sig-file-]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-8-sig",
+   "stream_kind": "file",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-8-sig-file-\\r\\n]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-8-sig",
+   "stream_kind": "file",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-16-file-None]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-16",
+   "stream_kind": "file",
+   "newline": null
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-16-file-]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-16",
+   "stream_kind": "file",
+   "newline": ""
+  }
+ },
+ {
+  "id": "test_csv_stdout_preserves_serialized_bytes[lead:-utf-16-file-\\r\\n]",
+  "params": {
+   "prefix": "lead:",
+   "encoding": "utf-16",
+   "stream_kind": "file",
+   "newline": "\r\n"
+  }
+ },
+ {
+  "id": "test_csv_stdout_text_capture",
+  "params": {}
+ },
+ {
+  "id": "test_csv_stdout_preserves_encoding_errors",
+  "params": {}
+ },
+ {
+  "id": "test_non_csv_stdout_keeps_record_separator[txt]",
+  "params": {
+   "output_format": "txt"
+  }
+ },
+ {
+  "id": "test_non_csv_stdout_keeps_record_separator[json]",
+  "params": {
+   "output_format": "json"
+  }
+ },
+ {
+  "id": "test_non_csv_stdout_keeps_record_separator[xml]",
+  "params": {
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_non_csv_stdout_keeps_windows_translation[txt]",
+  "params": {
+   "output_format": "txt"
+  }
+ },
+ {
+  "id": "test_non_csv_stdout_keeps_windows_translation[json]",
+  "params": {
+   "output_format": "json"
+  }
+ },
+ {
+  "id": "test_non_csv_stdout_keeps_windows_translation[xml]",
+  "params": {
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_csv_file_keeps_serialized_newline",
+  "params": {}
+ },
+ {
+  "id": "test_examine_options",
+  "params": {}
+ },
+ {
+  "id": "test_input_files_with_bom",
+  "params": {}
+ },
+ {
+  "id": "test_input_file_not_utf8",
+  "params": {}
+ },
+ {
+  "id": "test_file_processing_continues_after_error",
+  "params": {}
+ },
+ {
+  "id": "test_missing_input_directory_is_logged",
+  "params": {}
+ },
+ {
+  "id": "test_unreadable_directory_does_not_skip_readable_files",
+  "params": {}
+ },
+ {
+  "id": "test_pipeline_excludes_nested_destinations",
+  "params": {}
+ },
+ {
+  "id": "test_directory_alias_excludes_nested_destination[False]",
+  "params": {
+   "alias_input": false
+  }
+ },
+ {
+  "id": "test_directory_alias_excludes_nested_destination[True]",
+  "params": {
+   "alias_input": true
+  }
+ },
+ {
+  "id": "test_file_processing",
+  "params": {}
+ },
+ {
+  "id": "test_counter_directories",
+  "params": {}
+ },
+ {
+  "id": "test_progress_requires_tqdm",
+  "params": {}
+ },
+ {
+  "id": "test_url_processing_progress",
+  "params": {}
+ },
+ {
+  "id": "test_archived_retry_progress",
+  "params": {}
+ },
+ {
+  "id": "test_file_processing_progress",
+  "params": {}
+ },
+ {
+  "id": "test_file_worker_logging[cli-verbosity0-False-spawn]",
+  "params": {
+   "mode": "cli",
+   "verbosity": [],
+   "debug_expected": false,
+   "start_method": "spawn"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[cli-verbosity0-False-forkserver]",
+  "params": {
+   "mode": "cli",
+   "verbosity": [],
+   "debug_expected": false,
+   "start_method": "forkserver"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[cli-verbosity1-False-spawn]",
+  "params": {
+   "mode": "cli",
+   "verbosity": [
+    "-v"
+   ],
+   "debug_expected": false,
+   "start_method": "spawn"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[cli-verbosity1-False-forkserver]",
+  "params": {
+   "mode": "cli",
+   "verbosity": [
+    "-v"
+   ],
+   "debug_expected": false,
+   "start_method": "forkserver"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[cli-verbosity2-True-spawn]",
+  "params": {
+   "mode": "cli",
+   "verbosity": [
+    "-vv"
+   ],
+   "debug_expected": true,
+   "start_method": "spawn"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[cli-verbosity2-True-forkserver]",
+  "params": {
+   "mode": "cli",
+   "verbosity": [
+    "-vv"
+   ],
+   "debug_expected": true,
+   "start_method": "forkserver"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[debug-verbosity3-True-spawn]",
+  "params": {
+   "mode": "debug",
+   "verbosity": [],
+   "debug_expected": true,
+   "start_method": "spawn"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[debug-verbosity3-True-forkserver]",
+  "params": {
+   "mode": "debug",
+   "verbosity": [],
+   "debug_expected": true,
+   "start_method": "forkserver"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[error-verbosity4-False-spawn]",
+  "params": {
+   "mode": "error",
+   "verbosity": [
+    "-vv"
+   ],
+   "debug_expected": false,
+   "start_method": "spawn"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[error-verbosity4-False-forkserver]",
+  "params": {
+   "mode": "error",
+   "verbosity": [
+    "-vv"
+   ],
+   "debug_expected": false,
+   "start_method": "forkserver"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[unconfigured-verbosity5-False-spawn]",
+  "params": {
+   "mode": "unconfigured",
+   "verbosity": [],
+   "debug_expected": false,
+   "start_method": "spawn"
+  }
+ },
+ {
+  "id": "test_file_worker_logging[unconfigured-verbosity5-False-forkserver]",
+  "params": {
+   "mode": "unconfigured",
+   "verbosity": [],
+   "debug_expected": false,
+   "start_method": "forkserver"
+  }
+ },
+ {
+  "id": "test_crawling",
+  "params": {}
+ },
+ {
+  "id": "test_blacklist_discovered_urls",
+  "params": {}
+ },
+ {
+  "id": "test_probing",
+  "params": {}
+ },
+ {
+  "id": "test_probing_wrong_language",
+  "params": {}
+ },
+ {
+  "id": "test_probing_undetectable_language",
+  "params": {}
+ },
+ {
+  "id": "test_keep_dirs_local_batch[False]",
+  "params": {
+   "relative_input": false
+  }
+ },
+ {
+  "id": "test_keep_dirs_local_batch[True]",
+  "params": {
+   "relative_input": true
+  }
+ },
+ {
+  "id": "test_keep_dirs_never_overwrites_input_file[html]",
+  "params": {
+   "output_format": "html"
+  }
+ },
+ {
+  "id": "test_keep_dirs_never_overwrites_input_file[xml]",
+  "params": {
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_unwritable_output_dir_stops_early[-o]",
+  "params": {
+   "option": "-o"
+  }
+ },
+ {
+  "id": "test_unwritable_output_dir_stops_early[--backup-dir]",
+  "params": {
+   "option": "--backup-dir"
+  }
+ },
+ {
+  "id": "test_printing_modes_create_no_output_dir[--crawl-cli_crawler]",
+  "params": {
+   "option": "--crawl",
+   "func": "cli_crawler"
+  }
+ },
+ {
+  "id": "test_printing_modes_create_no_output_dir[--probe-probe_homepage]",
+  "params": {
+   "option": "--probe",
+   "func": "probe_homepage"
+  }
+ },
+ {
+  "id": "test_crawler_skips_domains_without_start_page",
+  "params": {}
+ },
+ {
+  "id": "test_cli_stdin_rejected",
+  "params": {}
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv0--i/--input-file: No such file or directory]",
+  "params": {
+   "argv": [
+    "-i",
+    "missing.txt"
+   ],
+   "message": "-i/--input-file: No such file or directory"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv1--b/--blacklist: No such file or directory]",
+  "params": {
+   "argv": [
+    "-u",
+    "https://example.org",
+    "-b",
+    "missing.txt"
+   ],
+   "message": "-b/--blacklist: No such file or directory"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv2---config-file: No such file or directory]",
+  "params": {
+   "argv": [
+    "-u",
+    "https://example.org",
+    "--config-file",
+    "missing.cfg"
+   ],
+   "message": "--config-file: No such file or directory"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv3--i/--input-file: not a file]",
+  "params": {
+   "argv": [
+    "-i",
+    "."
+   ],
+   "message": "-i/--input-file: not a file"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv4--b/--blacklist: not a file]",
+  "params": {
+   "argv": [
+    "-u",
+    "https://example.org",
+    "-b",
+    "."
+   ],
+   "message": "-b/--blacklist: not a file"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv5---config-file: not a file]",
+  "params": {
+   "argv": [
+    "-u",
+    "https://example.org",
+    "--config-file",
+    "."
+   ],
+   "message": "--config-file: not a file"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv6---parallel must be a positive integer]",
+  "params": {
+   "argv": [
+    "--input-dir",
+    ".",
+    "--parallel",
+    "0"
+   ],
+   "message": "--parallel must be a positive integer"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv7---keep-dirs requires --input-dir]",
+  "params": {
+   "argv": [
+    "-u",
+    "https://example.org",
+    "-o",
+    "out",
+    "--keep-dirs"
+   ],
+   "message": "--keep-dirs requires --input-dir"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv8---keep-dirs requires --input-dir]",
+  "params": {
+   "argv": [
+    "--keep-dirs"
+   ],
+   "message": "--keep-dirs requires --input-dir"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv9---name-from-url requires]",
+  "params": {
+   "argv": [
+    "--name-from-url",
+    "-u",
+    "https://example.org/"
+   ],
+   "message": "--name-from-url requires"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv10---name-from-url requires]",
+  "params": {
+   "argv": [
+    "--name-from-url",
+    "-o",
+    "output"
+   ],
+   "message": "--name-from-url requires"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv11---name-from-url requires]",
+  "params": {
+   "argv": [
+    "--name-from-url",
+    "-o",
+    "output",
+    "--keep-dirs"
+   ],
+   "message": "--name-from-url requires"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv12---name-from-url requires]",
+  "params": {
+   "argv": [
+    "--name-from-url",
+    "-o",
+    "output",
+    "--input-dir",
+    "input"
+   ],
+   "message": "--name-from-url requires"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv13---name-from-url requires]",
+  "params": {
+   "argv": [
+    "--name-from-url",
+    "-o",
+    "output",
+    "--crawl",
+    "https://example.org"
+   ],
+   "message": "--name-from-url requires"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv14---name-from-url requires]",
+  "params": {
+   "argv": [
+    "--name-from-url",
+    "-o",
+    "output",
+    "--probe",
+    "https://example.org"
+   ],
+   "message": "--name-from-url requires"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv15-requires a URL]",
+  "params": {
+   "argv": [
+    "--feed"
+   ],
+   "message": "requires a URL"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv16-requires a URL]",
+  "params": {
+   "argv": [
+    "--feed",
+    ""
+   ],
+   "message": "requires a URL"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv17-cannot be combined with --input-dir]",
+  "params": {
+   "argv": [
+    "--feed",
+    "https://example.org",
+    "--input-dir",
+    "input"
+   ],
+   "message": "cannot be combined with --input-dir"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv18-give the URL once]",
+  "params": {
+   "argv": [
+    "--feed",
+    "https://example.org",
+    "-u",
+    "https://example.net"
+   ],
+   "message": "give the URL once"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv19-give the URL once]",
+  "params": {
+   "argv": [
+    "--feed",
+    "https://example.org",
+    "-i",
+    "/tests/resources/list-process.txt"
+   ],
+   "message": "give the URL once"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv20-requires a URL]",
+  "params": {
+   "argv": [
+    "--sitemap"
+   ],
+   "message": "requires a URL"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv21-requires a URL]",
+  "params": {
+   "argv": [
+    "--sitemap",
+    ""
+   ],
+   "message": "requires a URL"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv22-cannot be combined with --input-dir]",
+  "params": {
+   "argv": [
+    "--sitemap",
+    "https://example.org",
+    "--input-dir",
+    "input"
+   ],
+   "message": "cannot be combined with --input-dir"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv23-give the URL once]",
+  "params": {
+   "argv": [
+    "--sitemap",
+    "https://example.org",
+    "-u",
+    "https://example.net"
+   ],
+   "message": "give the URL once"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv24-give the URL once]",
+  "params": {
+   "argv": [
+    "--sitemap",
+    "https://example.org",
+    "-i",
+    "/tests/resources/list-process.txt"
+   ],
+   "message": "give the URL once"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv25-requires a URL]",
+  "params": {
+   "argv": [
+    "--crawl"
+   ],
+   "message": "requires a URL"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv26-requires a URL]",
+  "params": {
+   "argv": [
+    "--crawl",
+    ""
+   ],
+   "message": "requires a URL"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv27-cannot be combined with --input-dir]",
+  "params": {
+   "argv": [
+    "--crawl",
+    "https://example.org",
+    "--input-dir",
+    "input"
+   ],
+   "message": "cannot be combined with --input-dir"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv28-give the URL once]",
+  "params": {
+   "argv": [
+    "--crawl",
+    "https://example.org",
+    "-u",
+    "https://example.net"
+   ],
+   "message": "give the URL once"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv29-give the URL once]",
+  "params": {
+   "argv": [
+    "--crawl",
+    "https://example.org",
+    "-i",
+    "/tests/resources/list-process.txt"
+   ],
+   "message": "give the URL once"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv30-requires a URL]",
+  "params": {
+   "argv": [
+    "--explore"
+   ],
+   "message": "requires a URL"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv31-requires a URL]",
+  "params": {
+   "argv": [
+    "--explore",
+    ""
+   ],
+   "message": "requires a URL"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv32-cannot be combined with --input-dir]",
+  "params": {
+   "argv": [
+    "--explore",
+    "https://example.org",
+    "--input-dir",
+    "input"
+   ],
+   "message": "cannot be combined with --input-dir"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv33-give the URL once]",
+  "params": {
+   "argv": [
+    "--explore",
+    "https://example.org",
+    "-u",
+    "https://example.net"
+   ],
+   "message": "give the URL once"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv34-give the URL once]",
+  "params": {
+   "argv": [
+    "--explore",
+    "https://example.org",
+    "-i",
+    "/tests/resources/list-process.txt"
+   ],
+   "message": "give the URL once"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv35-requires a URL]",
+  "params": {
+   "argv": [
+    "--probe"
+   ],
+   "message": "requires a URL"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv36-requires a URL]",
+  "params": {
+   "argv": [
+    "--probe",
+    ""
+   ],
+   "message": "requires a URL"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv37-cannot be combined with --input-dir]",
+  "params": {
+   "argv": [
+    "--probe",
+    "https://example.org",
+    "--input-dir",
+    "input"
+   ],
+   "message": "cannot be combined with --input-dir"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv38-give the URL once]",
+  "params": {
+   "argv": [
+    "--probe",
+    "https://example.org",
+    "-u",
+    "https://example.net"
+   ],
+   "message": "give the URL once"
+  }
+ },
+ {
+  "id": "test_invalid_args_exit_code[argv39-give the URL once]",
+  "params": {
+   "argv": [
+    "--probe",
+    "https://example.org",
+    "-i",
+    "/tests/resources/list-process.txt"
+   ],
+   "message": "give the URL once"
+  }
+ },
+ {
+  "id": "test_navigation_url_forms[--feed]",
+  "params": {
+   "option": "--feed"
+  }
+ },
+ {
+  "id": "test_navigation_url_forms[--sitemap]",
+  "params": {
+   "option": "--sitemap"
+  }
+ },
+ {
+  "id": "test_navigation_url_forms[--crawl]",
+  "params": {
+   "option": "--crawl"
+  }
+ },
+ {
+  "id": "test_navigation_url_forms[--explore]",
+  "params": {
+   "option": "--explore"
+  }
+ },
+ {
+  "id": "test_navigation_url_forms[--probe]",
+  "params": {
+   "option": "--probe"
+  }
+ },
+ {
+  "id": "test_input_file_first_token",
+  "params": {}
+ },
+ {
+  "id": "test_keep_dirs_strips_extensions",
+  "params": {}
+ },
+ {
+  "id": "test_list_input_dir_notice",
+  "params": {}
+ },
+ {
+  "id": "test_discovery_processes_found_urls_only[extract]",
+  "params": {
+   "list_mode": false
+  }
+ },
+ {
+  "id": "test_discovery_processes_found_urls_only[list]",
+  "params": {
+   "list_mode": true
+  }
+ },
+ {
+  "id": "test_discovery_without_links_exit_code[found0---feed]",
+  "params": {
+   "found": {},
+   "option": "--feed"
+  }
+ },
+ {
+  "id": "test_discovery_without_links_exit_code[found0---sitemap]",
+  "params": {
+   "found": {},
+   "option": "--sitemap"
+  }
+ },
+ {
+  "id": "test_discovery_without_links_exit_code[found1---feed]",
+  "params": {
+   "found": {
+    "https://a.org/": [
+     "https://a.org/x"
+    ]
+   },
+   "option": "--feed"
+  }
+ },
+ {
+  "id": "test_discovery_without_links_exit_code[found1---sitemap]",
+  "params": {
+   "found": {
+    "https://a.org/": [
+     "https://a.org/x"
+    ]
+   },
+   "option": "--sitemap"
+  }
+ },
+ {
+  "id": "test_url_filter_discarding_all_inputs",
+  "params": {}
+ },
+ {
+  "id": "test_config_file_with_bom",
+  "params": {}
+ },
+ {
+  "id": "test_discovery_duplicate_links[--sitemap]",
+  "params": {
+   "option": "--sitemap"
+  }
+ },
+ {
+  "id": "test_discovery_duplicate_links[--explore]",
+  "params": {
+   "option": "--explore"
+  }
+ },
+ {
+  "id": "test_explore_crawls_seeds_without_links[extract]",
+  "params": {
+   "list_mode": false
+  }
+ },
+ {
+  "id": "test_explore_crawls_seeds_without_links[list]",
+  "params": {
+   "list_mode": true
+  }
+ },
+ {
+  "id": "test_discovery_waits_between_urls_of_a_website[seeds0-expected0]",
+  "params": {
+   "seeds": [
+    "https://example.org/en/",
+    "https://example.org/de/"
+   ],
+   "expected": [
+    "https://example.org/en/",
+    "sleep",
+    "https://example.org/de/"
+   ]
+  }
+ },
+ {
+  "id": "test_discovery_waits_between_urls_of_a_website[seeds1-expected1]",
+  "params": {
+   "seeds": [
+    "https://example.org/en/",
+    "https://example.com/de/"
+   ],
+   "expected": [
+    "https://example.org/en/",
+    "https://example.com/de/"
+   ]
+  }
+ }
+]

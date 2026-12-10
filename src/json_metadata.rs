@@ -83,10 +83,10 @@ fn is_schema_type(kind: &str) -> bool {
 /// Markup and comments in a text.
 pub static HTML_STRIP_TAGS: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"(?s)<!--.*?-->|<[^>]*>"));
 
-static JSON_AUTHOR_1: LazyLock<Pattern> = LazyLock::new(|| {
+pub static JSON_AUTHOR_1: LazyLock<Pattern> = LazyLock::new(|| {
     Pattern::compiled(r#"(?s)"author":[^}\[]+?"name?\\?": ?\\?"([^"\\]+)|"author"[^}\[]+?"names?".+?"([^"]+)"#)
 });
-static JSON_AUTHOR_2: LazyLock<Pattern> =
+pub static JSON_AUTHOR_2: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::compiled(r#"(?s)"[Pp]erson"[^}]+?"names?".+?"([^"]+)"#));
 static JSON_AUTHOR_REMOVE: LazyLock<Pattern> = LazyLock::new(|| {
     Pattern::compiled(
@@ -805,7 +805,8 @@ pub fn is_branded_headline(title: &str, headline: &str, page_headlines: &HashSet
     separator.is_some_and(|separator| TITLE_SUFFIX_SEPARATORS.contains(&separator))
 }
 
-fn process_parent(
+/// Metadata from JSON-LD nodes (already out of their `@graph`).
+pub fn process_parent(
     parents: &[Value],
     metadata: &mut Document,
     backup_sitename: Option<&str>,
@@ -1001,7 +1002,8 @@ pub fn extract_json(
     process_parent(&parents, metadata, backup_sitename, include_organization_authors, page_headlines);
 }
 
-fn extract_json_author(text: &str, pattern: &Pattern) -> Option<String> {
+/// The authors a pattern finds in JSON-LD text, each name with a space in it.
+pub fn extract_json_author(text: &str, pattern: &Pattern) -> Option<String> {
     let mut text = text.to_owned();
     let mut authors: Option<String> = None;
     while let Some(groups) = pattern.captures(&text) {

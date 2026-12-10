@@ -1,0 +1,22 @@
+[
+ {
+  "id": "test_filters",
+  "params": {}
+ },
+ {
+  "id": "test_detectable_languages_without_detector",
+  "params": {}
+ },
+ {
+  "id": "test_prune_xpath",
+  "params": {}
+ },
+ {
+  "id": "test_detected_language_wins_over_markup",
+  "params": {}
+ },
+ {
+  "id": "test_markup_language_without_detector",
+  "params": {}
+ }
+]

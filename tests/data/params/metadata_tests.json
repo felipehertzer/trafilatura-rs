@@ -1,0 +1,2255 @@
+[
+ {
+  "id": "test_tags_with_complete_opengraph_metadata",
+  "params": {}
+ },
+ {
+  "id": "test_titles[<html><body><h3 class=\"title\">T</h3><h3 id=\"title\"></h3></body></html>-None]",
+  "params": {
+   "doc": "<html><body><h3 class=\"title\">T</h3><h3 id=\"title\"></h3></body></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_titles[doc1-First]",
+  "params": {
+   "doc": "<html><head><title>Test Title</title><meta property=\"og:title\" content=\" \" /></head><body><h1>First</h1></body></html>",
+   "expected": "First"
+  }
+ },
+ {
+  "id": "test_titles[doc2-First]",
+  "params": {
+   "doc": "<html><head><title>Test Title</title><meta name=\"title\" content=\" \" /></head><body><h1>First</h1></body></html>",
+   "expected": "First"
+  }
+ },
+ {
+  "id": "test_titles[<html><head><title>Test Title</title></head><body></body></html>-Test Title]",
+  "params": {
+   "doc": "<html><head><title>Test Title</title></head><body></body></html>",
+   "expected": "Test Title"
+  }
+ },
+ {
+  "id": "test_titles[<html><body><h1>First</h1><h1>Second</h1></body></html>-First]",
+  "params": {
+   "doc": "<html><body><h1>First</h1><h1>Second</h1></body></html>",
+   "expected": "First"
+  }
+ },
+ {
+  "id": "test_titles[<html><body><h1>   </h1><div class=\"post-title\">Test Title</div></body></html>-Test Title]",
+  "params": {
+   "doc": "<html><body><h1>   </h1><div class=\"post-title\">Test Title</div></body></html>",
+   "expected": "Test Title"
+  }
+ },
+ {
+  "id": "test_titles[doc6-Test Title]",
+  "params": {
+   "doc": "<html><body><h2 class=\"block-title\">Main menu</h2><h1 class=\"article-title\">Test Title</h1></body></html>",
+   "expected": "Test Title"
+  }
+ },
+ {
+  "id": "test_titles[<html><body><h2>First</h2><h1>Second</h1></body></html>-Second]",
+  "params": {
+   "doc": "<html><body><h2>First</h2><h1>Second</h1></body></html>",
+   "expected": "Second"
+  }
+ },
+ {
+  "id": "test_titles[<html><body><h2>First</h2><h2>Second</h2></body></html>-First]",
+  "params": {
+   "doc": "<html><body><h2>First</h2><h2>Second</h2></body></html>",
+   "expected": "First"
+  }
+ },
+ {
+  "id": "test_titles[<html><body><title></title></body></html>-None]",
+  "params": {
+   "doc": "<html><body><title></title></body></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_titles[<html><head><title>Head Title</title></head><body><h1>First</h1><h1>Second</h1></body></html>-Head Title]",
+  "params": {
+   "doc": "<html><head><title>Head Title</title></head><body><h1>First</h1><h1>Second</h1></body></html>",
+   "expected": "Head Title"
+  }
+ },
+ {
+  "id": "test_titles[<html><head><title>example.com</title></head><body><h1>First</h1><h1>Second</h1></body></html>-First]",
+  "params": {
+   "doc": "<html><head><title>example.com</title></head><body><h1>First</h1><h1>Second</h1></body></html>",
+   "expected": "First"
+  }
+ },
+ {
+  "id": "test_titles[<html><body><h1>   </h1><h1>Real Title</h1></body></html>-Real Title]",
+  "params": {
+   "doc": "<html><body><h1>   </h1><h1>Real Title</h1></body></html>",
+   "expected": "Real Title"
+  }
+ },
+ {
+  "id": "test_titles[<html><body><h1>   </h1><h1>   </h1></body></html>-None]",
+  "params": {
+   "doc": "<html><body><h1>   </h1><h1>   </h1></body></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_titles[doc14-Semantic satiation]",
+  "params": {
+   "doc": "<html><body><script type=\"application/ld+json\">{\"@context\":\"https:\\/\\/schema.org\",\"@type\":\"Article\",\"name\":\"Semantic satiation\",\"url\":\"https:\\/\\/en.wikipedia.org\\/wiki\\/Semantic_satiation\",\"sameAs\":\"http:\\/\\/www.wikidata.org\\/entity\\/Q226007\",\"mainEntity\":\"http:\\/\\/www.wikidata.org\\/entity\\/Q226007\",\"author\":{\"@type\":\"Organization\",\"name\":\"Contributors to Wikimedia projects\"},\"publisher\":{\"@type\":\"Organization\",\"name\":\"Wikimedia Foundation, Inc.\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https:\\/\\/www.wikimedia.org\\/static\\/images\\/wmf-hor-googpub.png\"}},\"datePublished\":\"2006-07-12T09:27:14Z\",\"dateModified\":\"2020-08-31T23:55:26Z\",\"headline\":\"psychological phenomenon in which repetition causes a word to temporarily lose meaning for the listener\"}</script>\n<script>(RLQ=window.RLQ||[]).push(function(){mw.config.set({\"wgBackendResponseTime\":112,\"wgHostname\":\"mw2373\"});});</script></html>",
+   "expected": "Semantic satiation"
+  }
+ },
+ {
+  "id": "test_titles[<html><head><title> - Home</title></head><body/></html>-- Home]",
+  "params": {
+   "doc": "<html><head><title> - Home</title></head><body/></html>",
+   "expected": "- Home"
+  }
+ },
+ {
+  "id": "test_titles[<html><head><title>My Title \\xbb My Website</title></head><body/></html>-My Title]",
+  "params": {
+   "doc": "<html><head><title>My Title » My Website</title></head><body/></html>",
+   "expected": "My Title"
+  }
+ },
+ {
+  "id": "test_author_blacklist",
+  "params": {}
+ },
+ {
+  "id": "test_author_from_meta[<html><head><meta itemprop=\"author\" content=\"Jenny Smith\"/></head><body></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><head><meta itemprop=\"author\" content=\"Jenny Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[doc1-Jenny Smith; John Smith]",
+  "params": {
+   "doc": "<html><head><meta itemprop=\"author\" content=\"Jenny Smith\"/><meta itemprop=\"author\" content=\"John Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith; John Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[doc2-Jenny Smith; John Smith]",
+  "params": {
+   "doc": "<html><head><meta itemprop=\"author\" content=\"Jenny Smith und John Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith; John Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[doc3-Jenny Smith; John Smith]",
+  "params": {
+   "doc": "<html><head><meta name=\"author\" content=\"Jenny Smith\"/><meta name=\"author\" content=\"John Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith; John Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[<html><head><meta name=\"author\" content=\"Jenny Smith and John Smith\"/></head><body></body></html>-Jenny Smith; John Smith]",
+  "params": {
+   "doc": "<html><head><meta name=\"author\" content=\"Jenny Smith and John Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith; John Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[<html><head><meta name=\"author\" content=\"Jenny Smith\"/></head><body></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><head><meta name=\"author\" content=\"Jenny Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[<html><head><meta name=\"author\" content=\"Hank O&#39;Hop\"/></head><body></body></html>-Hank O'Hop]",
+  "params": {
+   "doc": "<html><head><meta name=\"author\" content=\"Hank O&#39;Hop\"/></head><body></body></html>",
+   "expected": "Hank O'Hop"
+  }
+ },
+ {
+  "id": "test_author_from_meta[<html><head><meta name=\"author\" content=\"Jenny Smith \\u2764\\ufe0f\"/></head><body></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><head><meta name=\"author\" content=\"Jenny Smith ❤️\"/></head><body></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[doc8-Jenny Smith; John Smith]",
+  "params": {
+   "doc": "<html><head><meta name=\"citation_author\" content=\"Jenny Smith and John Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith; John Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[doc9-Jenny Smith; John Smith]",
+  "params": {
+   "doc": "<html><head><meta name=\"citation_author\" content=\"Smith, Jenny\"/><meta name=\"citation_author\" content=\"Smith, John\"/></head><body></body></html>",
+   "expected": "Jenny Smith; John Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[<html><head><meta name=\"citation_author\" content=\"van der Berg, Jan\"/></head><body></body></html>-Jan van der Berg]",
+  "params": {
+   "doc": "<html><head><meta name=\"citation_author\" content=\"van der Berg, Jan\"/></head><body></body></html>",
+   "expected": "Jan van der Berg"
+  }
+ },
+ {
+  "id": "test_author_from_meta[doc11-Jenny Smith; John Smith]",
+  "params": {
+   "doc": "<html><head><meta name=\"citation_author\" content=\"Jenny Smith, John Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith; John Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[doc12-Jenny Smith; John Smith]",
+  "params": {
+   "doc": "<html><head><meta property=\"author\" content=\"Jenny Smith\"/><meta property=\"author\" content=\"John Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith; John Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[doc13-Jenny Smith; John Smith]",
+  "params": {
+   "doc": "<html><head><meta itemprop=\"author\" content=\"Jenny Smith and John Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith; John Smith"
+  }
+ },
+ {
+  "id": "test_author_from_meta[<html><head><meta name=\"article:author\" content=\"Jenny Smith\"/></head><body></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><head><meta name=\"article:author\" content=\"Jenny Smith\"/></head><body></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><a href=\"\" rel=\"author\">Jenny Smith</a></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><a href=\"\" rel=\"author\">Jenny Smith</a></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><a href=\"\" rel=\"author\">Jenny \"The Author\" Smith</a></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><a href=\"\" rel=\"author\">Jenny \"The Author\" Smith</a></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><span class=\"author\">Jenny Smith</span></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><span class=\"author\">Jenny Smith</span></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><h4 class=\"author\">Jenny Smith</h4></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><h4 class=\"author\">Jenny Smith</h4></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><h4 class=\"author\">Jenny Smith \\u2014 Trafilatura</h4></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><h4 class=\"author\">Jenny Smith — Trafilatura</h4></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><span class=\"wrapper--detail__writer\">Jenny Smith</span></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><span class=\"wrapper--detail__writer\">Jenny Smith</span></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><span id=\"author-name\">Jenny Smith</span></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><span id=\"author-name\">Jenny Smith</span></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc7-None]",
+  "params": {
+   "doc": "<html><body><figure data-component=\"Figure\"><div class=\"author\">Jenny Smith</div></figure></body></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><div class=\"sidebar\"><div class=\"author\">Jenny Smith</div></figure></body></html>-None]",
+  "params": {
+   "doc": "<html><body><div class=\"sidebar\"><div class=\"author\">Jenny Smith</div></figure></body></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc9-None]",
+  "params": {
+   "doc": "<html><body><div class=\"quote\"><p>My quote here</p><p class=\"quote-author\"><span>—</span> Jenny Smith</p></div></body></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><span class=\"author\">Jenny Smith and John Smith</span></body></html>-Jenny Smith; John Smith]",
+  "params": {
+   "doc": "<html><body><span class=\"author\">Jenny Smith and John Smith</span></body></html>",
+   "expected": "Jenny Smith; John Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc11-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><span class=\"author-avatar\">Photo</span><span class=\"author name\">Jenny Smith</span></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><a class=\"author\">Jenny Smith</a></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><a class=\"author\">Jenny Smith</a></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><a class=\"author\">Jenny Smith <div class=\"title\">Editor</div></a></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><a class=\"author\">Jenny Smith <div class=\"title\">Editor</div></a></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><a class=\"author\">Jenny Smith from Trafilatura</a></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><a class=\"author\">Jenny Smith from Trafilatura</a></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc15-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><meta itemprop=\"author\" content=\"Fake Author\"/><a class=\"author\">Jenny Smith from Trafilatura</a></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><a class=\"username\">Jenny Smith</a></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><a class=\"username\">Jenny Smith</a></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><div class=\"submitted-by\"><a>Jenny Smith</a></div></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><div class=\"submitted-by\"><a>Jenny Smith</a></div></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc18-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><div class=\"byline-content\"><div class=\"byline\"><a>Jenny Smith</a></div><time>July 12, 2021 08:05</time></div></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><h3 itemprop=\"author\">Jenny Smith</h3></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><h3 itemprop=\"author\">Jenny Smith</h3></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc20-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><div class=\"article-meta article-meta-byline article-meta-with-photo article-meta-author-and-reviewer\" itemprop=\"author\" itemscope=\"\" itemtype=\"http://schema.org/Person\"><span class=\"article-meta-photo-wrap\"><img src=\"\" alt=\"Jenny Smith\" itemprop=\"image\" class=\"article-meta-photo\"></span><span class=\"article-meta-contents\"><span class=\"article-meta-author\">By <a href=\"\" itemprop=\"url\"><span itemprop=\"name\">Jenny Smith</span></a></span><span class=\"article-meta-date\">May 18 2022</span><span class=\"article-meta-reviewer\">Reviewed by <a href=\"\">Robert Smith</a></span></span></div></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><div data-component=\"Byline\">Jenny Smith</div></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><div data-component=\"Byline\">Jenny Smith</div></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><span id=\"author\">Jenny Smith</span></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><span id=\"author\">Jenny Smith</span></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><span id=\"author\">Jenny Smith \\u2013 The Moon</span></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><span id=\"author\">Jenny Smith – The Moon</span></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><span id=\"author\">Jenny_Smith</span></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><span id=\"author\">Jenny_Smith</span></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc25-expected25]",
+  "params": {
+   "doc": "<html><body><span itemprop=\"author name\">Shannon Deery, Mitch Clarke, Susie O’Brien, Laura Placella, Kara Irving, Jordy Atkinson, Suzan Delibasic</span></body></html>",
+   "expected": "Shannon Deery; Mitch Clarke; Susie O’Brien; Laura Placella; Kara Irving; Jordy Atkinson; Suzan Delibasic"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><address class=\"author\">Jenny Smith</address></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><address class=\"author\">Jenny Smith</address></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[<html><body><author>Jenny Smith</author></body></html>-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><author>Jenny Smith</author></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc28-Amir Vera; Se\\xe1n Federico O'Murch\\xfa; Tara Subramaniam; Adam Renton; CNN]",
+  "params": {
+   "doc": "<html><head><meta data-rh=\"true\" property=\"og:author\" content=\"By &lt;a href=&quot;/profiles/amir-vera&quot;&gt;Amir Vera&lt;/a&gt;, Seán Federico O&#x27;Murchú, &lt;a href=&quot;/profiles/tara-subramaniam&quot;&gt;Tara Subramaniam&lt;/a&gt; and Adam Renton, CNN\"/></head><body></body></html>",
+   "expected": "Amir Vera; Seán Federico O'Murchú; Tara Subramaniam; Adam Renton; CNN"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc29-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><div class=\"author\"><span class=\"profile__name\"> Jenny Smith </span> <a href=\"https://twitter.com/jenny_smith\" class=\"profile__social\" target=\"_blank\"> @jenny_smith </a> <span class=\"profile__extra lg:hidden\"> 11:57AM </span> </div></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc30-Jenny Smith]",
+  "params": {
+   "doc": "<html><body><p class=\"author-section byline-plain\">By <a class=\"author\" rel=\"nofollow\">Jenny Smith For Daily Mail Australia</a></p></body></html>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc31-Ian Shive]",
+  "params": {
+   "doc": "<html><body><div class=\"o-Attribution__a-Author\"><span class=\"o-Attribution__a-Author--Label\">By:</span><span class=\"o-Attribution__a-Author--Prefix\"><span class=\"o-Attribution__a-Name\"><a href=\"//web.archive.org/web/20210707074846/https://www.discovery.com/profiles/ian-shive\">Ian Shive</a></span></span></div></body></html>",
+   "expected": "Ian Shive"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc32-Ben Coxworth]",
+  "params": {
+   "doc": "<html><body><div class=\"ArticlePage-authors\"><div class=\"ArticlePage-authorName\" itemprop=\"name\"><span class=\"ArticlePage-authorBy\">By&nbsp;</span><a aria-label=\"Ben Coxworth\" href=\"https://newatlas.com/author/ben-coxworth/\"><span>Ben Coxworth</span></a></div></div></body></html>",
+   "expected": "Ben Coxworth"
+  }
+ },
+ {
+  "id": "test_author_from_markup[doc33-Author Name]",
+  "params": {
+   "doc": "<html><body><div><strong><a class=\"d1dba0c3091a3c30ebd6\" data-testid=\"AuthorURL\" href=\"/by/p535y1\">AUTHOR NAME</a></strong></div></body></html>",
+   "expected": "Author Name"
+  }
+ },
+ {
+  "id": "test_url[<meta property=\"og:url\" content=\"https://example.org\"/>-None]",
+  "params": {
+   "head": "<meta property=\"og:url\" content=\"https://example.org\"/>",
+   "default_url": null
+  }
+ },
+ {
+  "id": "test_url[<link rel=\"canonical\" href=\"https://example.org\"/>-None]",
+  "params": {
+   "head": "<link rel=\"canonical\" href=\"https://example.org\"/>",
+   "default_url": null
+  }
+ },
+ {
+  "id": "test_url[<meta name=\"twitter:url\" content=\"https://example.org\"/>-None]",
+  "params": {
+   "head": "<meta name=\"twitter:url\" content=\"https://example.org\"/>",
+   "default_url": null
+  }
+ },
+ {
+  "id": "test_url[<link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org\"/>-None]",
+  "params": {
+   "head": "<link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org\"/>",
+   "default_url": null
+  }
+ },
+ {
+  "id": "test_url[<link rel=\"canonical\" href=\"/article/medical-record\"/>-https://example.org]",
+  "params": {
+   "head": "<link rel=\"canonical\" href=\"/article/medical-record\"/>",
+   "default_url": "https://example.org"
+  }
+ },
+ {
+  "id": "test_url[<base href=\"https://example.org\" target=\"_blank\"/>-None]",
+  "params": {
+   "head": "<base href=\"https://example.org\" target=\"_blank\"/>",
+   "default_url": null
+  }
+ },
+ {
+  "id": "test_url[head6-None]",
+  "params": {
+   "head": "<meta property=\"og:url\" content=\"https://example.org\"/><meta property=\"og:url\" content=\"https://example.org/b\"/>",
+   "default_url": null
+  }
+ },
+ {
+  "id": "test_extract_url[head0-https://example.org/article/medical-record]",
+  "params": {
+   "head": "<link rel=\"canonical\" href=\"/article/medical-record\"/><meta name=\"twitter:url\" content=\"https://example.org\"/>",
+   "expected": "https://example.org/article/medical-record"
+  }
+ },
+ {
+  "id": "test_extract_url[<link rel=\"canonical\" href=\"/p\"/><meta property=\"og:url\" content=\"https://example.org\"/>-https://example.org/p]",
+  "params": {
+   "head": "<link rel=\"canonical\" href=\"/p\"/><meta property=\"og:url\" content=\"https://example.org\"/>",
+   "expected": "https://example.org/p"
+  }
+ },
+ {
+  "id": "test_extract_url[head2-https://example.org/p]",
+  "params": {
+   "head": "<link rel=\"canonical\" href=\"/p\"/><meta property=\"og:url\" content=\"//[::1\"/><meta name=\"twitter:url\" content=\"https://example.org\"/>",
+   "expected": "https://example.org/p"
+  }
+ },
+ {
+  "id": "test_extract_url[<link rel=\"canonical\" href=\"//example.org/p\"/>-https://example.org/p]",
+  "params": {
+   "head": "<link rel=\"canonical\" href=\"//example.org/p\"/>",
+   "expected": "https://example.org/p"
+  }
+ },
+ {
+  "id": "test_extract_url[head4-https://example.org/p]",
+  "params": {
+   "head": "<link rel=\"canonical\" href=\"//example.org/p\"/><meta property=\"og:image\" content=\"https://cdn.example.net/i.png\"/>",
+   "expected": "https://example.org/p"
+  }
+ },
+ {
+  "id": "test_clean_and_trim[fields0-expected0]",
+  "params": {
+   "fields": {
+    "url": "  https://example.org/?region=us&section=2&times=3&literal=&amp;copy;\n",
+    "image": "https://example.org/?region=us&section=2&times=3&literal=&amp;copy;",
+    "description": "  Tom &amp; Jerry\n"
+   },
+   "expected": {
+    "url": "https://example.org/?region=us&section=2&times=3&literal=&amp;copy;",
+    "image": "https://example.org/?region=us&section=2&times=3&literal=&amp;copy;",
+    "description": "Tom & Jerry"
+   }
+  }
+ },
+ {
+  "id": "test_clean_and_trim[fields1-expected1]",
+  "params": {
+   "fields": {
+    "tags": [
+     "a",
+     " a ",
+     "",
+     "b",
+     "a"
+    ],
+    "categories": [
+     "x",
+     "x\n"
+    ]
+   },
+   "expected": {
+    "tags": [
+     "a",
+     "b"
+    ],
+    "categories": [
+     "x"
+    ]
+   }
+  }
+ },
+ {
+  "id": "test_clean_and_trim[fields2-expected2]",
+  "params": {
+   "fields": {
+    "title": [
+     null,
+     " ",
+     "A",
+     "B"
+    ],
+    "author": {
+     "name": "x"
+    },
+    "tags": "t"
+   },
+   "expected": {
+    "title": "A",
+    "author": null,
+    "tags": [
+     "t"
+    ]
+   }
+  }
+ },
+ {
+  "id": "test_clean_and_trim[fields3-expected3]",
+  "params": {
+   "fields": {
+    "author": [
+     "Jane Doe",
+     " ",
+     "John Smith jsmith@example.org",
+     "Jane Doe"
+    ]
+   },
+   "expected": {
+    "author": "Jane Doe; John Smith"
+   }
+  }
+ },
+ {
+  "id": "test_description",
+  "params": {}
+ },
+ {
+  "id": "test_dates[<html><head><meta property=\"og:published_time\" content=\"2017-09-01\"/></head><body></body></html>-2017-09-01-False]",
+  "params": {
+   "doc": "<html><head><meta property=\"og:published_time\" content=\"2017-09-01\"/></head><body></body></html>",
+   "expected": "2017-09-01",
+   "extensive": false
+  }
+ },
+ {
+  "id": "test_dates[doc1-2017-09-01-False]",
+  "params": {
+   "doc": "<html><head><meta property=\"og:url\" content=\"https://example.org/2017/09/01/content.html\"/></head><body></body></html>",
+   "expected": "2017-09-01",
+   "extensive": false
+  }
+ },
+ {
+  "id": "test_dates[<html><body><p>Ver\\xf6ffentlicht am 1.9.17</p></body></html>-2017-09-01-True]",
+  "params": {
+   "doc": "<html><body><p>Veröffentlicht am 1.9.17</p></body></html>",
+   "expected": "2017-09-01",
+   "extensive": true
+  }
+ },
+ {
+  "id": "test_dates[<html><body><p>Ver\\xf6ffentlicht am 1.9.17</p></body></html>-2017-09-01-False]",
+  "params": {
+   "doc": "<html><body><p>Veröffentlicht am 1.9.17</p></body></html>",
+   "expected": "2017-09-01",
+   "extensive": false
+  }
+ },
+ {
+  "id": "test_sitename[<meta name=\"article:publisher\" content=\"@\"/>-None]",
+  "params": {
+   "head": "<meta name=\"article:publisher\" content=\"@\"/>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_sitename[<meta name=\"article:publisher\" content=\"The Newspaper\"/>-The Newspaper]",
+  "params": {
+   "head": "<meta name=\"article:publisher\" content=\"The Newspaper\"/>",
+   "expected": "The Newspaper"
+  }
+ },
+ {
+  "id": "test_sitename[<meta property=\"article:publisher\" content=\"The Newspaper\"/>-The Newspaper]",
+  "params": {
+   "head": "<meta property=\"article:publisher\" content=\"The Newspaper\"/>",
+   "expected": "The Newspaper"
+  }
+ },
+ {
+  "id": "test_sitename[<title>sitemaps.org - Home</title>-sitemaps.org]",
+  "params": {
+   "head": "<title>sitemaps.org - Home</title>",
+   "expected": "sitemaps.org"
+  }
+ },
+ {
+  "id": "test_sitename[<title>Hello World | example.com</title>-example.com]",
+  "params": {
+   "head": "<title>Hello World | example.com</title>",
+   "expected": "example.com"
+  }
+ },
+ {
+  "id": "test_sitename[<title>Mr. Smith goes to Washington | Example News</title>-None]",
+  "params": {
+   "head": "<title>Mr. Smith goes to Washington | Example News</title>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_sitename[<title>Version 2.0 released - Foo Project</title>-None]",
+  "params": {
+   "head": "<title>Version 2.0 released - Foo Project</title>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_sitename[<title>Foo Project - v2.0</title>-None]",
+  "params": {
+   "head": "<title>Foo Project - v2.0</title>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_sitename[<title>Made in the U.S.A | Foo Project</title>-None]",
+  "params": {
+   "head": "<title>Made in the U.S.A | Foo Project</title>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_sitename[<title>Hello World | example.xn--p1ai</title>-example.xn--p1ai]",
+  "params": {
+   "head": "<title>Hello World | example.xn--p1ai</title>",
+   "expected": "example.xn--p1ai"
+  }
+ },
+ {
+  "id": "test_sitename[<meta property=\"og:url\" content=\"https://www.example.org/article\"/>-example.org]",
+  "params": {
+   "head": "<meta property=\"og:url\" content=\"https://www.example.org/article\"/>",
+   "expected": "example.org"
+  }
+ },
+ {
+  "id": "test_sitename[<meta name=\"application-name\" content=\"MySite\"/>-MySite]",
+  "params": {
+   "head": "<meta name=\"application-name\" content=\"MySite\"/>",
+   "expected": "MySite"
+  }
+ },
+ {
+  "id": "test_sitename[<meta name=\"article:publisher\" content=\"newspaper\"/>-Newspaper]",
+  "params": {
+   "head": "<meta name=\"article:publisher\" content=\"newspaper\"/>",
+   "expected": "Newspaper"
+  }
+ },
+ {
+  "id": "test_sitename[head13-Publisher]",
+  "params": {
+   "head": "<meta name=\"twitter:site\" content=\"Twitter Account Name\"/><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"publisher\":{\"@type\":\"Organization\",\"name\":\"Publisher\"}}</script>",
+   "expected": "Publisher"
+  }
+ },
+ {
+  "id": "test_sitename[<meta name=\"twitter:app:name:iphone\" content=\"App - Free Care\"/>-App - Free Care]",
+  "params": {
+   "head": "<meta name=\"twitter:app:name:iphone\" content=\"App - Free Care\"/>",
+   "expected": "App - Free Care"
+  }
+ },
+ {
+  "id": "test_sitename[head15-Site]",
+  "params": {
+   "head": "<meta name=\"twitter:site\" content=\"@site\"/><meta name=\"twitter:app:name:iphone\" content=\"App - Free Care\"/>",
+   "expected": "Site"
+  }
+ },
+ {
+  "id": "test_sitename[head16-App Name]",
+  "params": {
+   "head": "<meta name=\"twitter:site\" content=\"@site\"/><meta name=\"twitter:app:name:iphone\" content=\"App - Free Care\"/><meta name=\"application-name\" content=\"App Name\"/>",
+   "expected": "App Name"
+  }
+ },
+ {
+  "id": "test_sitename[head17-ExampleNews]",
+  "params": {
+   "head": "<meta name=\"twitter:site\" content=\"@ExampleNews\"/><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"WebPage\",\"name\":\"My Story about things\"}</script>",
+   "expected": "ExampleNews"
+  }
+ },
+ {
+  "id": "test_sitename[head18-ExampleNews]",
+  "params": {
+   "head": "<meta name=\"twitter:site\" content=\"@ExampleNews\"/><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"headline\":\"My Story\"}</script><script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"WebPage\",\"name\":\"My Story about things\"}</script>",
+   "expected": "ExampleNews"
+  }
+ },
+ {
+  "id": "test_sitename[<meta name=\"application-name\" content=\"HTTP Toolkit\"/>-HTTP Toolkit]",
+  "params": {
+   "head": "<meta name=\"application-name\" content=\"HTTP Toolkit\"/>",
+   "expected": "HTTP Toolkit"
+  }
+ },
+ {
+  "id": "test_sitename[<meta property=\"og:site_name\" content=\"nytimes\"/>-Nytimes]",
+  "params": {
+   "head": "<meta property=\"og:site_name\" content=\"nytimes\"/>",
+   "expected": "Nytimes"
+  }
+ },
+ {
+  "id": "test_sitename[<meta property=\"og:site_name\" content=\"eBay\"/>-eBay]",
+  "params": {
+   "head": "<meta property=\"og:site_name\" content=\"eBay\"/>",
+   "expected": "eBay"
+  }
+ },
+ {
+  "id": "test_sitename[<meta property=\"og:site_name\" content=\"\\u516c\\u8996\\u65b0\\u805e\\u7db2\"/>-\\u516c\\u8996\\u65b0\\u805e\\u7db2]",
+  "params": {
+   "head": "<meta property=\"og:site_name\" content=\"公視新聞網\"/>",
+   "expected": "公視新聞網"
+  }
+ },
+ {
+  "id": "test_sitename[head23-example.org]",
+  "params": {
+   "head": "<meta property=\"og:url\" content=\"https://www.example.org/a\"/><meta property=\"article:publisher\" content=\"https://www.facebook.com/example\"/>",
+   "expected": "example.org"
+  }
+ },
+ {
+  "id": "test_sitename[head24-example.org]",
+  "params": {
+   "head": "<meta property=\"og:url\" content=\"https://www.example.org/a\"/><meta property=\"article:publisher\" content=\"https://www.facebook.com/example\"/><meta name=\"twitter:site\" content=\"@example1\"/>",
+   "expected": "example.org"
+  }
+ },
+ {
+  "id": "test_meta",
+  "params": {}
+ },
+ {
+  "id": "test_normalize_tags",
+  "params": {}
+ },
+ {
+  "id": "test_catstags[doc0-categories-expected0]",
+  "params": {
+   "doc": "<html><body><p class=\"entry-categories\"><a href=\"https://example.org/category/cat1/\">Cat1</a>, <a href=\"https://example.org/category/cat2/\">Cat2</a></p></body></html>",
+   "attr": "categories",
+   "expected": [
+    "Cat1",
+    "Cat2"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags[doc1-categories-expected1]",
+  "params": {
+   "doc": "<html><body><div class=\"postmeta\"><a href=\"https://example.org/category/cat1/\">Cat1</a></div></body></html>",
+   "attr": "categories",
+   "expected": [
+    "Cat1"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags[doc2-tags-expected2]",
+  "params": {
+   "doc": "<html><body><p class=\"entry-tags\"><a href=\"https://example.org/tags/tag1/\">Tag1</a>, <a href=\"https://example.org/tags/tag2/\">Tag2</a></p></body></html>",
+   "attr": "tags",
+   "expected": [
+    "Tag1",
+    "Tag2"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags[doc3-tags-expected3]",
+  "params": {
+   "doc": "<html><head><meta name=\"keywords\" content=\"sodium, salt, paracetamol, blood, pressure, high, heart, &amp;quot, intake, warning, study, &amp;quot, medicine, dissolvable, cardiovascular\" /></head></html>",
+   "attr": "tags",
+   "expected": [
+    "sodium",
+    "salt",
+    "paracetamol",
+    "blood",
+    "pressure",
+    "high",
+    "heart",
+    "intake",
+    "warning",
+    "study",
+    "medicine",
+    "dissolvable",
+    "cardiovascular"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags[doc4-categories-expected4]",
+  "params": {
+   "doc": "<html><body><p class=\"entry-categories\"><a href=\"https://example.org/categories/cat1/\">Cat1</a></p></body></html>",
+   "attr": "categories",
+   "expected": [
+    "Cat1"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags[<html><head><meta property=\"article:tag\" content=\"Sports\"/></head><body/></html>-tags-expected5]",
+  "params": {
+   "doc": "<html><head><meta property=\"article:tag\" content=\"Sports\"/></head><body/></html>",
+   "attr": "tags",
+   "expected": [
+    "Sports"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags[<html><head><meta property=\"article:tag\" content=\"Smith, John\"/></head><body/></html>-tags-expected6]",
+  "params": {
+   "doc": "<html><head><meta property=\"article:tag\" content=\"Smith, John\"/></head><body/></html>",
+   "attr": "tags",
+   "expected": [
+    "Smith, John"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags[<html><head><meta name=\"keywords\" content=\"2019,2020,elections\"/></head><body/></html>-tags-expected7]",
+  "params": {
+   "doc": "<html><head><meta name=\"keywords\" content=\"2019,2020,elections\"/></head><body/></html>",
+   "attr": "tags",
+   "expected": [
+    "2019",
+    "2020",
+    "elections"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags[<html><head><meta name=\"keywords\" content=\"1, 2\"/></head><body/></html>-tags-expected8]",
+  "params": {
+   "doc": "<html><head><meta name=\"keywords\" content=\"1, 2\"/></head><body/></html>",
+   "attr": "tags",
+   "expected": [
+    "1",
+    "2"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags[<html><head><meta property=\"article:section\" content=\"Politics\"/></head><body/></html>-categories-expected9]",
+  "params": {
+   "doc": "<html><head><meta property=\"article:section\" content=\"Politics\"/></head><body/></html>",
+   "attr": "categories",
+   "expected": [
+    "Politics"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags[<html><head><meta property=\"article:section\" content=\"Politics\"/></head><body/></html>-tags-expected10]",
+  "params": {
+   "doc": "<html><head><meta property=\"article:section\" content=\"Politics\"/></head><body/></html>",
+   "attr": "tags",
+   "expected": []
+  }
+ },
+ {
+  "id": "test_catstags[doc11-categories-expected11]",
+  "params": {
+   "doc": "<html><body><p class=\"entry-categories\"><a href=\"https://example.org/category/cat1/\">Cat1</a></p><div class=\"postmeta\"><a href=\"https://example.org/category/cat2/\">Cat2</a></div></body></html>",
+   "attr": "categories",
+   "expected": [
+    "Cat2"
+   ]
+  }
+ },
+ {
+  "id": "test_catstags_nested_blocks[div class='row'-tags-/tag/]",
+  "params": {
+   "block": "div class='row'",
+   "attr": "tags",
+   "href": "/tag/"
+  }
+ },
+ {
+  "id": "test_catstags_nested_blocks[div class='entry-meta'-categories-/category/]",
+  "params": {
+   "block": "div class='entry-meta'",
+   "attr": "categories",
+   "href": "/category/"
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[-<a href=\"/t/lxml\" rel=\"tag\">lxml</a>-tags0-categories0]",
+  "params": {
+   "head": "",
+   "body": "<a href=\"/t/lxml\" rel=\"tag\">lxml</a>",
+   "tags": [
+    "lxml"
+   ],
+   "categories": []
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[-<a href=\"/c/news\" rel=\"category tag\">News</a>-tags1-categories1]",
+  "params": {
+   "head": "",
+   "body": "<a href=\"/c/news\" rel=\"category tag\">News</a>",
+   "tags": [],
+   "categories": [
+    "News"
+   ]
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[head2--tags2-categories2]",
+  "params": {
+   "head": "<script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Article\", \"keywords\": \"lxml, html\"}</script>",
+   "body": "",
+   "tags": [
+    "lxml",
+    "html"
+   ],
+   "categories": []
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[<meta property=\"article:tag\" content=\"lxml,html,xml\">--tags3-categories3]",
+  "params": {
+   "head": "<meta property=\"article:tag\" content=\"lxml,html,xml\">",
+   "body": "",
+   "tags": [
+    "lxml",
+    "html",
+    "xml"
+   ],
+   "categories": []
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[<meta name=\"keywords\" content=\"lxml, LXML\">--tags4-categories4]",
+  "params": {
+   "head": "<meta name=\"keywords\" content=\"lxml, LXML\">",
+   "body": "",
+   "tags": [
+    "lxml"
+   ],
+   "categories": []
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[<meta name=\"keywords\" content=\",\">-<div class=\"tags\"><a href=\"/tag/lxml\">lxml</a></div>-tags5-categories5]",
+  "params": {
+   "head": "<meta name=\"keywords\" content=\",\">",
+   "body": "<div class=\"tags\"><a href=\"/tag/lxml\">lxml</a></div>",
+   "tags": [
+    "lxml"
+   ],
+   "categories": []
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[<meta property=\"article:tag\" content=\"Smith, John\">--tags6-categories6]",
+  "params": {
+   "head": "<meta property=\"article:tag\" content=\"Smith, John\">",
+   "body": "",
+   "tags": [
+    "Smith, John"
+   ],
+   "categories": []
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[head7--tags7-categories7]",
+  "params": {
+   "head": "<meta property=\"article:tag\" content=\"lxml, html, xml\"><meta property=\"article:tag\" content=\"Smith, John\">",
+   "body": "",
+   "tags": [
+    "lxml, html, xml",
+    "Smith, John"
+   ],
+   "categories": []
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[head8-<div class=\"tags\"><a href=\"/tag/xml\">xml</a></div>-tags8-categories8]",
+  "params": {
+   "head": "<script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Article\", \"keywords\": \"lxml, html\"}</script>",
+   "body": "<div class=\"tags\"><a href=\"/tag/xml\">xml</a></div>",
+   "tags": [
+    "xml"
+   ],
+   "categories": []
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[head9-<a href=\"/c/news\" rel=\"category tag\">News</a>-tags9-categories9]",
+  "params": {
+   "head": "<script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Article\", \"keywords\": \"lxml, html\"}</script>",
+   "body": "<a href=\"/c/news\" rel=\"category tag\">News</a>",
+   "tags": [
+    "lxml",
+    "html"
+   ],
+   "categories": [
+    "News"
+   ]
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[head10--tags10-categories10]",
+  "params": {
+   "head": "<script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Article\", \"keywords\": [\"lxml\", \"https://example.org/tag/html\"]}</script>",
+   "body": "",
+   "tags": [
+    "lxml"
+   ],
+   "categories": []
+  }
+ },
+ {
+  "id": "test_tags_and_categories_sources[head11--tags11-categories11]",
+  "params": {
+   "head": "<script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Article\", \"keywords\": \"word0, word1, word2, word3, word4, word5, word6, word7, word8, word9, word10, word11, word12, word13, word14, word15, word16, word17, word18, word19, word20, word21, word22, word23, word24, word25, word26, word27, word28, word29, word30, word31, word32, word33, word34, word35, word36, word37, word38, word39, word40, word41, word42, word43, word44, word45, word46, word47, word48, word49, word50\"}</script>",
+   "body": "",
+   "tags": [],
+   "categories": []
+  }
+ },
+ {
+  "id": "test_date_config",
+  "params": {}
+ },
+ {
+  "id": "test_extract_title_fallbacks",
+  "params": {}
+ },
+ {
+  "id": "test_license[doc0-Publication terms]",
+  "params": {
+   "doc": "<html><body><a href=\"https://example.org/terms\" rel=\"license noopener\">Publication terms</a></body></html>",
+   "expected": "Publication terms"
+  }
+ },
+ {
+  "id": "test_license[doc1-Publication terms]",
+  "params": {
+   "doc": "<html><body><a href=\"https://example.org/terms\" rel=\"noopener license noreferrer\">Publication terms</a></body></html>",
+   "expected": "Publication terms"
+  }
+ },
+ {
+  "id": "test_license[<html><body><a href=\"https://example.org/terms\" rel=\"LICENSE\">Publication terms</a></body></html>-Publication terms]",
+  "params": {
+   "doc": "<html><body><a href=\"https://example.org/terms\" rel=\"LICENSE\">Publication terms</a></body></html>",
+   "expected": "Publication terms"
+  }
+ },
+ {
+  "id": "test_license[doc3-Publication terms]",
+  "params": {
+   "doc": "<html><body><a href=\"https://example.org/terms\" rel=\"\tlicense\nnoopener\">Publication terms</a></body></html>",
+   "expected": "Publication terms"
+  }
+ },
+ {
+  "id": "test_license[doc4-None]",
+  "params": {
+   "doc": "<html><body><a href=\"https://example.org/terms\" rel=\"not-license\">Publication terms</a></body></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_license[doc5-CC BY-SA 4.0]",
+  "params": {
+   "doc": "<html><body><p><a href=\"https://creativecommons.org/licenses/by-sa/4.0/\" rel=\"license\">CC BY-SA</a></p></body></html>",
+   "expected": "CC BY-SA 4.0"
+  }
+ },
+ {
+  "id": "test_license[<html><body><p><a href=\"https://licenses.org/unknown\" rel=\"license\">Unknown</a></p></body></html>-Unknown]",
+  "params": {
+   "doc": "<html><body><p><a href=\"https://licenses.org/unknown\" rel=\"license\">Unknown</a></p></body></html>",
+   "expected": "Unknown"
+  }
+ },
+ {
+  "id": "test_license[doc7-CC BY-SA 4.0]",
+  "params": {
+   "doc": "<html><body><footer><a href=\"https://creativecommons.org/licenses/by-sa/4.0/\">CC BY-SA</a></footer></body></html>",
+   "expected": "CC BY-SA 4.0"
+  }
+ },
+ {
+  "id": "test_license[doc8-CC BY-NC-SA 4.0]",
+  "params": {
+   "doc": "<html><body>\n<div class=\"footer__navigation\">\n<p class=\"footer__licence\">\n            <strong>Lizenz: </strong>\n            Die von uns verfassten Inhalte stehen, soweit nicht anders vermerkt, unter der Lizenz\n            <a href=\"http://creativecommons.org/licenses/by-nc-sa/4.0/\">Creative Commons BY-NC-SA 4.0.</a>\n        </p>\n    </div>\n</body></html>",
+   "expected": "CC BY-NC-SA 4.0"
+  }
+ },
+ {
+  "id": "test_license[doc9-None]",
+  "params": {
+   "doc": "<html><body><footer class=\"entry-footer\">\n\t<span class=\"cat-links\">Posted in <a href=\"https://sallysbakingaddiction.com/category/seasonal/birthday/\" rel=\"category tag\">Birthday</a></span>\n\t</footer></body></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_license[doc10-CC BY-NC]",
+  "params": {
+   "doc": "<html><body><footer class=\"entry-footer\">\n\t<span>The license is <a href=\"https://example.org/1\">CC BY-NC</a></span>\n\t</footer></body></html>",
+   "expected": "CC BY-NC"
+  }
+ },
+ {
+  "id": "test_license[<html><body><footer><a href=\"/x\"><span>CC BY-SA 4.0</span></a></footer></body></html>-CC BY-SA 4.0]",
+  "params": {
+   "doc": "<html><body><footer><a href=\"/x\"><span>CC BY-SA 4.0</span></a></footer></body></html>",
+   "expected": "CC BY-SA 4.0"
+  }
+ },
+ {
+  "id": "test_license[<html><body><p><a rel=\"license\" href=\"/x\"></a></p></body></html>-None]",
+  "params": {
+   "doc": "<html><body><p><a rel=\"license\" href=\"/x\"></a></p></body></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_images[<html><head><meta property=\"image\" content=\"https://example.org/example.jpg\"></html>-https://example.org/example.jpg]",
+  "params": {
+   "doc": "<html><head><meta property=\"image\" content=\"https://example.org/example.jpg\"></html>",
+   "expected": "https://example.org/example.jpg"
+  }
+ },
+ {
+  "id": "test_images[<html><head><meta property=\"og:image:url\" content=\"example.jpg\"></html>-example.jpg]",
+  "params": {
+   "doc": "<html><head><meta property=\"og:image:url\" content=\"example.jpg\"></html>",
+   "expected": "example.jpg"
+  }
+ },
+ {
+  "id": "test_images[doc2-https://example.org/example-opengraph.jpg]",
+  "params": {
+   "doc": "<html><head><meta property=\"og:image\" content=\"https://example.org/example-opengraph.jpg\" /><body/></html>",
+   "expected": "https://example.org/example-opengraph.jpg"
+  }
+ },
+ {
+  "id": "test_images[<html><head><meta property=\"twitter:image\" content=\"https://example.org/example-twitter.jpg\"></html>-https://example.org/example-twitter.jpg]",
+  "params": {
+   "doc": "<html><head><meta property=\"twitter:image\" content=\"https://example.org/example-twitter.jpg\"></html>",
+   "expected": "https://example.org/example-twitter.jpg"
+  }
+ },
+ {
+  "id": "test_images[<html><head><meta property=\"twitter:image:src\" content=\"example-twitter.jpg\"></html>-example-twitter.jpg]",
+  "params": {
+   "doc": "<html><head><meta property=\"twitter:image:src\" content=\"example-twitter.jpg\"></html>",
+   "expected": "example-twitter.jpg"
+  }
+ },
+ {
+  "id": "test_images[<html><head><meta name=\"twitter:image\" content=\"https://example.org/example-name.jpg\"></html>-https://example.org/example-name.jpg]",
+  "params": {
+   "doc": "<html><head><meta name=\"twitter:image\" content=\"https://example.org/example-name.jpg\"></html>",
+   "expected": "https://example.org/example-name.jpg"
+  }
+ },
+ {
+  "id": "test_images[doc6-None]",
+  "params": {
+   "doc": "<html><head><meta name=\"robots\" content=\"index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1\" /></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_document_as_dict",
+  "params": {}
+ },
+ {
+  "id": "test_block_boundaries_not_fused",
+  "params": {}
+ },
+ {
+  "id": "test_tei_publisher_from_hostname",
+  "params": {}
+ },
+ {
+  "id": "test_title_site_suffix[Best Tutors | Bold.org-Bold.org-None-Best Tutors]",
+  "params": {
+   "title": "Best Tutors | Bold.org",
+   "sitename": "Bold.org",
+   "url": null,
+   "expected": "Best Tutors"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Best Tutors | Guide-Bold.org-None-Best Tutors | Guide]",
+  "params": {
+   "title": "Best Tutors | Guide",
+   "sitename": "Bold.org",
+   "url": null,
+   "expected": "Best Tutors | Guide"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Bold.org-Bold.org-None-Bold.org]",
+  "params": {
+   "title": "Bold.org",
+   "sitename": "Bold.org",
+   "url": null,
+   "expected": "Bold.org"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Best Tutors | Bold-Bold.org-None-Best Tutors]",
+  "params": {
+   "title": "Best Tutors | Bold",
+   "sitename": "Bold.org",
+   "url": null,
+   "expected": "Best Tutors"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Best Tutors | Bol-Bold.org-None-Best Tutors | Bol]",
+  "params": {
+   "title": "Best Tutors | Bol",
+   "sitename": "Bold.org",
+   "url": null,
+   "expected": "Best Tutors | Bol"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Who is A* | Bold.org-Bold.org-None-Who is A*]",
+  "params": {
+   "title": "Who is A* | Bold.org",
+   "sitename": "Bold.org",
+   "url": null,
+   "expected": "Who is A*"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Arrow -> | Bold.org-Bold.org-None-Arrow ->]",
+  "params": {
+   "title": "Arrow -> | Bold.org",
+   "sitename": "Bold.org",
+   "url": null,
+   "expected": "Arrow ->"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Release notes - Example-None-https://www.example.org/a-Release notes]",
+  "params": {
+   "title": "Release notes - Example",
+   "sitename": null,
+   "url": "https://www.example.org/a",
+   "expected": "Release notes"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Release notes - Example-None-https://example.blog.org/a-Release notes]",
+  "params": {
+   "title": "Release notes - Example",
+   "sitename": null,
+   "url": "https://example.blog.org/a",
+   "expected": "Release notes"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Release notes - Example-None-https://edition.example.org/a-Release notes]",
+  "params": {
+   "title": "Release notes - Example",
+   "sitename": null,
+   "url": "https://edition.example.org/a",
+   "expected": "Release notes"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Fast and Furious - X-None-https://example.com/a-Fast and Furious - X]",
+  "params": {
+   "title": "Fast and Furious - X",
+   "sitename": null,
+   "url": "https://example.com/a",
+   "expected": "Fast and Furious - X"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Azure Functions | Microsoft Azure-None-https://azure.microsoft.com/a-Azure Functions]",
+  "params": {
+   "title": "Azure Functions | Microsoft Azure",
+   "sitename": null,
+   "url": "https://azure.microsoft.com/a",
+   "expected": "Azure Functions"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Hooks at a Glance \\u2013 React-None-https://legacy.reactjs.org/a-Hooks at a Glance]",
+  "params": {
+   "title": "Hooks at a Glance – React",
+   "sitename": null,
+   "url": "https://legacy.reactjs.org/a",
+   "expected": "Hooks at a Glance"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Election results - live news-None-https://news.bbc.co.uk/a-Election results - live news]",
+  "params": {
+   "title": "Election results - live news",
+   "sitename": null,
+   "url": "https://news.bbc.co.uk/a",
+   "expected": "Election results - live news"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Election results - live news-None-https://NEWS.bbc.co.uk/a-Election results - live news]",
+  "params": {
+   "title": "Election results - live news",
+   "sitename": null,
+   "url": "https://NEWS.bbc.co.uk/a",
+   "expected": "Election results - live news"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Election results - BBC-None-https://news.bbc.co.uk/a-Election results]",
+  "params": {
+   "title": "Election results - BBC",
+   "sitename": null,
+   "url": "https://news.bbc.co.uk/a",
+   "expected": "Election results"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Release notes - Example Blog-Example-None-Release notes]",
+  "params": {
+   "title": "Release notes - Example Blog",
+   "sitename": "Example",
+   "url": null,
+   "expected": "Release notes"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Release notes - Example Media-Example-None-Release notes]",
+  "params": {
+   "title": "Release notes - Example Media",
+   "sitename": "Example",
+   "url": null,
+   "expected": "Release notes"
+  }
+ },
+ {
+  "id": "test_title_site_suffix[Python 3.14 - What is new in Python-Python-None-Python 3.14 - What is new in Python]",
+  "params": {
+   "title": "Python 3.14 - What is new in Python",
+   "sitename": "Python",
+   "url": null,
+   "expected": "Python 3.14 - What is new in Python"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Mayor opens new library | The Express | Regional news-<h1>Mayor opens new library</h1>-Mayor opens new library]",
+  "params": {
+   "title": "Mayor opens new library | The Express | Regional news",
+   "body": "<h1>Mayor opens new library</h1>",
+   "expected": "Mayor opens new library"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Tomaten richtig schneiden - Tipps & Tricks - kochbar.de-<h1>Tomaten richtig schneiden</h1>-Tomaten richtig schneiden]",
+  "params": {
+   "title": "Tomaten richtig schneiden - Tipps & Tricks - kochbar.de",
+   "body": "<h1>Tomaten richtig schneiden</h1>",
+   "expected": "Tomaten richtig schneiden"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Bridge opens next month \\u2013 Local news-<div><meta itemprop=\"headline\" content=\"Bridge opens next month\"/></div>-Bridge opens next month]",
+  "params": {
+   "title": "Bridge opens next month – Local news",
+   "body": "<div><meta itemprop=\"headline\" content=\"Bridge opens next month\"/></div>",
+   "expected": "Bridge opens next month"
+  }
+ },
+ {
+  "id": "test_title_from_headline[1000 Euro Kredit \\xbb 1000 EUR sofort aufs Konto-<h1>1000 Euro Kredit</h1>-1000 Euro Kredit]",
+  "params": {
+   "title": "1000 Euro Kredit » 1000 EUR sofort aufs Konto",
+   "body": "<h1>1000 Euro Kredit</h1>",
+   "expected": "1000 Euro Kredit"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Laufen im Winter \\u203a Nordish by Nature-<h1>Laufen im Winter</h1>-Laufen im Winter]",
+  "params": {
+   "title": "Laufen im Winter › Nordish by Nature",
+   "body": "<h1>Laufen im Winter</h1>",
+   "expected": "Laufen im Winter"
+  }
+ },
+ {
+  "id": "test_title_from_headline[So viel Regen gab es lange nicht : 31.10.2023-<h1>So viel Regen gab es lange nicht</h1>-So viel Regen gab es lange nicht]",
+  "params": {
+   "title": "So viel Regen gab es lange nicht : 31.10.2023",
+   "body": "<h1>So viel Regen gab es lange nicht</h1>",
+   "expected": "So viel Regen gab es lange nicht"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Pferdesport bei Olympia dabei --<h1>Pferdesport bei Olympia dabei</h1>-Pferdesport bei Olympia dabei]",
+  "params": {
+   "title": "Pferdesport bei Olympia dabei -",
+   "body": "<h1>Pferdesport bei Olympia dabei</h1>",
+   "expected": "Pferdesport bei Olympia dabei"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Lions club\\u2019s gift funds fire fighting unit | The District Advertiser | Local News for the district-<h1>Lions club\\u2019s gift funds fire fighting unit</h1>-Lions club\\u2019s gift funds fire fighting unit]",
+  "params": {
+   "title": "Lions club’s gift funds fire fighting unit | The District Advertiser | Local News for the district",
+   "body": "<h1>Lions club’s gift funds fire fighting unit</h1>",
+   "expected": "Lions club’s gift funds fire fighting unit"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Chapel of Expiation in Paris-<h1>Chapel of Expiation</h1>-Chapel of Expiation in Paris]",
+  "params": {
+   "title": "Chapel of Expiation in Paris",
+   "body": "<h1>Chapel of Expiation</h1>",
+   "expected": "Chapel of Expiation in Paris"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Chronik: Lotte Tobisch ist tot-<h1>Lotte Tobisch ist tot</h1>-Lotte Tobisch ist tot]",
+  "params": {
+   "title": "Chronik: Lotte Tobisch ist tot",
+   "body": "<h1>Lotte Tobisch ist tot</h1>",
+   "expected": "Lotte Tobisch ist tot"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Pressemitteilung | Endlich mehr Wind wagen!-<h1>Endlich mehr Wind wagen!</h1>-Endlich mehr Wind wagen!]",
+  "params": {
+   "title": "Pressemitteilung | Endlich mehr Wind wagen!",
+   "body": "<h1>Endlich mehr Wind wagen!</h1>",
+   "expected": "Endlich mehr Wind wagen!"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Faith for Today: Love and obedience go hand-in-hand-<h1>Love and obedience go hand-in-hand</h1>-Love and obedience go hand-in-hand]",
+  "params": {
+   "title": "Faith for Today: Love and obedience go hand-in-hand",
+   "body": "<h1>Love and obedience go hand-in-hand</h1>",
+   "expected": "Love and obedience go hand-in-hand"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Fachmeldungen - Verk\\xfcndung des Tabaksteuermodernisierungsgesetzes-<h1>Zoll</h1><h1>Fachmeldungen</h1><h1>Verk\\xfcndung des Tabaksteuermodernisierungsgesetzes</h1>-Verk\\xfcndung des Tabaksteuermodernisierungsgesetzes]",
+  "params": {
+   "title": "Fachmeldungen - Verkündung des Tabaksteuermodernisierungsgesetzes",
+   "body": "<h1>Zoll</h1><h1>Fachmeldungen</h1><h1>Verkündung des Tabaksteuermodernisierungsgesetzes</h1>",
+   "expected": "Verkündung des Tabaksteuermodernisierungsgesetzes"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Water Supply Update - Glen Innes Bulletin-<h1>Glen Innes Bulletin</h1>-Water Supply Update - Glen Innes Bulletin]",
+  "params": {
+   "title": "Water Supply Update - Glen Innes Bulletin",
+   "body": "<h1>Glen Innes Bulletin</h1>",
+   "expected": "Water Supply Update - Glen Innes Bulletin"
+  }
+ },
+ {
+  "id": "test_title_from_headline[&quot;Welches Europa wir wollen&quot;-<h1>\\u201eWelches Europa wir wollen\\u201c</h1>-\\u201eWelches Europa wir wollen\\u201c]",
+  "params": {
+   "title": "&quot;Welches Europa wir wollen&quot;",
+   "body": "<h1>„Welches Europa wir wollen“</h1>",
+   "expected": "„Welches Europa wir wollen“"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Editor's Letter: bye, hi Baby!-<h1>Editor\\u2019s Letter: bye, hi Baby!</h1>-Editor\\u2019s Letter: bye, hi Baby!]",
+  "params": {
+   "title": "Editor's Letter: bye, hi Baby!",
+   "body": "<h1>Editor’s Letter: bye, hi Baby!</h1>",
+   "expected": "Editor’s Letter: bye, hi Baby!"
+  }
+ },
+ {
+  "id": "test_title_from_headline[ARE PROTEIN SHAKES GOOD FOR YOU?-<h1>Are protein shakes good for you?</h1>-ARE PROTEIN SHAKES GOOD FOR YOU?]",
+  "params": {
+   "title": "ARE PROTEIN SHAKES GOOD FOR YOU?",
+   "body": "<h1>Are protein shakes good for you?</h1>",
+   "expected": "ARE PROTEIN SHAKES GOOD FOR YOU?"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Mayor opens new&nbsp;library  |  The Express-<h1>Mayor opens new library</h1>-Mayor opens new library]",
+  "params": {
+   "title": "Mayor opens new&nbsp;library  |  The Express",
+   "body": "<h1>Mayor opens new library</h1>",
+   "expected": "Mayor opens new library"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Mayor opens new library: what it holds-<h1>Mayor opens new library</h1>-Mayor opens new library: what it holds]",
+  "params": {
+   "title": "Mayor opens new library: what it holds",
+   "body": "<h1>Mayor opens new library</h1>",
+   "expected": "Mayor opens new library: what it holds"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Mayor opens new libraryCafe-<h1>Mayor opens new library</h1>-Mayor opens new libraryCafe]",
+  "params": {
+   "title": "Mayor opens new libraryCafe",
+   "body": "<h1>Mayor opens new library</h1>",
+   "expected": "Mayor opens new libraryCafe"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Weather - Regional news-<h1>Weather</h1>-Weather - Regional news]",
+  "params": {
+   "title": "Weather - Regional news",
+   "body": "<h1>Weather</h1>",
+   "expected": "Weather - Regional news"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Bhindi masala (okra stir fry)-<h1>Bhindi masala</h1><h1>Bhindi masala (okra stir fry)</h1>-Bhindi masala (okra stir fry)]",
+  "params": {
+   "title": "Bhindi masala (okra stir fry)",
+   "body": "<h1>Bhindi masala</h1><h1>Bhindi masala (okra stir fry)</h1>",
+   "expected": "Bhindi masala (okra stir fry)"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Bhindi masala (okra stir fry) - recipe-<h1>Bhindi masala</h1><h1>Bhindi masala (okra stir fry)</h1>-Bhindi masala (okra stir fry)]",
+  "params": {
+   "title": "Bhindi masala (okra stir fry) - recipe",
+   "body": "<h1>Bhindi masala</h1><h1>Bhindi masala (okra stir fry)</h1>",
+   "expected": "Bhindi masala (okra stir fry)"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Bridge opens next month | Regional news-<h1>Mayor opens new library</h1>-Bridge opens next month | Regional news]",
+  "params": {
+   "title": "Bridge opens next month | Regional news",
+   "body": "<h1>Mayor opens new library</h1>",
+   "expected": "Bridge opens next month | Regional news"
+  }
+ },
+ {
+  "id": "test_title_from_headline[Bridge opens next month-<p>no heading</p>-Bridge opens next month]",
+  "params": {
+   "title": "Bridge opens next month",
+   "body": "<p>no heading</p>",
+   "expected": "Bridge opens next month"
+  }
+ },
+ {
+  "id": "test_title_from_headline_skips_the_site_name",
+  "params": {}
+ },
+ {
+  "id": "test_title_adjacent_separators",
+  "params": {}
+ },
+ {
+  "id": "test_meta_name_sets_disjoint",
+  "params": {}
+ },
+ {
+  "id": "test_relative_meta_image[/img/share.png-None-/img/share.png]",
+  "params": {
+   "image": "/img/share.png",
+   "url": null,
+   "expected": "/img/share.png"
+  }
+ },
+ {
+  "id": "test_relative_meta_image[/img/share.png-https://example.org/a/b-https://example.org/img/share.png]",
+  "params": {
+   "image": "/img/share.png",
+   "url": "https://example.org/a/b",
+   "expected": "https://example.org/img/share.png"
+  }
+ },
+ {
+  "id": "test_relative_meta_image[../x.png-https://example.org/a/b-https://example.org/x.png]",
+  "params": {
+   "image": "../x.png",
+   "url": "https://example.org/a/b",
+   "expected": "https://example.org/x.png"
+  }
+ },
+ {
+  "id": "test_relative_meta_image[//cdn.example.org/x.png-https://example.org/a/b-https://cdn.example.org/x.png]",
+  "params": {
+   "image": "//cdn.example.org/x.png",
+   "url": "https://example.org/a/b",
+   "expected": "https://cdn.example.org/x.png"
+  }
+ },
+ {
+  "id": "test_relative_meta_image[share-https://example.org/a/b-https://example.org/a/share]",
+  "params": {
+   "image": "share",
+   "url": "https://example.org/a/b",
+   "expected": "https://example.org/a/share"
+  }
+ },
+ {
+  "id": "test_relative_meta_image[cdn.example.org/x.png-https://example.org/a/b-cdn.example.org/x.png]",
+  "params": {
+   "image": "cdn.example.org/x.png",
+   "url": "https://example.org/a/b",
+   "expected": "cdn.example.org/x.png"
+  }
+ },
+ {
+  "id": "test_relative_meta_image[x.png-https://example.org/a/b-x.png]",
+  "params": {
+   "image": "x.png",
+   "url": "https://example.org/a/b",
+   "expected": "x.png"
+  }
+ },
+ {
+  "id": "test_relative_meta_image[data:image/png;base64,AAAA-https://example.org/a/b-data:image/png;base64,AAAA]",
+  "params": {
+   "image": "data:image/png;base64,AAAA",
+   "url": "https://example.org/a/b",
+   "expected": "data:image/png;base64,AAAA"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<a rel=\"author\">]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<a rel=\"author\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<address id=\"author\">]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<address id=\"author\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<div class=\"author\">]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<div class=\"author\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<span itemprop=\"author name\">]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<span itemprop=\"author name\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<p data-testid=\"AuthorCard\">]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<p data-testid=\"AuthorCard\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<span data-testid=\"AuthorURL\">]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<span data-testid=\"AuthorURL\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<strong class=\"the-author-name\">]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<strong class=\"the-author-name\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<span class=\"author name\">]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<span class=\"author name\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<strong class=\"xAuthorName\">]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<strong class=\"xAuthorName\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<strong class=\"authorName\">]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<strong class=\"authorName\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<h3 class=\"byline\">John Doe</h3>-<author>]",
+  "params": {
+   "decoy": "<h3 class=\"byline\">John Doe</h3>",
+   "marker": "<author>"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<h3 class=\"byline\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<h3 class=\"byline\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<h4 class=\"username\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<h4 class=\"username\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<p class=\"byl\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<p class=\"byl\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<span class=\"BBL\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<span class=\"BBL\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<div itemprop=\"authors\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<div itemprop=\"authors\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<span id=\"my-author\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<span id=\"my-author\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<span class=\"my-author\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<span class=\"my-author\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<span id=\"zuozhe1\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<span id=\"zuozhe1\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<span id=\"bianji1\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<span id=\"bianji1\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<span id=\"xiaobian1\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<span id=\"xiaobian1\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<a class=\"x-channel-name\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<a class=\"x-channel-name\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<a class=\"x-zuozhe\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<a class=\"x-zuozhe\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<a class=\"x-bianji\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<a class=\"x-bianji\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<a class=\"x-xiaobian\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<a class=\"x-xiaobian\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<a class=\"x-submitted-by\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<a class=\"x-submitted-by\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<a class=\"x-posted-by\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<a class=\"x-posted-by\">"
+  }
+ },
+ {
+  "id": "test_author_markers[<i class=\"writer\">John Doe</i>-<a class=\"x-journalist-name\">]",
+  "params": {
+   "decoy": "<i class=\"writer\">John Doe</i>",
+   "marker": "<a class=\"x-journalist-name\">"
+  }
+ },
+ {
+  "id": "test_author_markers[-<b data-component=\"ArticleByline\">]",
+  "params": {
+   "decoy": "",
+   "marker": "<b data-component=\"ArticleByline\">"
+  }
+ },
+ {
+  "id": "test_author_markers[-<em itemprop=\"xauthor\">]",
+  "params": {
+   "decoy": "",
+   "marker": "<em itemprop=\"xauthor\">"
+  }
+ },
+ {
+  "id": "test_author_markers[-<em id=\"Author\">]",
+  "params": {
+   "decoy": "",
+   "marker": "<em id=\"Author\">"
+  }
+ },
+ {
+  "id": "test_author_markers[-<i class=\"Author\">]",
+  "params": {
+   "decoy": "",
+   "marker": "<i class=\"Author\">"
+  }
+ },
+ {
+  "id": "test_author_markers[-<i class=\"screenname\">]",
+  "params": {
+   "decoy": "",
+   "marker": "<i class=\"screenname\">"
+  }
+ },
+ {
+  "id": "test_author_markers[-<i class=\"writer\">]",
+  "params": {
+   "decoy": "",
+   "marker": "<i class=\"writer\">"
+  }
+ },
+ {
+  "id": "test_author_markers[-<i class=\"Byline\">]",
+  "params": {
+   "decoy": "",
+   "marker": "<i class=\"Byline\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<div id=\"comments\">]",
+  "params": {
+   "marker": "<div id=\"comments\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<div id=\"comment-list\">]",
+  "params": {
+   "marker": "<div id=\"comment-list\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<div id=\"commentlist\">]",
+  "params": {
+   "marker": "<div id=\"commentlist\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<div id=\"ProductReviews\">]",
+  "params": {
+   "marker": "<div id=\"ProductReviews\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"comments\">]",
+  "params": {
+   "marker": "<section class=\"comments\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"Comments\">]",
+  "params": {
+   "marker": "<section class=\"Comments\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"x-commentlist\">]",
+  "params": {
+   "marker": "<section class=\"x-commentlist\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"x-comments-list\">]",
+  "params": {
+   "marker": "<section class=\"x-comments-list\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"sidebar\">]",
+  "params": {
+   "marker": "<section class=\"sidebar\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"is-hidden\">]",
+  "params": {
+   "marker": "<section class=\"is-hidden\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"quote\">]",
+  "params": {
+   "marker": "<section class=\"quote\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"embedly-instagram\">]",
+  "params": {
+   "marker": "<section class=\"embedly-instagram\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"article-share\">]",
+  "params": {
+   "marker": "<section class=\"article-share\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"article-support\">]",
+  "params": {
+   "marker": "<section class=\"article-support\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"print\">]",
+  "params": {
+   "marker": "<section class=\"print\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"category\">]",
+  "params": {
+   "marker": "<section class=\"category\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"meta-date\">]",
+  "params": {
+   "marker": "<section class=\"meta-date\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"meta-reviewer\">]",
+  "params": {
+   "marker": "<section class=\"meta-reviewer\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"title\">]",
+  "params": {
+   "marker": "<section class=\"title\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<section class=\"date\">]",
+  "params": {
+   "marker": "<section class=\"date\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<span data-component=\"MainFigure\">]",
+  "params": {
+   "marker": "<span data-component=\"MainFigure\">"
+  }
+ },
+ {
+  "id": "test_author_discard_markers[<a class=\"print\">]",
+  "params": {
+   "marker": "<a class=\"print\">"
+  }
+ },
+ {
+  "id": "test_markup_language[<html lang=\"en-US\"><head></head></html>-en]",
+  "params": {
+   "page": "<html lang=\"en-US\"><head></head></html>",
+   "expected": "en"
+  }
+ },
+ {
+  "id": "test_markup_language[<html><head><meta http-equiv=\"Content-Language\" content=\"de, en\"></head></html>-de]",
+  "params": {
+   "page": "<html><head><meta http-equiv=\"Content-Language\" content=\"de, en\"></head></html>",
+   "expected": "de"
+  }
+ },
+ {
+  "id": "test_markup_language[<html><head><meta property=\"og:locale\" content=\"fr_FR\"></head></html>-fr]",
+  "params": {
+   "page": "<html><head><meta property=\"og:locale\" content=\"fr_FR\"></head></html>",
+   "expected": "fr"
+  }
+ },
+ {
+  "id": "test_markup_language[page3-es]",
+  "params": {
+   "page": "<html><head><script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Article\", \"inLanguage\": \"es-ES\"}</script></head></html>",
+   "expected": "es"
+  }
+ },
+ {
+  "id": "test_markup_language[<html lang=\"utf-8\"><head></head></html>-None]",
+  "params": {
+   "page": "<html lang=\"utf-8\"><head></head></html>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_markup_language[<html lang=\"eng\"><head><meta property=\"og:locale\" content=\"fr_FR\"></head></html>-fr]",
+  "params": {
+   "page": "<html lang=\"eng\"><head><meta property=\"og:locale\" content=\"fr_FR\"></head></html>",
+   "expected": "fr"
+  }
+ },
+ {
+  "id": "test_markup_language[page6-it]",
+  "params": {
+   "page": "<html lang=\"it\"><head><script type=\"application/ld+json\">{\"@context\": \"https://schema.org\", \"@type\": \"Article\", \"inLanguage\": \"es-ES\"}</script></head></html>",
+   "expected": "it"
+  }
+ },
+ {
+  "id": "test_byline_timestamps[byline0-None]",
+  "params": {
+   "byline": "<div class=\"Page-byline\"><div class=\"Page-dateModified\"><x-timestamp data-timestamp=\"1791261269000\"><span data-date=\"\">Updated 3:34 PM AEDT, October 6, 2026</span></x-timestamp></div></div>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_byline_timestamps[<div class=\"byline\">By Jenny Smith <span class=\"post-date\">October 6, 2026</span></div>-Jenny Smith]",
+  "params": {
+   "byline": "<div class=\"byline\">By Jenny Smith <span class=\"post-date\">October 6, 2026</span></div>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_byline_timestamps[<div class=\"byline\">Jenny Smith <span data-datetime=\"2026-10-06\">Yesterday</span></div>-Jenny Smith]",
+  "params": {
+   "byline": "<div class=\"byline\">Jenny Smith <span data-datetime=\"2026-10-06\">Yesterday</span></div>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_byline_timestamps[<div class=\"byline\">By Jenny Smith on <span class=\"date\">May 5, 2022</span></div>-Jenny Smith]",
+  "params": {
+   "byline": "<div class=\"byline\">By Jenny Smith on <span class=\"date\">May 5, 2022</span></div>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_byline_timestamps[byline4-Jana Beispiel]",
+  "params": {
+   "byline": "<div class=\"author-line\">Von <a class=\"username\">Jana Beispiel</a> am <span class=\"date-display-single\">Samstag, 19. Oktober 2019 um 11:14 Uhr</span></div>",
+   "expected": "Jana Beispiel"
+  }
+ },
+ {
+  "id": "test_byline_timestamps[<div class=\"byline-date\"><span class=\"author\">Jenny Smith</span> May 18 2022</div>-Jenny Smith]",
+  "params": {
+   "byline": "<div class=\"byline-date\"><span class=\"author\">Jenny Smith</span> May 18 2022</div>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_byline_timestamps[<p class=\"date-author\">Jenny Smith, 01.12.2021</p>-Jenny Smith]",
+  "params": {
+   "byline": "<p class=\"date-author\">Jenny Smith, 01.12.2021</p>",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_byline_timestamps[<span class=\"author\">Anh To</span>-Anh To]",
+  "params": {
+   "byline": "<span class=\"author\">Anh To</span>",
+   "expected": "Anh To"
+  }
+ },
+ {
+  "id": "test_byline_not_read_from_post_container[post0-None]",
+  "params": {
+   "post": "<div class=\"e-loop-item post-42 type-post status-publish hentry author_tags-jane-roe\"><h3><a href=\"/2026/mining-in-the-north/\">Mining in the north 2026</a></h3></div>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_byline_not_read_from_post_container[post1-None]",
+  "params": {
+   "post": "<article class=\"post-42 post type-post hentry author_tags-jane-roe\"><h2><a href=\"/2026/mining-in-the-north/\">Mining in the north</a></h2></article>",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_byline_not_read_from_post_container[post2-Jenny Smith]",
+  "params": {
+   "post": "<div class=\"post-1 type-post status-publish hentry author-jenny-smith\"><span class=\"author vcard\">Jenny Smith</span></div>",
+   "expected": "Jenny Smith"
+  }
+ }
+]

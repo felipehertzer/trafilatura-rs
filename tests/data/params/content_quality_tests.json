@@ -1,0 +1,60 @@
+[
+ {
+  "id": "test_author_excludes_embedded_script_and_style_text",
+  "params": {}
+ },
+ {
+  "id": "test_author_credit_excludes_review_status_badge",
+  "params": {}
+ },
+ {
+  "id": "test_author_profile_link_excludes_surrounding_social_navigation[Jane Smith]",
+  "params": {
+   "author": "Jane Smith"
+  }
+ },
+ {
+  "id": "test_author_profile_link_excludes_surrounding_social_navigation[Daily Cargo News]",
+  "params": {
+   "author": "Daily Cargo News"
+  }
+ },
+ {
+  "id": "test_article_jsonld_image_without_opengraph[https://example.org/article.jpg]",
+  "params": {
+   "value": "https://example.org/article.jpg"
+  }
+ },
+ {
+  "id": "test_article_jsonld_image_without_opengraph[value1]",
+  "params": {
+   "value": {
+    "@type": "ImageObject",
+    "url": "https://example.org/article.jpg"
+   }
+  }
+ },
+ {
+  "id": "test_article_jsonld_image_without_opengraph[value2]",
+  "params": {
+   "value": {
+    "contentUrl": "https://example.org/article.jpg"
+   }
+  }
+ },
+ {
+  "id": "test_article_jsonld_image_without_opengraph[value3]",
+  "params": {
+   "value": [
+    null,
+    {
+     "url": "https://example.org/article.jpg"
+    }
+   ]
+  }
+ },
+ {
+  "id": "test_linked_article_image_skips_publisher_logo",
+  "params": {}
+ }
+]

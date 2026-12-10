@@ -1,0 +1,779 @@
+[
+ {
+  "id": "test_search",
+  "params": {}
+ },
+ {
+  "id": "test_search_returns_sorted_unique_urls[False-False]",
+  "params": {
+   "nested": false,
+   "plain_text": false
+  }
+ },
+ {
+  "id": "test_search_returns_sorted_unique_urls[True-False]",
+  "params": {
+   "nested": true,
+   "plain_text": false
+  }
+ },
+ {
+  "id": "test_search_returns_sorted_unique_urls[False-True]",
+  "params": {
+   "nested": false,
+   "plain_text": true
+  }
+ },
+ {
+  "id": "test_sitemap_size_limit[7500-None-100]",
+  "params": {
+   "size": 7500,
+   "config_max": null,
+   "expected": 100
+  }
+ },
+ {
+  "id": "test_sitemap_size_limit[15000-None-0]",
+  "params": {
+   "size": 15000,
+   "config_max": null,
+   "expected": 0
+  }
+ },
+ {
+  "id": "test_sitemap_size_limit[7500-1000-100]",
+  "params": {
+   "size": 7500,
+   "config_max": 1000,
+   "expected": 100
+  }
+ },
+ {
+  "id": "test_sitemap_size_limit[15000-20000-100]",
+  "params": {
+   "size": 15000,
+   "config_max": 20000,
+   "expected": 100
+  }
+ },
+ {
+  "id": "test_location_kind_comes_from_xml_structure[False-]",
+  "params": {
+   "index": false,
+   "namespace": ""
+  }
+ },
+ {
+  "id": "test_location_kind_comes_from_xml_structure[False- xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"]",
+  "params": {
+   "index": false,
+   "namespace": " xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\""
+  }
+ },
+ {
+  "id": "test_location_kind_comes_from_xml_structure[True-]",
+  "params": {
+   "index": true,
+   "namespace": ""
+  }
+ },
+ {
+  "id": "test_location_kind_comes_from_xml_structure[True- xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"]",
+  "params": {
+   "index": true,
+   "namespace": " xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\""
+  }
+ },
+ {
+  "id": "test_parse_sitemap_without_fetching",
+  "params": {}
+ },
+ {
+  "id": "test_leading_whitespace_before_sitemap[\\n]",
+  "params": {
+   "prefix": "\n"
+  }
+ },
+ {
+  "id": "test_leading_whitespace_before_sitemap[  \\r\\n]",
+  "params": {
+   "prefix": "  \r\n"
+  }
+ },
+ {
+  "id": "test_leading_whitespace_before_sitemap[\\ufeff]",
+  "params": {
+   "prefix": "﻿"
+  }
+ },
+ {
+  "id": "test_leading_whitespace_before_sitemap[\\ufeff\\n]",
+  "params": {
+   "prefix": "﻿\n"
+  }
+ },
+ {
+  "id": "test_plain_text_sitemap_html_and_quotes",
+  "params": {}
+ },
+ {
+  "id": "test_explicit_sitemap_urls[https://example.org/sitemap.xml?page=1]",
+  "params": {
+   "url": "https://example.org/sitemap.xml?page=1"
+  }
+ },
+ {
+  "id": "test_explicit_sitemap_urls[https://example.org/sitemap.xml/]",
+  "params": {
+   "url": "https://example.org/sitemap.xml/"
+  }
+ },
+ {
+  "id": "test_explicit_sitemap_urls[https://example.org/sitemap/index]",
+  "params": {
+   "url": "https://example.org/sitemap/index"
+  }
+ },
+ {
+  "id": "test_explicit_sitemap_urls[https://example.org/sitemap.txt]",
+  "params": {
+   "url": "https://example.org/sitemap.txt"
+  }
+ },
+ {
+  "id": "test_parse_sitemap_invalid_input",
+  "params": {}
+ },
+ {
+  "id": "test_parse_sitemap_hreflang_one_link_per_entry[entries0-urlset-en-expected0]",
+  "params": {
+   "entries": "<url><loc>https://example.org/en/a</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://example.org/en/a\"/><xhtml:link rel=\"alternate\" hreflang=\"en-gb\" href=\"https://example.org/en-gb/a\"/><xhtml:link rel=\"alternate\" hreflang=\"de\" href=\"https://example.org/de/a\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org/a\"/></url><url><loc>https://example.org/news/b</loc></url>",
+   "root": "urlset",
+   "target_lang": "en",
+   "expected": [
+    "https://example.org/en/a",
+    "https://example.org/news/b"
+   ]
+  }
+ },
+ {
+  "id": "test_parse_sitemap_hreflang_one_link_per_entry[entries1-urlset-de-expected1]",
+  "params": {
+   "entries": "<url><loc>https://example.org/en/a</loc><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://example.org/en/a\"/><xhtml:link rel=\"alternate\" hreflang=\"en-gb\" href=\"https://example.org/en-gb/a\"/><xhtml:link rel=\"alternate\" hreflang=\"de\" href=\"https://example.org/de/a\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org/a\"/></url><url><loc>https://example.org/news/b</loc></url>",
+   "root": "urlset",
+   "target_lang": "de",
+   "expected": [
+    "https://example.org/de/a",
+    "https://example.org/news/b"
+   ]
+  }
+ },
+ {
+  "id": "test_parse_sitemap_hreflang_one_link_per_entry[entries2-urlset-en-expected2]",
+  "params": {
+   "entries": "<url><loc>https://example.org/c</loc><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org/c\"/><xhtml:link rel=\"alternate\" hreflang=\"EN_GB\" href=\"https://example.org/en-gb/c\"/></url>",
+   "root": "urlset",
+   "target_lang": "en",
+   "expected": [
+    "https://example.org/en-gb/c"
+   ]
+  }
+ },
+ {
+  "id": "test_parse_sitemap_hreflang_one_link_per_entry[entries3-urlset-en-expected3]",
+  "params": {
+   "entries": "<url><loc>https://example.org/fr/d</loc><xhtml:link rel=\"alternate\" hreflang=\"fr\" href=\"https://example.org/fr/d\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org/d\"/></url>",
+   "root": "urlset",
+   "target_lang": "en",
+   "expected": [
+    "https://example.org/d"
+   ]
+  }
+ },
+ {
+  "id": "test_parse_sitemap_hreflang_one_link_per_entry[entries4-sitemapindex-de-expected4]",
+  "params": {
+   "entries": "<sitemap><loc>https://example.org/sitemap-en.xml</loc><xhtml:link rel=\"alternate\" hreflang=\"de\" href=\"https://example.org/sitemap-de.xml\"/></sitemap>",
+   "root": "sitemapindex",
+   "target_lang": "de",
+   "expected": [
+    "https://example.org/sitemap-de.xml"
+   ]
+  }
+ },
+ {
+  "id": "test_parse_sitemap_hreflang_fallback[entries0-fr-expected0]",
+  "params": {
+   "entries": "<url><loc>https://example.org/a</loc><xhtml:link rel=\"alternate\" hreflang=\"fr\" href=\"https://other-site.fr/a\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org/a\"/></url>",
+   "target_lang": "fr",
+   "expected": [
+    "https://example.org/a"
+   ]
+  }
+ },
+ {
+  "id": "test_parse_sitemap_hreflang_fallback[entries1-fr-expected1]",
+  "params": {
+   "entries": "<url><loc>https://example.org/b</loc><xhtml:link rel=\"alternate\" hreflang=\"fr\" href=\"https://other-site.fr/b\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://third-site.net/b\"/></url>",
+   "target_lang": "fr",
+   "expected": [
+    "https://example.org/b"
+   ]
+  }
+ },
+ {
+  "id": "test_parse_sitemap_hreflang_fallback[entries2-fr-expected2]",
+  "params": {
+   "entries": "<url><loc>https://example.org/en/c</loc><xhtml:link rel=\"alternate\" hreflang=\"fr\" href=\"https://example.org/de/c\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org/c\"/></url>",
+   "target_lang": "fr",
+   "expected": [
+    "https://example.org/c"
+   ]
+  }
+ },
+ {
+  "id": "test_parse_sitemap_hreflang_fallback[entries3-fr-expected3]",
+  "params": {
+   "entries": "<url><loc>https://open.example.org/track/1</loc><xhtml:link rel=\"alternate\" hreflang=\"fr\" href=\"https://open.example.org/intl-fr/track/1\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://open.example.org/track/1\"/></url>",
+   "target_lang": "fr",
+   "expected": [
+    "https://open.example.org/intl-fr/track/1"
+   ]
+  }
+ },
+ {
+  "id": "test_parse_sitemap_hreflang_fallback[entries4-fr-expected4]",
+  "params": {
+   "entries": "<url><loc>https://example.org/en/e</loc><xhtml:link rel=\"alternate\" hreflang=\"fr\" href=\"\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org/e\"/></url>",
+   "target_lang": "fr",
+   "expected": [
+    "https://example.org/e"
+   ]
+  }
+ },
+ {
+  "id": "test_parse_sitemap_loc_outside_entry",
+  "params": {}
+ },
+ {
+  "id": "test_extraction",
+  "params": {}
+ },
+ {
+  "id": "test_robotstxt",
+  "params": {}
+ },
+ {
+  "id": "test_sitemap_index_with_target_lang",
+  "params": {}
+ },
+ {
+  "id": "test_subpage_filter_ignores_scheme_and_www[https://example.org-https://example.org/blog]",
+  "params": {
+   "sitemap_host": "https://example.org",
+   "search_url": "https://example.org/blog"
+  }
+ },
+ {
+  "id": "test_subpage_filter_ignores_scheme_and_www[https://example.org-http://example.org/blog]",
+  "params": {
+   "sitemap_host": "https://example.org",
+   "search_url": "http://example.org/blog"
+  }
+ },
+ {
+  "id": "test_subpage_filter_ignores_scheme_and_www[https://example.org-https://www.example.org/blog]",
+  "params": {
+   "sitemap_host": "https://example.org",
+   "search_url": "https://www.example.org/blog"
+  }
+ },
+ {
+  "id": "test_subpage_filter_ignores_scheme_and_www[https://www.example.org-https://example.org/blog]",
+  "params": {
+   "sitemap_host": "https://www.example.org",
+   "search_url": "https://example.org/blog"
+  }
+ },
+ {
+  "id": "test_subpage_filter_ignores_scheme_and_www[https://www.example.org-http://example.org/blog]",
+  "params": {
+   "sitemap_host": "https://www.example.org",
+   "search_url": "http://example.org/blog"
+  }
+ },
+ {
+  "id": "test_subpage_filter_ignores_scheme_and_www[https://www.example.org-https://www.example.org/blog]",
+  "params": {
+   "sitemap_host": "https://www.example.org",
+   "search_url": "https://www.example.org/blog"
+  }
+ },
+ {
+  "id": "test_subpage_filter_ignores_scheme_and_www[http://www.example.org-https://example.org/blog]",
+  "params": {
+   "sitemap_host": "http://www.example.org",
+   "search_url": "https://example.org/blog"
+  }
+ },
+ {
+  "id": "test_subpage_filter_ignores_scheme_and_www[http://www.example.org-http://example.org/blog]",
+  "params": {
+   "sitemap_host": "http://www.example.org",
+   "search_url": "http://example.org/blog"
+  }
+ },
+ {
+  "id": "test_subpage_filter_ignores_scheme_and_www[http://www.example.org-https://www.example.org/blog]",
+  "params": {
+   "sitemap_host": "http://www.example.org",
+   "search_url": "https://www.example.org/blog"
+  }
+ },
+ {
+  "id": "test_subpage_filter_keeps_other_hosts_out",
+  "params": {}
+ },
+ {
+  "id": "test_lang_filter_before_cleaning",
+  "params": {}
+ },
+ {
+  "id": "test_guess_order",
+  "params": {}
+ },
+ {
+  "id": "test_stop_guessing_after_a_sitemap_yields_links[-maps0-fetched0-expected0]",
+  "params": {
+   "start": "",
+   "maps": {
+    "sitemap.xml": [
+     "a"
+    ],
+    "sitemap.xml.gz": [
+     "b"
+    ]
+   },
+   "fetched": [
+    "sitemap.xml"
+   ],
+   "expected": [
+    "a"
+   ]
+  }
+ },
+ {
+  "id": "test_stop_guessing_after_a_sitemap_yields_links[-maps1-fetched1-expected1]",
+  "params": {
+   "start": "",
+   "maps": {
+    "sitemap.xml.gz": [
+     "b"
+    ]
+   },
+   "fetched": [
+    "sitemap.xml",
+    "sitemap.xml.gz"
+   ],
+   "expected": [
+    "b"
+   ]
+  }
+ },
+ {
+  "id": "test_stop_guessing_after_a_sitemap_yields_links[-maps2-fetched2-expected2]",
+  "params": {
+   "start": "",
+   "maps": {
+    "sitemap.xml": [
+     "part-a.xml",
+     "part-b.xml"
+    ],
+    "part-a.xml": [
+     "a"
+    ],
+    "part-b.xml": [
+     "b"
+    ]
+   },
+   "fetched": [
+    "sitemap.xml",
+    "part-b.xml",
+    "part-a.xml"
+   ],
+   "expected": [
+    "a",
+    "b"
+   ]
+  }
+ },
+ {
+  "id": "test_stop_guessing_after_a_sitemap_yields_links[-maps3-fetched3-expected3]",
+  "params": {
+   "start": "",
+   "maps": {
+    "sitemap.xml": [
+     "sitemap.xml.gz"
+    ],
+    "sitemap": [
+     "a"
+    ]
+   },
+   "fetched": [
+    "sitemap.xml",
+    "sitemap.xml.gz",
+    "sitemap"
+   ],
+   "expected": [
+    "a"
+   ]
+  }
+ },
+ {
+  "id": "test_stop_guessing_after_a_sitemap_yields_links[/blog-maps4-fetched4-expected4]",
+  "params": {
+   "start": "/blog",
+   "maps": {
+    "sitemap.xml": [
+     "news/a"
+    ],
+    "sitemap.xml.gz": [
+     "blog/b"
+    ]
+   },
+   "fetched": [
+    "sitemap.xml",
+    "sitemap.xml.gz"
+   ],
+   "expected": [
+    "blog/b"
+   ]
+  }
+ },
+ {
+  "id": "test_whole",
+  "params": {}
+ },
+ {
+  "id": "test_sitemap_namespaces[False--]",
+  "params": {
+   "index": false,
+   "declaration": "",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[False--sm:]",
+  "params": {
+   "index": false,
+   "declaration": "",
+   "prefix": "sm:"
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[False--site-map:]",
+  "params": {
+   "index": false,
+   "declaration": "",
+   "prefix": "site-map:"
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[False-<?xml version=\"1.0\" encoding=\"UTF-8\"?>-]",
+  "params": {
+   "index": false,
+   "declaration": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[False-<?xml version=\"1.0\" encoding=\"UTF-8\"?>-sm:]",
+  "params": {
+   "index": false,
+   "declaration": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+   "prefix": "sm:"
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[False-<?xml version=\"1.0\" encoding=\"UTF-8\"?>-site-map:]",
+  "params": {
+   "index": false,
+   "declaration": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+   "prefix": "site-map:"
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[True--]",
+  "params": {
+   "index": true,
+   "declaration": "",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[True--sm:]",
+  "params": {
+   "index": true,
+   "declaration": "",
+   "prefix": "sm:"
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[True--site-map:]",
+  "params": {
+   "index": true,
+   "declaration": "",
+   "prefix": "site-map:"
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[True-<?xml version=\"1.0\" encoding=\"UTF-8\"?>-]",
+  "params": {
+   "index": true,
+   "declaration": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+   "prefix": ""
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[True-<?xml version=\"1.0\" encoding=\"UTF-8\"?>-sm:]",
+  "params": {
+   "index": true,
+   "declaration": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+   "prefix": "sm:"
+  }
+ },
+ {
+  "id": "test_sitemap_namespaces[True-<?xml version=\"1.0\" encoding=\"UTF-8\"?>-site-map:]",
+  "params": {
+   "index": true,
+   "declaration": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+   "prefix": "site-map:"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_scope",
+  "params": {}
+ },
+ {
+  "id": "test_sitemap_namespace_variants[False--http://www.google.com/schemas/sitemap/0.84]",
+  "params": {
+   "index": false,
+   "prefix": "",
+   "namespace": "http://www.google.com/schemas/sitemap/0.84"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[False--https://www.sitemaps.org/schemas/sitemap/0.9]",
+  "params": {
+   "index": false,
+   "prefix": "",
+   "namespace": "https://www.sitemaps.org/schemas/sitemap/0.9"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[False--http://www.sitemaps.org/schemas/sitemap/0.9/]",
+  "params": {
+   "index": false,
+   "prefix": "",
+   "namespace": "http://www.sitemaps.org/schemas/sitemap/0.9/"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[False--http://www.sitemaps.org/schemas/sitemap/0.90]",
+  "params": {
+   "index": false,
+   "prefix": "",
+   "namespace": "http://www.sitemaps.org/schemas/sitemap/0.90"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[False-sm:-http://www.google.com/schemas/sitemap/0.84]",
+  "params": {
+   "index": false,
+   "prefix": "sm:",
+   "namespace": "http://www.google.com/schemas/sitemap/0.84"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[False-sm:-https://www.sitemaps.org/schemas/sitemap/0.9]",
+  "params": {
+   "index": false,
+   "prefix": "sm:",
+   "namespace": "https://www.sitemaps.org/schemas/sitemap/0.9"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[False-sm:-http://www.sitemaps.org/schemas/sitemap/0.9/]",
+  "params": {
+   "index": false,
+   "prefix": "sm:",
+   "namespace": "http://www.sitemaps.org/schemas/sitemap/0.9/"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[False-sm:-http://www.sitemaps.org/schemas/sitemap/0.90]",
+  "params": {
+   "index": false,
+   "prefix": "sm:",
+   "namespace": "http://www.sitemaps.org/schemas/sitemap/0.90"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[True--http://www.google.com/schemas/sitemap/0.84]",
+  "params": {
+   "index": true,
+   "prefix": "",
+   "namespace": "http://www.google.com/schemas/sitemap/0.84"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[True--https://www.sitemaps.org/schemas/sitemap/0.9]",
+  "params": {
+   "index": true,
+   "prefix": "",
+   "namespace": "https://www.sitemaps.org/schemas/sitemap/0.9"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[True--http://www.sitemaps.org/schemas/sitemap/0.9/]",
+  "params": {
+   "index": true,
+   "prefix": "",
+   "namespace": "http://www.sitemaps.org/schemas/sitemap/0.9/"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[True--http://www.sitemaps.org/schemas/sitemap/0.90]",
+  "params": {
+   "index": true,
+   "prefix": "",
+   "namespace": "http://www.sitemaps.org/schemas/sitemap/0.90"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[True-sm:-http://www.google.com/schemas/sitemap/0.84]",
+  "params": {
+   "index": true,
+   "prefix": "sm:",
+   "namespace": "http://www.google.com/schemas/sitemap/0.84"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[True-sm:-https://www.sitemaps.org/schemas/sitemap/0.9]",
+  "params": {
+   "index": true,
+   "prefix": "sm:",
+   "namespace": "https://www.sitemaps.org/schemas/sitemap/0.9"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[True-sm:-http://www.sitemaps.org/schemas/sitemap/0.9/]",
+  "params": {
+   "index": true,
+   "prefix": "sm:",
+   "namespace": "http://www.sitemaps.org/schemas/sitemap/0.9/"
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_variants[True-sm:-http://www.sitemaps.org/schemas/sitemap/0.90]",
+  "params": {
+   "index": true,
+   "prefix": "sm:",
+   "namespace": "http://www.sitemaps.org/schemas/sitemap/0.90"
+  }
+ },
+ {
+  "id": "test_sitemap_locations_do_not_expand_entities[&external;]",
+  "params": {
+   "location": "&external;"
+  }
+ },
+ {
+  "id": "test_sitemap_locations_do_not_expand_entities[https://example.org/&external;]",
+  "params": {
+   "location": "https://example.org/&external;"
+  }
+ },
+ {
+  "id": "test_sitemap_locations_do_not_expand_entities[https://example.org/<nested/>]",
+  "params": {
+   "location": "https://example.org/<nested/>"
+  }
+ },
+ {
+  "id": "test_sitemap_locations_ignore_surrounding_whitespace[\\n    {url}\\n  -False]",
+  "params": {
+   "location": "\n    {url}\n  ",
+   "index": false
+  }
+ },
+ {
+  "id": "test_sitemap_locations_ignore_surrounding_whitespace[\\n    {url}\\n  -True]",
+  "params": {
+   "location": "\n    {url}\n  ",
+   "index": true
+  }
+ },
+ {
+  "id": "test_sitemap_locations_ignore_surrounding_whitespace[ {url}-False]",
+  "params": {
+   "location": " {url}",
+   "index": false
+  }
+ },
+ {
+  "id": "test_sitemap_locations_ignore_surrounding_whitespace[ {url}-True]",
+  "params": {
+   "location": " {url}",
+   "index": true
+  }
+ },
+ {
+  "id": "test_sitemap_locations_ignore_surrounding_whitespace[{url}\\t-False]",
+  "params": {
+   "location": "{url}\t",
+   "index": false
+  }
+ },
+ {
+  "id": "test_sitemap_locations_ignore_surrounding_whitespace[{url}\\t-True]",
+  "params": {
+   "location": "{url}\t",
+   "index": true
+  }
+ },
+ {
+  "id": "test_sitemap_locations_ignore_surrounding_whitespace[\\n  <![CDATA[{url}]]>\\n-False]",
+  "params": {
+   "location": "\n  <![CDATA[{url}]]>\n",
+   "index": false
+  }
+ },
+ {
+  "id": "test_sitemap_locations_ignore_surrounding_whitespace[\\n  <![CDATA[{url}]]>\\n-True]",
+  "params": {
+   "location": "\n  <![CDATA[{url}]]>\n",
+   "index": true
+  }
+ },
+ {
+  "id": "test_sitemap_namespace_link_limit",
+  "params": {}
+ },
+ {
+  "id": "test_sitemap_xml_without_a_root_is_ignored[]",
+  "params": {
+   "content": ""
+  }
+ },
+ {
+  "id": "test_sitemap_xml_without_a_root_is_ignored[not an XML document]",
+  "params": {
+   "content": "not an XML document"
+  }
+ },
+ {
+  "id": "test_sleep_time_defaults_to_config",
+  "params": {}
+ }
+]

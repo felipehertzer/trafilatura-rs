@@ -1,0 +1,2042 @@
+[
+ {
+  "id": "test_json_extraction[nytimes]",
+  "params": {
+   "page": "<html><body><script data-rh=\"true\" type=\"application/ld+json\">{\"@context\":\"http://schema.org\",\"@type\":\"NewsArticle\",\"description\":\"The president and his campaign competed again on Monday, with his slash-and-burn remarks swamping news coverage even as his advisers used conventional levers to try to lift his campaign.\",\"image\":[{\"@context\":\"http://schema.org\",\"@type\":\"ImageObject\",\"url\":\"https://static01.nyt.com/images/2020/10/19/us/politics/19campaign/19campaign-videoSixteenByNineJumbo1600.jpg\",\"height\":900,\"width\":1600,\"caption\":\"In Arizona on Monday, President Trump aired grievances against people including former President Barack Obama and Michelle Obama; Joseph R. Biden Jr. and Hunter Biden; Dr. Anthony S. Fauci; and two female NBC News hosts. \"},{\"@context\":\"http://schema.org\",\"@type\":\"ImageObject\",\"url\":\"https://static01.nyt.com/images/2020/10/19/us/politics/19campaign/merlin_178764738_11d22ae6-9e7e-4d7a-b28a-20bf52b23e86-superJumbo.jpg\",\"height\":1365,\"width\":2048,\"caption\":\"In Arizona on Monday, President Trump aired grievances against people including former President Barack Obama and Michelle Obama; Joseph R. Biden Jr. and Hunter Biden; Dr. Anthony S. Fauci; and two female NBC News hosts. \"},{\"@context\":\"http://schema.org\",\"@type\":\"ImageObject\",\"url\":\"https://static01.nyt.com/images/2020/10/19/us/politics/19campaign/19campaign-mediumSquareAt3X.jpg\",\"height\":1800,\"width\":1800,\"caption\":\"In Arizona on Monday, President Trump aired grievances against people including former President Barack Obama and Michelle Obama; Joseph R. Biden Jr. and Hunter Biden; Dr. Anthony S. Fauci; and two female NBC News hosts. \"}],\"mainEntityOfPage\":\"https://www.nytimes.com/2020/10/19/us/politics/trump-ads-biden-election.html\",\"url\":\"https://www.nytimes.com/2020/10/19/us/politics/trump-ads-biden-election.html\",\"inLanguage\":\"en\",\"author\":[{\"@context\":\"http://schema.org\",\"@type\":\"Person\",\"url\":\"https://www.nytimes.com/by/maggie-haberman\",\"name\":\"Maggie Haberman\"},{\"@context\":\"http://schema.org\",\"@type\":\"Person\",\"url\":\"https://www.nytimes.com/by/shane-goldmacher\",\"name\":\"Shane Goldmacher\"},{\"@context\":\"http://schema.org\",\"@type\":\"Person\",\"url\":\"https://www.nytimes.com/by/michael-crowley\",\"name\":\"Michael Crowley\"}],\"dateModified\":\"2020-10-20T01:22:07.000Z\",\"datePublished\":\"2020-10-19T22:24:02.000Z\",\"headline\":\"Trump Team Unveils $55 Million Ad Blitz on a Day of Scattershot Attacks\",\"publisher\":{\"@id\":\"https://www.nytimes.com/#publisher\"},\"copyrightHolder\":{\"@id\":\"https://www.nytimes.com/#publisher\"},\"sourceOrganization\":{\"@id\":\"https://www.nytimes.com/#publisher\"},\"copyrightYear\":2020,\"isAccessibleForFree\":false,\"hasPart\":{\"@type\":\"WebPageElement\",\"isAccessibleForFree\":false,\"cssSelector\":\".meteredContent\"},\"isPartOf\":{\"@type\":[\"CreativeWork\",\"Product\"],\"name\":\"The New York Times\",\"productID\":\"nytimes.com:basic\"}}</script><script data-rh=\"true\" type=\"application/ld+json\">{\"@context\":\"http://schema.org\",\"@type\":\"NewsMediaOrganization\",\"name\":\"The New York Times\",\"logo\":{\"@context\":\"http://schema.org\",\"@type\":\"ImageObject\",\"url\":\"https://static01.nyt.com/images/misc/NYT_logo_rss_250x40.png\",\"height\":40,\"width\":250},\"url\":\"https://www.nytimes.com/\",\"@id\":\"https://www.nytimes.com/#publisher\",\"diversityPolicy\":\"https://www.nytco.com/diversity-and-inclusion-at-the-new-york-times/\",\"ethicsPolicy\":\"https://www.nytco.com/who-we-are/culture/standards-and-ethics/\",\"masthead\":\"https://www.nytimes.com/interactive/2019/admin/the-new-york-times-masthead.html\",\"foundingDate\":\"1851-09-18\",\"sameAs\":\"https://en.wikipedia.org/wiki/The_New_York_Times\"}</script><script data-rh=\"true\" type=\"application/ld+json\">{\"@context\":\"http://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@context\":\"http://schema.org\",\"@type\":\"ListItem\",\"name\":\"U.S.\",\"position\":1,\"item\":\"https://www.nytimes.com/section/us\"},{\"@context\":\"http://schema.org\",\"@type\":\"ListItem\",\"name\":\"Politics\",\"position\":2,\"item\":\"https://www.nytimes.com/section/politics\"}]}</script></body></html>",
+   "expected": {
+    "author": "Maggie Haberman; Shane Goldmacher; Michael Crowley",
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_json_extraction[organization-legal-name]",
+  "params": {
+   "page": "<html><body><script data-rh=\"true\" type=\"application/ld+json\">{\"@context\":\"http://schema.org\",\"@type\":\"Organization\",\"legalName\":\"Safety Insurance Group, Inc.\",\"alternateName\":[\"Safety Insurance\",\"Safety Insurance Company\"],\"foundingDate\":\"1979\",\"url\":\"https://www.safetyinsurance.com\",\"logo\":\"https://www.safetyinsurance.com/images/base/png/safety_logo.png\",\"sameAs\":[\"https://www.facebook.com/safetyinsurance\",\"https://twitter.com/safetyins\",\"https://www.linkedin.com/company/safety-insurance\",\"https://plus.google.com/+safetyinsurance/\",\"https://www.youtube.com/channel/UCcSbxDPCiLjpXSu-Y67aRvQ\"],\"contactPoint\":[{\"@type\":\"ContactPoint\",\"telephone\":\"+1-800-951-0200\",\"contactType\":\"customer service\",\"contactOption\":\"TollFree\",\"areaServed\":\"US\",\"hoursAvailable\":\"Mo-Fr 08:15-16:30\"},{\"@type\":\"ContactPoint\",\"telephone\":\"+1-617-951-0600\",\"contactType\":\"customer service\",\"areaServed\":\"US\",\"hoursAvailable\":\"Mo-Fr 08:15-16:30\"}],\"address\":{\"@type\":\"PostalAddress\",\"addressLocality\":\"Boston\",\"addressRegion\":\"MA\",\"streetAddress\":\"20 Custom House Street\",\"postalCode\":\"02110\"}}</script></body></html>",
+   "expected": {
+    "sitename": "Safety Insurance Group, Inc."
+   }
+  }
+ },
+ {
+  "id": "test_json_extraction[perthnow-itemprop-author]",
+  "params": {
+   "page": "<html><body><script data-rh=\"true\" type=\"application/ld+json\">{\"@context\":\"http://schema.org\",\"@type\":\"NewsArticle\",\"mainEntityOfPage\":{\"@type\":\"WebPage\",\"@id\":\"https://www.perthnow.com.au/news/government-defends-graphic-covid-19-ad-after-backlash-c-3376985\"},\"dateline\":null,\"publisher\":{\"@type\":\"Organization\",\"name\":\"PerthNow\",\"url\":\"https://www.perthnow.com.au\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://www.perthnow.com.au/static/publisher-logos/publisher-logo-60px-high.png\",\"width\":575,\"height\":60}},\"keywords\":[\"News\",\"News\",\"Australia\",\"Politics\",\"Federal Politics\",\"News\",\"TAS News\"],\"articleSection\":\"News\",\"headline\":\"Government defends graphic Covid-19 ad after backlash\",\"description\":\"A graphic COVID-19 ad showing a young woman apparently on the verge of death has prompted a backlash, but the government insists it wasn’t done lightly.\",\"dateCreated\":\"2021-07-12T00:11:50.000Z\",\"datePublished\":\"2021-07-12T00:11:50.000Z\",\"dateModified\":\"2021-07-12T01:25:20.617Z\",\"isAccessibleForFree\":\"True\",\"articleBody\":\"The man tasked with co-ordinating Australia&rsquo;s Covid-19 vaccine rollout insists a confronting ad depicting a woman on the verge of death was not run lightly. The 30-second clip, depicting a woman apparently in her 20s or 30s gasping for air on a hospital bed, was filmed last year, but the federal government held off running it as no outbreak was deemed serious enough to warrant it. The government has been forced to defend the ad, reminiscent of the &ldquo;Grim Reaper&rdquo; HIV ads in the 1980s, after it prompted a backlash over claims it was too confronting. A more temperate series of ads, depicting arms on ordinary Australians with the moniker &ldquo;Arm Yourself&rdquo;, began last week, but Covid-19 taskforce commander Lieutenant General John Frewen said the escalating situation in Sydney called for a more explicit response. &ldquo;It is absolutely confronting and we didn&rsquo;t use it lightly. There was serious consideration given to whether it was required and we took expert advice,&rdquo; he told Today on Monday. &ldquo;It is confronting but leaves people in no doubt about the seriousness of getting Covid, and it seeks to have people stay home, get tested and get vaccinated as quickly as they can.&rdquo; NSW on Sunday confirmed another 77 cases, 31 of which had been in the community while infectious, and Premier Gladys Berejiklian warned she would be &ldquo;shocked&rdquo; if the number did not exceed 100 on Monday. General Frewen said the &ldquo;concerning situation&rdquo; had prompted the government to shift an additional 300,000 doses to NSW over the coming fortnight. &ldquo;The Delta variant is proving to be very difficult to contain, so we&rsquo;re working very closely with NSW authorities and standing ready to help them in any way we can,&rdquo; he said. Agriculture Minister David Littleproud said the ad was designed to shock Sydneysiders into action as the situation deteriorated. &ldquo;This is about shooting home that this is a serious situation and can get anybody. The fact we&rsquo;re actually debating this I think says to me that the campaign we&rsquo;ve approved is working,&rdquo; he said. The age of the woman in the ad has sparked controversy, with most younger Australians still ineligible to receive their vaccine. But with 11 of the 52 people in hospital across NSW under 35, Labor frontbencher Tanya Plibersek warned the Delta variant was &ldquo;hitting younger people as well&rdquo;. Labor had long demanded a national Covid-19 advertising campaign, which Ms Plibersek said was delayed as a result of the government&rsquo;s sluggish vaccine rollout. &ldquo;Perhaps the reason it&rsquo;s taken so long is if you encourage people to go and get vaccinated, you&rsquo;ve got to have enough of the vaccine available. We simply haven&rsquo;t; we&rsquo;ve been absolutely behind the eight ball in getting another vaccine for Australians,&rdquo; she told Sunrise. Labor frontbencher Chris Bowen, whose western Sydney electorate was in the grip of the outbreak, said the issue was &ldquo;not vaccine hesitancy so much, it&rsquo;s vaccine scarcity&rdquo;. He accepted there was a role for &ldquo;pointing out the consequences of not getting vaccinated&rdquo; to those that were hesitant about the jab, but said the new campaign lacked the &ldquo;creative spark&rdquo; of the Grim Reaper ads. &ldquo;That was a very tough message, a very stark message, but in a very creative way. I think the government really needs to rethink this advertising campaign from scratch; it&rsquo;s too late, and it&rsquo;s pretty low impact,&rdquo; he told ABC radio. He also dismissed the &ldquo;Arm Yourself&rdquo; campaign as &ldquo;very low energy&rdquo;. &ldquo;I don&rsquo;t think that&rsquo;s going to have any impact,&rdquo; he said.\",\"image\":[{\"@type\":\"ImageObject\",\"url\":\"https://images.perthnow.com.au/publication/C-3376985/6c07502f73bdccd45d879356219c325574873a6d-16x9-x0y444w1151h647.jpg\",\"width\":1151,\"height\":647},{\"@type\":\"ImageObject\",\"url\":\"https://images.perthnow.com.au/publication/C-3376985/6c07502f73bdccd45d879356219c325574873a6d-4x3-x0y336w1151h863.jpg\",\"width\":1151,\"height\":863}],\"thumbnailUrl\":\"https://images.perthnow.com.au/publication/C-3376985/6c07502f73bdccd45d879356219c325574873a6d-16x9-x0y444w1151h647.jpg\",\"url\":\"https://www.perthnow.com.au/news/government-defends-graphic-covid-19-ad-after-backlash-c-3376985\",\"author\":{\"@type\":\"Organization\",\"name\":\"NCA NewsWire\"},\"name\":\"Government defends graphic Covid-19 ad after backlash\"}</script><span itemprop=\"author name\">Jenny Smith</span></span></body></html>",
+   "expected": {
+    "author": "Jenny Smith",
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_json_extraction[cnn-html-author]",
+  "params": {
+   "page": "<html><body><script data-rh=\"true\" type=\"application/ld+json\">{\"@context\":\"http://schema.org/\",\"@type\":\"NewsArticle\",\"mainEntityOfPage\":{\"@type\":\"WebPage\",\"@id\":\"https://google.com/article\"},\"description\":\"At least three people have died after a shooting Monday night at Michigan State University, police said. Follow for live updates.\",\"publisher\":{\"@type\":\"Organization\",\"name\":\"CNN\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://dynaimage.cdn.cnn.com/cnn/q_auto,h_60/%2F%2Fcdn.cnn.com%2Fcnn%2F.e%2Fimg%2F4.0%2Flogos%2Fcnn_logo_social.jpg\"}},\"url\":\"https://www.cnn.com/us/live-news/michigan-state-university-shooting-updates-2-13-23/index.html\",\"headline\":\"Live updates: Michigan State University shooting, East Lansing campus\",\"image\":{\"@type\":\"ImageObject\",\"url\":\"https://cdn.cnn.com/cnnnext/dam/assets/230213183317-01-michigan-state-shooting-0213-super-tease.jpg\",\"height\":\"1100\",\"width\":\"619\"},\"datePublished\":\"2023-02-14T02:46:42Z\",\"dateModified\":\"2023-02-14T07:17:52Z\",\"author\":{\"@type\":\"Person\",\"name\":\"By <a href=\"/profiles/amir-vera\">Amir Vera</a>, Seán Federico O'Murchú, <a href=\"/profiles/tara-subramaniam\">Tara Subramaniam</a> and Adam Renton, CNN\"},\"speakable\":{\"@type\":\"SpeakableSpecification\",\"cssSelector\":[\".speakable\"]}}</script></body></html>",
+   "expected": {
+    "author": "Amir Vera; Seán Federico O'Murchú; Tara Subramaniam; Adam Renton; CNN",
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_json_extraction[traveltomorrow-graph]",
+  "params": {
+   "page": {
+    "$surrogates": "3c68746d6c3e3c626f64793e3c73637269707420646174612d72683d22747275652220747970653d226170706c69636174696f6e2f6c642b6a736f6e223e7b2240636f6e74657874223a2268747470733a2f2f736368656d612e6f7267222c22406772617068223a5b7b224074797065223a224f7267616e697a6174696f6e222c22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f236f7267616e697a6174696f6e222c226e616d65223a2254726176656c20746f6d6f72726f77222c2275726c223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f222c2273616d654173223a5b2268747470733a2f2f7777772e66616365626f6f6b2e636f6d2f74726176656c746f6d6f72726f772e6575222c2268747470733a2f2f7777772e696e7374616772616d2e636f6d2f74726176656c746f6d6f72726f772e65752f222c2268747470733a2f2f7777772e6c696e6b6564696e2e636f6d2f636f6d70616e792f74726176656c746f6d6f72726f772f222c2268747470733a2f2f747769747465722e636f6d2f54726176656c546f6d6f72726f7758225d2c226c6f676f223a7b224074797065223a22496d6167654f626a656374222c22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f236c6f676f222c22696e4c616e6775616765223a22656e2d4742222c2275726c223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f77702d636f6e74656e742f75706c6f6164732f323032302f30352f6c6f676f2d74726176656c2d746f6d6f72726f772d766572746963616c2e706e67222c227769647468223a333530382c22686569676874223a313135342c2263617074696f6e223a2254726176656c20746f6d6f72726f77227d2c22696d616765223a7b22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f236c6f676f227d7d2c7b224074797065223a2257656253697465222c22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f2377656273697465222c2275726c223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f222c226e616d65223a2254726176656c20546f6d6f72726f77222c226465736372697074696f6e223a22222c227075626c6973686572223a7b22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f236f7267616e697a6174696f6e227d2c22706f74656e7469616c416374696f6e223a5b7b224074797065223a22536561726368416374696f6e222c22746172676574223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f3f733d7b7365617263685f7465726d5f737472696e677d222c2271756572792d696e707574223a227265717569726564206e616d653d7365617263685f7465726d5f737472696e67227d5d2c22696e4c616e6775616765223a22656e2d4742227d2c7b224074797065223a22496d6167654f626a656374222c22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f747261646974696f6e616c2d616e642d636c6173736963616c2d6d757369632d66726f6d2d6b617a616b687374616e2d746f2d6869742d6272757373656c732f237072696d617279696d616765222c22696e4c616e6775616765223a22656e2d4742222c2275726c223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f77702d636f6e74656e742f75706c6f6164732f323032332f30332f323930353236325f6e65772e6a706567222c227769647468223a313830302c22686569676874223a313237347d2c7b224074797065223a2257656250616765222c22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f747261646974696f6e616c2d616e642d636c6173736963616c2d6d757369632d66726f6d2d6b617a616b687374616e2d746f2d6869742d6272757373656c732f2377656270616765222c2275726c223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f747261646974696f6e616c2d616e642d636c6173736963616c2d6d757369632d66726f6d2d6b617a616b687374616e2d746f2d6869742d6272757373656c732f222c226e616d65223a22547261646974696f6e616c20616e6420636c6173736963616c206d757369632066726f6d204b617a616b687374616e20746f20686974204272757373656c73202d2054726176656c20546f6d6f72726f77222c226973506172744f66223a7b22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f2377656273697465227d2c227072696d617279496d6167654f6650616765223a7b22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f747261646974696f6e616c2d616e642d636c6173736963616c2d6d757369632d66726f6d2d6b617a616b687374616e2d746f2d6869742d6272757373656c732f237072696d617279696d616765227d2c22646174655075626c6973686564223a22323032332d30332d32325431313a34363a30312b30303a3030222c22646174654d6f646966696564223a22323032332d30332d32325431323a32393a35342b30303a3030222c22696e4c616e6775616765223a22656e2d4742222c22706f74656e7469616c416374696f6e223a5b7b224074797065223a2252656164416374696f6e222c22746172676574223a5b2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f747261646974696f6e616c2d616e642d636c6173736963616c2d6d757369632d66726f6d2d6b617a616b687374616e2d746f2d6869742d6272757373656c732f225d7d5d7d2c7b224074797065223a2241727469636c65222c22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f747261646974696f6e616c2d616e642d636c6173736963616c2d6d757369632d66726f6d2d6b617a616b687374616e2d746f2d6869742d6272757373656c732f2361727469636c65222c226973506172744f66223a7b22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f747261646974696f6e616c2d616e642d636c6173736963616c2d6d757369632d66726f6d2d6b617a616b687374616e2d746f2d6869742d6272757373656c732f2377656270616765227d2c22617574686f72223a7b22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f232f736368656d612f706572736f6e2f3739336561333263666334653363306438393164646630303265643165613265227d2c22686561646c696e65223a22547261646974696f6e616c20616e6420636c6173736963616c206d757369632066726f6d204b617a616b687374616e20746f20686974204272757373656c73222c22646174655075626c6973686564223a22323032332d30332d32325431313a34363a30312b30303a3030222c22646174654d6f646966696564223a22323032332d30332d32325431323a32393a35342b30303a3030222c226d61696e456e746974794f6650616765223a7b22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f747261646974696f6e616c2d616e642d636c6173736963616c2d6d757369632d66726f6d2d6b617a616b687374616e2d746f2d6869742d6272757373656c732f2377656270616765227d2c227075626c6973686572223a7b22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f236f7267616e697a6174696f6e227d2c22696d616765223a7b22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f747261646974696f6e616c2d616e642d636c6173736963616c2d6d757369632d66726f6d2d6b617a616b687374616e2d746f2d6869742d6272757373656c732f237072696d617279696d616765227d2c2261727469636c6553656374696f6e223a2243756c747572652c4d757369632ceda0bcedb7a7eda0bcedb7aa2042656c6769756d222c22696e4c616e6775616765223a22656e2d4742227d2c7b224074797065223a22506572736f6e222c22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f232f736368656d612f706572736f6e2f3739336561333263666334653363306438393164646630303265643165613265222c226e616d65223a224465626f726168204f27446f6e6f67687565222c22696d616765223a7b224074797065223a22496d6167654f626a656374222c22406964223a2268747470733a2f2f74726176656c746f6d6f72726f772e636f6d2f23706572736f6e6c6f676f222c22696e4c616e6775616765223a22656e2d4742222c2275726c223a22687474703a2f2f322e67726176617461722e636f6d2f6176617461722f32373436376537376636323530366634313961396662653665656637353063343f733d393626643d6d6d26723d67222c2263617074696f6e223a224465626f726168204f27446f6e6f67687565227d2c226465736372697074696f6e223a224465626f726168204fe28099446f6e6f67687565206973206120427269746973682d4972697368207772697465722077686f20686173206c6976656420696e2074686520554b2c204672616e636520616e642042656c6769756d2e20536865206861732074726176656c6c656420616c6c206f7665722074686520776f726c6420616e6420776f726b656420696e2063617220626f647920726570616972732c20696e207468652062657374206669736820e280986ee2809920636869702073686f7020696e204272696768746f6e2c20616e64206265656e206120676f7068657220696e206120636f6d65647920636c75622c2061732077656c6c206173206120746561636865722e20536865e2809973206120706173742077696e6e6572206f662074686520436f6d6d6f6e7765616c74682042726f616463617374696e67204173736f63696174696f6e2053686f72742053746f7279205072697a652e204865722064c3a9627574206e6f76656c2c20536561206f6620426f6e65732c20776173207075626c6973686564206279204c6567656e6420507265737320696e203230313920616e6420636f6d6573206f757420696e204765726d616e7920696e20323032312e20466f6c6c6f77204465626f726168206f6e205477697474657220616e6420496e7374616772616d2e227d5d7d3c2f7363726970743e3c2f626f64793e3c2f68746d6c3e"
+   },
+   "expected": {
+    "author": "Deborah O'Donoghue",
+    "pagetype": "website"
+   }
+  }
+ },
+ {
+  "id": "test_json_extraction[dailymail]",
+  "params": {
+   "page": "<html><body><script data-rh=\"true\" type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"dateModified\":\"2022-10-18T07:02:26+0100\",\"image\":{\"@type\":\"ImageObject\",\"url\":\"https://i.dailymail.co.uk/1s/2022/10/18/06/63581747-0-image-a-54_1666070195906.jpg\",\"height\":\"1146\",\"width\":\"1908\"},\"author\":[{\"@type\":\"Person\",\"name\":\"Sam McPhee\"},{\"@type\":\"Person\",\"name\":\"¿\ttara Cosoleto\"}],\"video\":{\"width\":1024,\"height\":576,\"uploadDate\":\"2022-10-16T23:49:15+0100\",\"contentUrl\":\"https://videos.dailymail.co.uk/video/backup/2022/10/16/8580444913529736888/1024x576_MP4_8580444913529736888.mp4\",\"name\":\"Today weather crew catches looters rifling through evacuated home\",\"thumbnailUrl\":\"https://i.dailymail.co.uk/1s/2022/10/16/23/63534109-0-image-a-21_1665960603330.jpg\",\"duration\":\"PT00M28S\",\"@type\":\"VideoObject\",\"description\":\"Today weather presenter Tim Davies and his camera crew catch looters in face masks and hoodies rifling through an evacuated home in Maribyrnong, Melbourne: 'It's a sickening sight'\"},\"id\":\"https://www.dailymail.co.uk/news/article-11326469/Victoria-floods-Echuca-looters-steal-sandbags-item-towns-work-waters-bay.html\",\"mainEntityOfPage\":{\"@type\":\"WebPage\",\"@id\":\"https://www.dailymail.co.uk/news/article-11326469/Victoria-floods-Echuca-looters-steal-sandbags-item-towns-work-waters-bay.html\",\"name\":\"Victoria floods: Echuca looters steal sandbags item as towns work to keep waters at bay\",\"headline\":\"Victoria floods: Echuca looters steal sandbags item as towns work to keep waters at bay\",\"image\":\"https://i.dailymail.co.uk/1s/2022/10/18/06/63581747-0-image-a-54_1666070195906.jpg\",\"url\":\"https://www.dailymail.co.uk/news/article-11326469/Victoria-floods-Echuca-looters-steal-sandbags-item-towns-work-waters-bay.html\",\"mainEntity\":{\"@type\":\"Thing\",\"name\":\"Victoria floods: Echuca looters steal sandbags item as towns work to keep waters at bay\"}},\"name\":\"Victoria floods: Echuca looters steal sandbags item as towns work to keep waters at bay\",\"articleBody\":\"Looters stealing sandbags from outside flood-affected homes in Victoria. Echuca woman Abby said hundreds of bags disappeared from cousin's house. Channel Nine weatherman also caught group of men looting family home. More wet weather is due for Victoria for the remainder of the week\",\"publisher\":{\"@type\":\"Organization\",\"name\":\"Daily Mail\",\"sameAs\":[\"DailyMail\",\"https://www.facebook.com/DailyMail\",\"https://twitter.com/MailOnline\",\"https://www.youtube.com/user/MailOnlineVideo\",\"https://www.instagram.com/dailymail/\",\"https://www.snapchat.com/discover/Daily-Mail/8392137033\",\"https://flipboard.com/@DailyMailUS\",\"https://www.pinterest.co.uk/dailymail/\"],\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://i.dailymail.co.uk/i/sitelogos/sd-dailymail.png\",\"width\":\"600\",\"height\":\"60\"},\"address\":{\"@type\":\"PostalAddress\",\"streetAddress\":\"Northcliffe House, 2 Derry Street\",\"addressLocality\":\"London\",\"addressRegion\":\"London\",\"postalCode\":\"W8 5TT\",\"addressCountry\":{\"@type\":\"Country\",\"name\":\"GB\"}}},\"datePublished\":\"2022-10-18T07:02:26+0100\",\"@type\":\"NewsArticle\",\"description\":\"Shameful looters have resorted to stealing the sandbags protecting homes in Victoria as the state braces for more heavy rainfall.\",\"headline\":\"Victoria floods: Echuca looters steal sandbags item as towns work to keep waters at bay\"}</script></body></html>",
+   "expected": {
+    "author": "Sam McPhee; Tara Cosoleto",
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[bvoltaire-graph]",
+  "params": {
+   "page": "<html><body><script type=\"application/ld+json\" class=\"yoast-schema-graph\">{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"WebPage\",\"@id\":\"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/#webpage\",\"url\":\"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/\",\"name\":\"Jean Sévillia : \"L'État français et l'État algérien doivent reconnaître les crimes commis des deux côtés\" - Boulevard Voltaire\",\"datePublished\":\"2018-09-13T12:21:13+00:00\",\"dateModified\":\"2018-09-14T12:33:14+00:00\",\"inLanguage\":\"fr-FR\"},{\"@type\":\"Article\",\"@id\":\"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/#article\",\"isPartOf\":{\"@id\":\"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/#webpage\"},\"author\":{\"@id\":\"https://www.bvoltaire.fr/#/schema/person/96c0ed8f089950c46afc2044cb23e8da\"},\"headline\":\"Jean Sévillia : &#8220;L&#8217;État français et l&#8217;État algérien doivent reconnaître les crimes commis des deux côtés&#8221;\",\"datePublished\":\"2018-09-13T12:21:13+00:00\",\"dateModified\":\"2018-09-14T12:33:14+00:00\",\"mainEntityOfPage\":{\"@id\":\"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/#webpage\"},\"publisher\":{\"@id\":\"https://www.bvoltaire.fr/#organization\"},\"image\":{\"@id\":\"https://www.bvoltaire.fr/jean-sevillia-letat-francais-et-letat-algerien-doivent-reconnaitre-les-crimes-commis-des-deux-cotes/#primaryimage\"},\"keywords\":\"Guerre d'Algérie\",\"articleSection\":\"Audio,Editoriaux,Entretiens,Histoire\",\"inLanguage\":\"fr-FR\"},{\"@type\":\"Person\",\"@id\":\"https://www.bvoltaire.fr/#/schema/person/96c0ed8f089950c46afc2044cb23e8da\",\"name\":\"Jean Sévillia\",\"image\":{\"@type\":\"ImageObject\",\"@id\":\"https://www.bvoltaire.fr/#personlogo\",\"inLanguage\":\"fr-FR\",\"url\":\"https://secure.gravatar.com/avatar/1dd0ad5cb1fc3695880af1725477b22e?s=96&d=mm&r=g\",\"caption\":\"Jean Sévillia\"},\"description\":\"Rédacteur en chef adjoint au Figaro Magazine, membre du comité scientifique du Figaro Histoire, et auteur de biographies et d’essais historiques.\",\"sameAs\":[\"https://www.bvoltaire.fr/\"]}]}</script></body></html>",
+   "expected": {
+    "author": "Jean Sévillia",
+    "pagetype": "webpage"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[broken-article]",
+  "params": {
+   "page": "<html><body><script type=\"application/ld+json\" class=\"yoast-schema-graph\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\",\"name\":\"Example Article\",\"description\":\"This is an example article.\",\"datePublished\":\"2023-06-14\".,\"dateModified\":\"2023-06-14\",\"author\":{\"@type\":\"Person\",\"name\":\"John Doe\"},\"publisher\":{\"@type\":\"Organization\",\"name\":\"Example Publisher\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://www.example.com/logo.png\"}},\"image\":{\"@type\":\"ImageObject\",\"url\":\"https://www.example.com/article-image.jpg\",\"width\":800,\"height\":600},\"mainEntityOfPage\":{\"@type\":\"WebPage\",\"@id\":\"https://www.example.com/article\"},\"url\":\"https://www.example.com/article\"}</script></body></html>",
+   "expected": {
+    "author": "John Doe",
+    "pagetype": "article",
+    "title": "Example Article"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[liveblog-blogposting-update]",
+  "params": {
+   "page": "<html><body><script type=\"application/ld+json\" class=\"yoast-schema-graph\">{\"@context\":\"https://schema.org\",\"@type\":\"LiveBlogPosting\",\"url\":\"https://example.com/liveblog/123\",\"headline\":\"Example Live Blog\",\"datePublished\":\"2023-06-14T09:00:00Z\",\"dateModified\":\"2023-06-14T10:30:00Z\",\"articleBody\":\"This is the live blog update content.\",\"liveBlogUpdate\":[{\"@type\":\"BlogPosting\",\"headline\":\"Breaking News: Example Article\",\"articleBody\":\"This is the content of the example article.\",\"datePublished\":\"2023-06-14T10:00:00Z\",\"dateModified\":\"2023-06-14T10:15:00Z\",\"author\":{\"@type\":\"Person\",\"name\":\"John Doe\"}}]}</script></body></html>",
+   "expected": {
+    "author": "John Doe",
+    "pagetype": "blogposting",
+    "title": "Breaking News: Example Article"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[webpage-name]",
+  "params": {
+   "page": "<html><body><script type=\"application/ld+json\" class=\"yoast-schema-graph\">{\"@context\":\"https://schema.org\",\"@type\":\"WebPage\",\"name\":\"Example Webpage\",\"headline\":\"Example Webpage\",\"datePublished\":\"2023-06-14\",\"dateModified\":\"2023-06-14\",\"description\":\"This is an example webpage.\",\"author\":{\"@type\":\"Person\",\"name\":\"John Doe\"},\"publisher\":{\"@type\":\"Organization\",\"name\":\"https://www.example.com\",\"logo\":{\"@type\":\"ImageObject\",\"url\":\"https://www.example.com/logo.jpg\",\"width\":600,\"height\":60}},\"image\":{\"@type\":\"ImageObject\",\"url\":\"https://www.example.com/webpage-image.jpg\",\"width\":800,\"height\":600}}</script></body></html>",
+   "expected": {
+    "sitename": "Example Webpage"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[liveblog-update-object]",
+  "params": {
+   "page": "<html><head><script type=\"application/ld+json\">{\"@context\": \"http://schema.org\", \"@type\": \"LiveBlogPosting\", \"@id\": \"http://techcrunch.com/2015/03/08/apple-watch-event-live-blog\", \"about\": {\"@type\": \"Event\", \"startDate\": \"2015-03-09T13:00:00-07:00\", \"name\": \"Apple Spring Forward Event\"}, \"coverageStartTime\": \"2015-03-09T11:30:00-07:00\", \"coverageEndTime\": \"2015-03-09T16:00:00-07:00\", \"headline\": \"Apple Spring Forward Event Live Blog\", \"description\": \"Welcome to live coverage of the Apple Spring Forward \\u2026\", \"liveBlogUpdate\": {\"@type\": \"BlogPosting\", \"headline\": \"Coming this April, HBO NOW will be available exclusively in the U.S. on Apple TV and the App Store.\", \"datePublished\": \"2015-03-09T13:08:00-07:00\", \"articleBody\": \"It's $14.99 a month.<br> And for a limited time, \\u2026\"},}</script></head><body/></html>",
+   "expected": {
+    "title": "Apple Spring Forward Event Live Blog",
+    "pagetype": "liveblogposting"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[liveblog-broken-update-list]",
+  "params": {
+   "page": "\n<html><body>\n<script type=\"application/ld+json\">\n{\n  \"@context\":\"http://schema.org\",\n  \"@type\":\"LiveBlogPosting\",\n  \"@id\":\"http://techcrunch.com/2015/03/08/apple-watch-event-live-blog\",\n  \"about\":{\n    \"@type\":\"Event\",\n    \"startDate\":\"2015-03-09T13:00:00-07:00\",\n    \"name\":\"Apple Spring Forward Event\"\n  },\n  \"coverageStartTime\":\"2015-03-09T11:30:00-07:00\",\n  \"coverageEndTime\":\"2015-03-09T16:00:00-07:00\",\n  \"headline\":\"Apple Spring Forward Event Live Blog\",\n  \"description\":\"Welcome to live coverage of the Apple Spring Forward …\",\n    \"liveBlogUpdate\": [\n    {\n      \"@type\":\"BlogPosting\",\n      \"headline\":\"iPhone is growing at nearly twice the rate of the rest of the smartphone market.\",\n      \"datePublished\":\"2015-03-09T13:13:00-07:00\",\n      \"image\":\"http://images.apple.com/live/2015-mar-event/images/573cb_xlarge_2x.jpg\"\n    },\n    {\n      \"@type\":\"BlogPosting\",\n      \"headline\":\"See the new flagship Apple Retail Store in West Lake, China.\",\n      \"datePublished\":\"2015-03-09T13:17:00-07:00\",\n      \"video\":{\n        \"@type\":\"VideoObject\",\n        \"thumbnail\":\"http://images.apple.com/live/2015-mar-event/images/908d2e_large_2x.jpg\"\n    },\n  ]\n}\n</script>\n</body></html>",
+   "expected": {
+    "title": "Apple Spring Forward Event Live Blog",
+    "pagetype": "liveblogposting"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[liveblog-no-update]",
+  "params": {
+   "page": "<html><head><script type=\"application/ld+json\">{\"@context\": \"http://schema.org\", \"@type\": \"LiveBlogPosting\", \"@id\": \"http://techcrunch.com/2015/03/08/apple-watch-event-live-blog\", \"about\": {\"@type\": \"Event\", \"startDate\": \"2015-03-09T13:00:00-07:00\", \"name\": \"Apple Spring Forward Event\"}, \"coverageStartTime\": \"2015-03-09T11:30:00-07:00\", \"coverageEndTime\": \"2015-03-09T16:00:00-07:00\", \"headline\": \"Apple Spring Forward Event Live Blog\", \"description\": \"Welcome to live coverage of the Apple Spring Forward \\u2026\"}</script></head><body/></html>",
+   "expected": {
+    "title": "Apple Spring Forward Event Live Blog",
+    "pagetype": "liveblogposting"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[socialmediaposting]",
+  "params": {
+   "page": "\n<html><body>\n    <script type=\"application/ld+json\">\n        {\n            \"@context\": \"https://schema.org\",\n            \"@type\": \"socialmediaposting\",\n            \"name\": \"The Hitchhiker's Guide to the Galaxy\",\n            \"genre\": \"comedy science fiction\",\n            \"startDate\": \"1979-10-12\",\n            \"endDate\": \"1992-10-12\",\n            \"abstract\": \"Earthman Arthur Dent is saved by his friend, Ford Prefect—an alien researcher for the titular Hitchhiker's Guide to the Galaxy, which provides info on every planet in the galaxy—from the Earth just before it is destroyed by the alien Vogons.\",\n            \"author\": {\n                \"@type\": \"Person\",\n                \"givenName\": \"Douglas\",\n                \"familyName\": \"Adams\",\n                \"additionalName\": \"Noel\",\n                \"birthDate\": \"1952-03-11\",\n                \"birthPlace\": {\n                    \"@type\": \"Place\",\n                    \"address\": \"Cambridge, Cambridgeshire, England\"\n                },\n                \"deathDate\": \"2001-05-11\",\n                \"deathPlace\": {\n                    \"@type\": \"Place\",\n                    \"address\": \"Highgate Cemetery, London, England\"\n                }\n            }\n        }\n    </script>\n</script>\n</body></html>",
+   "expected": {
+    "author": "Douglas Noel Adams",
+    "pagetype": "socialmediaposting"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[null-categories]",
+  "params": {
+   "page": "\n<html><body>\n    <script type=\"application/ld+json\">\n        {\n            \"@context\":\"https://schema.org\",\n            \"@graph\":[\n                {\n                    \"@type\": \"Article\",\n                    \"author\":{\n                        \"name\":\"John Smith\"\n                    },\n                    \"keywords\": [\n                        \"SAFC\",\n                        \"Warwick Thornton\"\n                    ],\n                    \"articleSection\": [\n                        null\n                    ],\n                    \"inLanguage\": \"en-AU\"\n                }\n            ]\n        }\n    </script>\n</script>\n</body></html>",
+   "expected": {
+    "categories": [],
+    "pagetype": "article"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[7news]",
+  "params": {
+   "page": "\n<html><body>\n    <script type=\"application/ld+json\">\n        {\n            \"@context\":\"http://schema.org\",\n            \"@type\":\"WebPage\",\n            \"url\":\"https://7news.com.au/sport/golf/mickelson-comments-hurt-new-league-norman-c-6658099\",\n            \"name\":\"Mickelson comments hurt new league: Norman | 7NEWS\",\n            \"alternateName\":\"7NEWS\",\n            \"author\":{\n                \"@type\":\"Person\",\n                \"name\":\"7NEWS\"\n            },\n            \"description\":\"Greg Norman says a host of the world's top golfers were set to be involved in his new Saudi-funded golf league until Phil Mikelson's controversial comments.\",\n            \"publisher\":{\n                \"@type\":\"Organization\",\n                \"name\":\"7NEWS\",\n                \"url\":\"https://7news.com.au\",\n                \"logo\":{\n                \"@type\":\"ImageObject\",\n                \"url\":\"https://7news.com.au/static/social-images/publisher-logo-60px-high.png\",\n                \"width\":600,\n                \"height\":60\n                }\n            },\n            \"image\":{\n                \"@type\":\"ImageObject\",\n                \"url\":\"https://7news.com.au/static/social-images/share-400x400.png\",\n                \"width\":400,\n                \"height\":400\n            }\n        }\n    </script>\n    <script type=\"application/ld+json\">\n        {\n            \"@context\":\"http://schema.org\",\n            \"@type\":\"NewsArticle\",\n            \"mainEntityOfPage\":{\n                \"@type\":\"WebPage\",\n                \"@id\":\"https://7news.com.au/sport/golf/mickelson-comments-hurt-new-league-norman-c-6658099\"\n            },\n            \"dateline\":\"Sydney, AU\",\n            \"publisher\":{\n                \"@type\":\"Organization\",\n                \"name\":\"7NEWS\",\n                \"url\":\"https://7news.com.au\",\n                \"logo\":{\n                \"@type\":\"ImageObject\",\n                \"url\":\"https://7news.com.au/static/social-images/publisher-logo-60px-high.png\",\n                \"width\":600,\n                \"height\":60\n            }\n            },\n            \"keywords\":[\n                \"Sport\",\n                \"Golf\"\n            ],\n            \"articleSection\":\"Golf\",\n            \"headline\":\"Mickelson comments hurt new league: Norman\",\n            \"description\":\"Greg Norman says a host of the world's top golfers were set to be involved in his new Saudi-funded golf league until Phil Mikelson's controversial comments.\",\n            \"dateCreated\":\"2022-05-02T23:20:48.000Z\",\n            \"datePublished\":\"2022-05-02T23:20:48.000Z\",\n            \"dateModified\":\"2022-05-02T23:20:50.493Z\",\n            \"isAccessibleForFree\":true,\n            \"isPartOf\":{\n                \"@type\":[\n                    \"CreativeWork\",\n                    \"Product\"\n                ],\n                \"name\":\"7NEWS\",\n                \"productID\":\"7news.com.au:everyday_digital\"\n            },\n            \"articleBody\":\"Greg Norman has declared that Phil Mickelson's controversial comments complicated matters for the lucrative new golf league he is fronting that is backed by Saudi Arabian investment. \"There's no question (it) hurt. It hurt a lot of aspects,\" Norman told ESPN. \"It hurt the PGA Tour. It hurt us. It hurt the game of golf. It hurt Phil. So yeah, across all fronts. It wasn't just specifically to us. But it definitely created negative momentum against us.\" Two-time major championship winner Norman is the CEO of the LIV Golf Invitational Series, formerly known as the Super Golf League. As the venture was trying to get rolling, comments from Mickelson published on February 15, after a November interview with author Alan Shipnuck, caused a firestorm. Mickelson referenced the killing of Washington Post reporter Jamal Khashoggi and called the Saudi Arabians \"scary motherf***ers to get involved with.\" He went on to explain why he still had interest in joining the Saudi-backed league. \"(They) have a horrible record on human rights,\" Mickelson was said, according to Shipnuck. \"They execute people over there for being gay. Knowing all of this, why would I even consider it? Because this is a once-in-a-lifetime opportunity to reshape how the PGA Tour operates. \"They've been able to get by with manipulative, coercive, strong-arm tactics because we, the players, had no recourse.\" Norman said on Monday that nearly one third of the top 50 players in the world were committed to playing in the new golf tour. When Mickelson's comments were revealed, many top players instead reaffirmed their commitment to playing on the PGA Tour. \"Quite honestly, we were ready to launch (in February),\" Norman said to ESPN. \"We had enough players in our strength of field, or minimal viable product, ready to come on board. \"And when all of that happened, everybody got the jitters, and the PGA Tour threatened people with lifetime bans and stuff like that.\" Originally set to be a 14-event schedule, the LIV Golf Invitational Series has been restructured to an eight tournament season. Of those, five are expected to take place in the United States with a total of $255 million ($A361m) in prize money. Mickelson has since filed a request to play in an event that conflicts with the PGA Tour, signalling his desire to still play in the LIV Golf Invitational Series. A June 9-11 tournament is set for London and will be open to 48 players set to compete on 12 four-man teams. \"I've been very pleasantly surprised,\" Norman said. \"What has been talked about in the media and what is reality are two different things. \"We know what's happening with a lot of interest expressed. \"From an expectation standpoint, we've got a lot of interest from significantly named players.\"\",\n            \"image\":[\n            {\n                \"@type\":\"ImageObject\",\n                \"url\":\"https://images.7news.com.au/publication/C-6658099/47ef62deeb56ad4e91bde98237459c3c66dec3e9-16x9-x0y0w1280h720.jpg\",\n                \"width\":1280,\n                \"height\":720\n            },\n            {\n                \"@type\":\"ImageObject\",\n                \"url\":\"https://images.7news.com.au/publication/C-6658099/47ef62deeb56ad4e91bde98237459c3c66dec3e9-4x3-x160y0w960h720.jpg\",\n                \"width\":960,\n                \"height\":720\n            }\n            ],\n            \"thumbnailUrl\":\"https://images.7news.com.au/publication/C-6658099/47ef62deeb56ad4e91bde98237459c3c66dec3e9-16x9-x0y0w1280h720.jpg\",\n            \"url\":\"https://7news.com.au/sport/golf/mickelson-comments-hurt-new-league-norman-c-6658099\",\n            \"author\":[\n            {\n                \"@type\":\"Person\",\n                \"@id\":\"/profile/digital-staff\",\n                \"jobTitle\":\"Writer\",\n                \"name\":\"Digital Staff\",\n                \"publishingPrinciples\":null,\n                \"description\":\"Journalist from the 7NEWS.com.au team.\",\n                \"sameas\":[\n                ],\n                \"image\":null\n                }\n            ],\n            \"name\":\"Mickelson comments hurt new league: Norman\"\n            }\n    </script>\n</script>\n</body></html>",
+   "expected": {
+    "title": "Mickelson comments hurt new league: Norman",
+    "sitename": "7NEWS",
+    "author": "Digital Staff",
+    "categories": [
+     "Golf"
+    ],
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[abc-news]",
+  "params": {
+   "page": "\n<html><body>\n    <script type=\"application/ld+json\">\n        {\n            \"@context\":\"http://schema.org\",\n            \"@type\":\"NewsArticle\",\n            \"author\":[\n                {\n                    \"@type\":\"Person\",\n                    \"name\":\"Bill Birtles\"\n                }\n            ],\n            \"dateModified\":\"2022-05-02T17:58:24+00:00\",\n            \"datePublished\":\"2022-05-02T17:58:24+00:00\",\n            \"description\":\"Some Australians caught up in Shanghai's extreme five-week lockdown say the Australian government has done little to help its citizens in distress, and they're pleading with Canberra to arrange charter flights to get them home. \",\n            \"headline\":\"Australians stuck in Shanghai's COVID lockdown beg consular officials to help them flee\",\n            \"image\":{\n                \"@type\":\"ImageObject\",\n                \"height\":485,\n                \"url\":\"https://live-production.wcms.abc-cdn.net.au/e4c2d55eac0a18fae458413c45915787?impolicy=wcms_crop_resize&cropH=608&cropW=1080&xPos=0&yPos=38&width=862&height=485\",\n                \"width\":862\n            },\n            \"keywords\":\"\",\n            \"mainEntityOfPage\":\"https://www.abc.net.au/news/2022-05-03/australians-in-shanghai-lockdown-voice-frustration/101031126\",\n            \"publisher\":{\n                \"@type\":\"Organization\",\n                \"name\":\"ABC News\",\n                \"logo\":{\n                    \"@type\":\"ImageObject\",\n                    \"height\":60,\n                    \"url\":\"https://www.abc.net.au/res/abc/logos/amp-news-logo-60x240.png\",\n                    \"width\":240\n                }\n            }\n        }\n    </script>\n</script>\n</body></html>",
+   "expected": {
+    "title": "Australians stuck in Shanghai's COVID lockdown beg consular officials to help them flee",
+    "author": "Bill Birtles",
+    "sitename": "ABC News",
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[nytimes-two-blocks]",
+  "params": {
+   "page": "\n<html><body>\n    <script type=\"application/ld+json\">\n    {\n        \"@context\":\"http://schema.org\",\n        \"@type\":\"NewsArticle\",\n        \"description\":\"The city moved into the medium risk level, known as yellow, as it sees a troubling increase in cases and the mayor weighs bringing back some restrictions.\",\n        \"image\":[\n            {\n                \"@context\":\"http://schema.org\",\n                \"@type\":\"ImageObject\",\n                \"url\":\"https://static01.nyt.com/images/2022/05/02/multimedia/02nyvirus-alert2/02nyvirus-alert2-videoSixteenByNineJumbo1600.jpg\",\n                \"height\":900,\n                \"width\":1600,\n                \"caption\":\"Herald Square in Manhattan on Monday. New York City entered the yellow coronavirus risk level, meaning cases rose above 200 per 100,000 residents per week.\"\n            },\n            {\n                \"@context\":\"http://schema.org\",\n                \"@type\":\"ImageObject\",\n                \"url\":\"https://static01.nyt.com/images/2022/05/02/multimedia/02nyvirus-alert2/02nyvirus-alert2-superJumbo.jpg\",\n                \"height\":1366,\n                \"width\":2048,\n                \"caption\":\"Herald Square in Manhattan on Monday. New York City entered the yellow coronavirus risk level, meaning cases rose above 200 per 100,000 residents per week.\"\n            },\n            {\n                \"@context\":\"http://schema.org\",\n                \"@type\":\"ImageObject\",\n                \"url\":\"https://static01.nyt.com/images/2022/05/02/multimedia/02nyvirus-alert2/02nyvirus-alert2-mediumSquareAt3X.jpg\",\n                \"height\":1801,\n                \"width\":1800,\n                \"caption\":\"Herald Square in Manhattan on Monday. New York City entered the yellow coronavirus risk level, meaning cases rose above 200 per 100,000 residents per week.\"\n            }\n        ],\n        \"mainEntityOfPage\":\"https://www.nytimes.com/2022/05/02/nyregion/nyc-coronavirus-yellow-risk-level.html\",\n        \"url\":\"https://www.nytimes.com/2022/05/02/nyregion/nyc-coronavirus-yellow-risk-level.html\",\n        \"inLanguage\":\"en\",\n        \"author\":[\n            {\n                \"@context\":\"http://schema.org\",\n                \"@type\":\"Person\",\n                \"url\":\"https://www.nytimes.com/by/sharon-otterman\",\n                \"name\":\"Sharon Otterman\"\n            },\n            {\n                \"@context\":\"http://schema.org\",\n                \"@type\":\"Person\",\n                \"url\":\"https://www.nytimes.com/by/emma-g-fitzsimmons\",\n                \"name\":\"Emma G. Fitzsimmons\"\n            }\n        ],\n        \"dateModified\":\"2022-05-02T20:21:32.149Z\",\n        \"datePublished\":\"2022-05-02T14:31:28.000Z\",\n        \"headline\":\"New York City Enters Higher Coronavirus Risk Level as Case Numbers Rise\",\n        \"publisher\":{\n            \"@id\":\"https://www.nytimes.com/#publisher\"\n        },\n        \"copyrightHolder\":{\n            \"@id\":\"https://www.nytimes.com/#publisher\"\n        },\n        \"sourceOrganization\":{\n            \"@id\":\"https://www.nytimes.com/#publisher\"\n        },\n        \"copyrightYear\":2022,\n        \"isAccessibleForFree\":false,\n        \"hasPart\":{\n            \"@type\":\"WebPageElement\",\n            \"isAccessibleForFree\":false,\n            \"cssSelector\":\".meteredContent\"\n        },\n        \"isPartOf\":{\n            \"@type\":[\n                \"CreativeWork\",\n                \"Product\"\n            ],\n            \"name\":\"The New York Times\",\n            \"productID\":\"nytimes.com:basic\"\n        }\n    }\n    </script>\n    <script type=\"application/ld+json\">\n        {\n            \"@context\":\"http://schema.org\",\n            \"@type\":\"NewsMediaOrganization\",\n            \"name\":\"The New York Times\",\n            \"logo\":{\n                \"@context\":\"http://schema.org\",\n                \"@type\":\"ImageObject\",\n                \"url\":\"https://static01.nyt.com/images/misc/NYT_logo_rss_250x40.png\",\n                \"height\":40,\n                \"width\":250\n            },\n            \"url\":\"https://www.nytimes.com/\",\n            \"@id\":\"https://www.nytimes.com/#publisher\",\n            \"diversityPolicy\":\"https://www.nytco.com/diversity-and-inclusion-at-the-new-york-times/\",\n            \"ethicsPolicy\":\"https://www.nytco.com/who-we-are/culture/standards-and-ethics/\",\n            \"masthead\":\"https://www.nytimes.com/interactive/2020/09/08/admin/the-new-york-times-masthead.html\",\n            \"foundingDate\":\"1851-09-18\",\n            \"sameAs\":\"https://en.wikipedia.org/wiki/The_New_York_Times\"\n        }\n    </script>\n</script>\n</body></html>",
+   "expected": {
+    "title": "New York City Enters Higher Coronavirus Risk Level as Case Numbers Rise",
+    "author": "Sharon Otterman; Emma G Fitzsimmons",
+    "sitename": "The New York Times",
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[uol-list]",
+  "params": {
+   "page": "\n<html><body>\n    <script type=\"application/ld+json\">\n        [\n            {\n                \"@type\":\"NewsArticle\",\n                \"@context\":\"http://schema.org\",\n                \"headline\":\"Decreto permite que consumidor cancele serviços de empresas via WhatsApp\",\n                \"description\":\"O governo federal estabeleceu mudanças nas regras do SAC (Serviço de Atendimento ao Consumidor). Uma das principais alterações é a obrigação das empresas em disponibilizarem a possibilidade de cancelamento de algum serviço através do mesmo canal em que oc\",\n                \"author\":{\n                    \"name\":\"Caio Mello\",\n                    \"@type\":\"Person\",\n                    \"url\":\"https://uol.com.br/\"\n                },\n                \"publisher\":{\n                    \"@type\":\"Organization\",\n                    \"name\":\"UOL\",\n                    \"url\":\"https://www.uol.com.br\",\n                    \"logo\":{\n                        \"@type\":\"ImageObject\",\n                        \"url\":\"https://conteudo.imguol.com.br/uolamp/UOL_logo_156x60.png\",\n                        \"width\":156,\n                        \"height\":60\n                    }\n                },\n                \"url\":\"https://economia.uol.com.br/noticias/redacao/2022/05/02/empresas-devem-permitir-cancelamento-pelo-whatsapp-a-partir-de-outubro.htm\",\n                \"mainEntityOfPage\":\"https://economia.uol.com.br/noticias/redacao/2022/05/02/empresas-devem-permitir-cancelamento-pelo-whatsapp-a-partir-de-outubro.htm\",\n                \"image\":[\n                    \"https://conteudo.imguol.com.br/c/noticias/82/2022/01/28/telegram-e-whatsapp-na-tela-do-celular-smartphone-wechat-aps-de-mensageria-mensagem-1643388540478_v2_1x1.jpg\",\n                    \"https://conteudo.imguol.com.br/c/noticias/82/2022/01/28/telegram-e-whatsapp-na-tela-do-celular-smartphone-wechat-aps-de-mensageria-mensagem-1643388540478_v2_3x4.jpg\",\n                    \"https://conteudo.imguol.com.br/c/noticias/82/2022/01/28/telegram-e-whatsapp-na-tela-do-celular-smartphone-wechat-aps-de-mensageria-mensagem-1643388540478_v2_4x3.jpg\"\n                ],\n                \"datePublished\":\"2022-05-02T15:40:13-03:00\",\n                \"dateModified\":\"2022-05-02T17:52:35-03:00\"\n            }\n        ]\n    </script>\n</script>\n</body></html>",
+   "expected": {
+    "title": "Decreto permite que consumidor cancele serviços de empresas via WhatsApp",
+    "author": "Caio Mello",
+    "sitename": "UOL"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[thelocal]",
+  "params": {
+   "page": "\n<html><body>\n    <script type=\"application/ld+json\">\n        {\n            \"@context\": \"http://schema.org\",\n            \"@type\": \"NewsArticle\",\n            \"mainEntityOfPage\": \"https://www.thelocal.de/20190402/12-words-and-phrases-to-help-you-show-off-in-hamburg/\",\n            \"headline\": \"12 words and phrases you need to survive in Hamburg\",\n            \"datePublished\": \"2019-04-02T10:18:44+02:00\",\n            \"dateModified\": \"2022-05-02T16:48:55+02:00\",\n            \"description\": \"Hamburg is a pretty cosmopolitan place, and you won’t have any problem speaking Hochdeutsch around town. But traditionally, people in the city speak Hamburger Platt, and it&#39;s still very much alive.\",\n            \"keywords\": [\"language\",\"hamburg\"],\n            \"isAccessibleForFree\": true,\n            \"author\": {\n                \"@type\": \"Person\",\n                \"name\": \"Alexander Johnstone\",\n                \"email\": \"news@thelocal.de\",\n                \"url\": \"https://www.thelocal.de\"\n            },\n            \"publisher\": {\n                \"@type\": \"Organization\",\n                \"name\": \"The Local\",\n                \"logo\": {\n                    \"@type\": \"ImageObject\",\n                    \"url\": \"https://www.thelocal.de/wp-content/themes/thelocal/assets/images/the-local-network-logo-300x60.png\",\n                    \"width\": 300,\n                    \"height\": 60\n                }\n            },\n            \"isPartOf\": {\n              \"@type\": [\"CreativeWork\", \"Product\"],\n              \"name\" : \"Membership of The Local\",\n              \"productID\": \"thelocal.de:member\"\n            },\n            \"image\": {\n                \"@type\": \"ImageObject\",\n                \"url\": \"https://apiwp.thelocal.com/wp-content/uploads/2019/04/c99168bc66462f0a1ae0472c449af4b5c28c9652c1ccf7cb961a8d8cf77b147b.jpg\",\n                \"width\": 1500,\n                \"height\": 1000\n            },\n            \"articleBody\": \"<p><i>Hamburger Platt</i> a quirky variation of Low Saxon (<i>Niederdeutsch</i>), a language which is spoken in northern Germany and eastern parts of the Netherlands.</p><p>It is estimated that are around <a href=\"http://www.hamburg.de/stadtleben/4108598/plattdeutsch-geschichte/\" target=\"_blank\" rel=\"noopener noreferrer\">six million people in eight different German states speak Low Saxon, and around 100,000 speak it in Hamburg itself.</a></p><p><strong>SEE ALSO:<a href=\"https://www.thelocal.de/20190321/local-knowledge-an-insiders-guide-to-life-in-hamburg\"> Local knowledge: an insider guide to life in Hamburg</a></strong></p><p>But it’s on the rise, especially among the young. Some schools teach it from first grade, and there’s even a Hip-Hop group “De fofftig Penns” (“Die fünfzig Pfennige” or \"50 cents\" as pfennig was a former currency) that raps in Plattdeutsch.</p><p>So we thought we should get started on some Hamburger Platt too.</p><p>Here’s a little list of words and phrases to get you started, so that next time you go to Hamburg, you can start to fit in like a true local:</p><p><strong>1. Moin (hello)</strong></p><p><i>Moin</i>, also sometimes <i>moin moin </i>covers a lot of different greetings, as it can mean <i>Guten Morgen</i>, <i>Guten Tag</i> and even <i>Guten Abend</i>. How simple!</p><p><img class=\"size-full wp-image-687931\" src=\"https://apiwp.thelocal.com/wp-content/uploads/2019/04/275024014-scaled.jpg\" alt=\"A shop in Hamburg with the sign 'Moin' outside. \" width=\"2560\" height=\"1673\" /></p><div class=\"post-thumbnail-credit\">A shop in Hamburg with the sign 'Moin' outside. Photo: picture alliance/dpa | Axel Heimken</div><p><strong>2. Schnacken (chat)</strong></p><p><i>Schnack</i> is also the word for chit-chat, and someone who speaks Plattdeutsch could be described as a <i>Plattschnacker</i>.</p><div class=\"ml-manual-widget-container\" style=\"height: 50px; border: 1px solid #c3c3c3; background-color: #dedede;\">Manual widget for ML (class=\"ml-manual-widget-container\")</div><p><strong>3. Macker (lad)</strong></p><p>This means a lad or a mate or even a boyfriend. Or you could try the slang term <i>Digga</i>, which is more equivalent to <i>Alter</i>, meaning dude or man, and has become pretty cool recently.</p><p><strong>4. Klock (clock)</strong></p><p>You probably could've guessed this one. It shows how close some of the words are to English. There isn't always that much difference between the Low Saxon and the Anglo Saxon (which is the route of much of the English language).</p><p><strong>5. Schmöken (smoke)</strong></p><p>Another one that just sounds like English in a German accent! When you're in Hamburg you'll see people <i>schnacken</i> while they <i>schmöken</i> outside a restaurant.</p><p><strong>6. Büx (trousers)</strong></p><p><span style=\"font-size: 10px;\"><i><img style=\"width: 640px; height: 383px;\" src=\"https://www.thelocal.com/wp-content/uploads/2019/04/1511264772_1481025162_buex.jpg\" alt=\"\" />A man holds up a huge pair of </i>Büx<i> at the Hamburg tailor's Herrenkleidung Policke, which makes suits for all sizes imaginable. Photo: DPA</i></span></p><p>Perhaps not one you'll use everyday, but there's also the related verb <i>utbüxen,</i> which means to slip away or escape.</p><p><strong>7. Mall (mad)</strong></p><p>You may well hear \"Bist du mall?!\" being bounded around, which means \"Are you out of you mind?!\"</p><p><strong>8. Sabbelknoken (mobile phone)</strong></p><p>It's definitely a bit of a mouthful, but it is still used by some in Hamburg, and literally translates as a \"mouth bone/limb\".</p><p><strong>9. Wat is de Klock? (What’s the time?)</strong></p><p>You don't need to be Sherlock to deduce this one either, as it sounds like broken English, but it could come in pretty useful on a visit.</p><p><strong>10. En mol Lütt un Lütt (a beer and a schnapps)</strong></p><p>Here's where you might need Sherlock. This is a classic order in a traditional Hamburg pub, but who would have thought that asking for two Lütt could get you both a beer and a shot?</p><p><strong>11. In’n Tüddel koomm (get confused)</strong></p><p>This one almost sounds like what it means, and you almost have to yodel to say it. If you by mistake stumbled into Herbertstraße off the Reeperbahn, you may well <i>in'n Tüddel koomm</i>.</p><p><strong>12. Du bist mein Schietbüdel (you’re my darling)</strong></p><p>And finally one for if you find the right person in Hamburg. It's become really popular in the last few years, and although it used to be an insult, it's now used as a term of endearment. </p>\"\n          }\n    </script>\n</script>\n</body></html>",
+   "expected": {
+    "title": "12 words and phrases you need to survive in Hamburg",
+    "author": "Alexander Johnstone",
+    "sitename": "The Local",
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[a16z-graph]",
+  "params": {
+   "page": "\n<html><body>\n    <script type=\"application/ld+json\">\n        {\n            \"@context\": \"https://schema.org\",\n            \"@graph\": [\n                {\n                    \"@type\": \"WebSite\",\n                    \"@id\": \"https://a16z.com/#website\",\n                    \"url\": \"https://a16z.com/\",\n                    \"name\": \"Andreessen Horowitz\",\n                    \"potentialAction\": {\n                        \"@type\": \"SearchAction\",\n                        \"target\": \"https://a16z.com/?s={search_term_string}\",\n                        \"query-input\": \"required name=search_term_string\"\n                    }\n                },\n                {\n                    \"@type\": \"ProfilePage\",\n                    \"@id\": \"https://a16z.com/author/ben-horowitz/#webpage\",\n                    \"url\": \"https://a16z.com/author/ben-horowitz/\",\n                    \"inLanguage\": \"en-US\",\n                    \"name\": \"- Andreessen Horowitz\",\n                    \"isPartOf\": {\n                        \"@id\": \"https://a16z.com/#website\"\n                    }\n                },\n                {\n                    \"@type\": [\n                        \"Person\"\n                    ],\n                    \"@id\": \"https://a16z.com/#/schema/person/2022059d3b1b2ba8b3464ff2cc2e4165\",\n                    \"name\": null,\n                    \"image\": {\n                        \"@type\": \"ImageObject\",\n                        \"@id\": \"https://a16z.com/#authorlogo\",\n                        \"url\": \"https://secure.gravatar.com/avatar/?s=96&d=identicon&r=g\"\n                    },\n                    \"sameAs\": [],\n                    \"mainEntityOfPage\": {\n                        \"@id\": \"https://a16z.com/author/ben-horowitz/#webpage\"\n                    }\n                }\n            ]\n        }\n</script>\n</body></html>",
+   "expected": {
+    "author": null,
+    "sitename": "Andreessen Horowitz",
+    "pagetype": "website"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[no-context-no-type]",
+  "params": {
+   "page": "\n<html><body>\n<script type=\"application/ld+json\">\n{\n  \"about\":{\n    \"@type\":\"Event\",\n    \"startDate\":\"2015-03-09T13:00:00-07:00\",\n    \"name\":\"Apple Spring Forward Event\"\n  },\n}\n</script>\n</body></html>",
+   "expected": {
+    "author": null,
+    "sitename": null,
+    "pagetype": null
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[liveblog-other-context]",
+  "params": {
+   "page": "<html><head><script type=\"application/ld+json\">{\"@context\": \"http://google.com\", \"@type\": \"LiveBlogPosting\", \"@id\": \"http://techcrunch.com/2015/03/08/apple-watch-event-live-blog\", \"about\": {\"@type\": \"Event\", \"startDate\": \"2015-03-09T13:00:00-07:00\", \"name\": \"Apple Spring Forward Event\"}, \"coverageStartTime\": \"2015-03-09T11:30:00-07:00\", \"coverageEndTime\": \"2015-03-09T16:00:00-07:00\", \"headline\": \"Apple Spring Forward Event Live Blog\", \"description\": \"Welcome to live coverage of the Apple Spring Forward \\u2026\", \"liveBlogUpdate\": [{\"@type\": \"BlogPosting\", \"headline\": \"Coming this April, HBO NOW will be available exclusively in the U.S. on Apple TV and the App Store.\", \"datePublished\": \"2015-03-09T13:08:00-07:00\", \"articleBody\": \"It's $14.99 a month.<br> And for a limited time, \\u2026\"}],}</script></head><body/></html>",
+   "expected": {
+    "author": null,
+    "sitename": null,
+    "pagetype": "liveblogposting"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[liveblog-update-list]",
+  "params": {
+   "page": "<html><head><script type=\"application/ld+json\">{\"@context\": \"http://schema.org\", \"@type\": \"LiveBlogPosting\", \"@id\": \"http://techcrunch.com/2015/03/08/apple-watch-event-live-blog\", \"about\": {\"@type\": \"Event\", \"startDate\": \"2015-03-09T13:00:00-07:00\", \"name\": \"Apple Spring Forward Event\"}, \"coverageStartTime\": \"2015-03-09T11:30:00-07:00\", \"coverageEndTime\": \"2015-03-09T16:00:00-07:00\", \"headline\": \"Apple Spring Forward Event Live Blog\", \"description\": \"Welcome to live coverage of the Apple Spring Forward \\u2026\", \"liveBlogUpdate\": [{\"@type\": \"BlogPosting\", \"headline\": \"Coming this April, HBO NOW will be available exclusively in the U.S. on Apple TV and the App Store.\", \"datePublished\": \"2015-03-09T13:08:00-07:00\", \"articleBody\": \"It's $14.99 a month.<br> And for a limited time, \\u2026\"}],}</script></head><body/></html>",
+   "expected": {
+    "title": "Apple Spring Forward Event Live Blog",
+    "pagetype": "liveblogposting"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[bbc-reportage]",
+  "params": {
+   "page": "\n<html><body>\n<script type=\"application/ld+json\">\n{\n        \"@context\": \"http:\\/\\/schema.org\",\n        \"@type\": \"ReportageNewsArticle\",\n        \"url\": \"https:\\/\\/www.bbc.com\\/news\\/entertainment-arts-51582573\",\n        \"publisher\": {\n            \"@type\": \"NewsMediaOrganization\",\n            \"name\": \"BBC News\",\n            \"publishingPrinciples\": \"http:\\/\\/www.bbc.co.uk\\/news\\/help-41670342\",\n            \"logo\": {\n                \"@type\": \"ImageObject\",\n                \"url\": \"https:\\/\\/www.bbc.co.uk\\/news\\/special\\/2015\\/newsspec_10857\\/bbc_news_logo.png?cb=1\"\n            }\n        },\n        \"datePublished\": \"2020-02-21T05:02:18+00:00\",\n        \"dateModified\": \"2020-02-21T05:02:18+00:00\",\n        \"headline\": \"EastEnders' June Brown leaves soap 'for good'\",\n        \"image\": {\n            \"@type\": \"ImageObject\",\n            \"width\": 720,\n            \"height\": 405,\n            \"url\": \"https:\\/\\/ichef.bbci.co.uk\\/news\\/720\\/cpsprodpb\\/B4EE\\/production\\/_110981364_hi057715325.jpg\"\n        },\n        \"thumbnailUrl\": \"https:\\/\\/ichef.bbci.co.uk\\/news\\/208\\/cpsprodpb\\/B4EE\\/production\\/_110981364_hi057715325.jpg\",\n        \"author\": {\n            \"@type\": \"NewsMediaOrganization\",\n            \"name\": \"BBC News\",\n            \"logo\": {\n                \"@type\": \"ImageObject\",\n                \"url\": \"https:\\/\\/www.bbc.co.uk\\/news\\/special\\/2015\\/newsspec_10857\\/bbc_news_logo.png?cb=1\"\n            },\n            \"noBylinesPolicy\": \"http:\\/\\/www.bbc.co.uk\\/news\\/help-41670342#authorexpertise\"\n        },\n        \"mainEntityOfPage\": \"https:\\/\\/www.bbc.com\\/news\\/entertainment-arts-51582573\",\n        \"video\": {\n            \"@type\": \"VideoObject\",\n            \"name\": \"June Brown's 90 years in 90 seconds\",\n            \"description\": \"EastEnders star June Brown - aka Dot Cotton - is turning 90 on Thursday. Here's a 90-second look back at her life.\",\n            \"duration\": \"PT1M36S\",\n            \"thumbnailUrl\": \"https:\\/\\/ichef.bbci.co.uk\\/images\\/ic\\/208x117\\/p04t12n5.jpg\",\n            \"uploadDate\": \"2017-02-15T18:05:00+00:00\"\n        }\n    }\n</script>\n</body></html>",
+   "expected": {
+    "title": "EastEnders' June Brown leaves soap 'for good'",
+    "sitename": "BBC News",
+    "pagetype": "reportagenewsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[article-author-string]",
+  "params": {
+   "page": "\n    <html><body>\n    <script type=\"application/ld+json\">\n    {\n      \"@context\": \"https://schema.org\",\n      \"@type\": \"Article\",\n      \"author\": \"John Doe\",\n      \"interactionStatistic\": [\n        {\n          \"@type\": \"InteractionCounter\",\n          \"interactionService\": {\n            \"@type\": \"WebSite\",\n            \"name\": \"Twitter\",\n            \"url\": \"http://www.twitter.com\"\n          },\n          \"interactionType\": \"https://schema.org/ShareAction\",\n          \"userInteractionCount\": \"1203\"\n        },\n        {\n          \"@type\": \"InteractionCounter\",\n          \"interactionType\": \"https://schema.org/CommentAction\",\n          \"userInteractionCount\": \"78\"\n        }\n      ],\n      \"name\": \"How to Tie a Reef Knot\"\n    }\n    </script>\n    </body></html>",
+   "expected": {
+    "author": "John Doe",
+    "title": "How to Tie a Reef Knot",
+    "pagetype": "article"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[person-name-list]",
+  "params": {
+   "page": "\n    <html><body>\n        <script type=\"application/ld+json\">\n            {\n                \"@context\":\"http://schema.org\",\n                \"@type\":\"NewsArticle\",\n                \"author\":[\n                    {\n                        \"@type\":\"Person\",\n                        \"name\":[\"Bill Birtles\", \"John Smith\"]\n                    }\n                ]\n            }\n        </script>\n    </script>\n    </body></html>",
+   "expected": {
+    "author": "Bill Birtles; John Smith",
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[no-type]",
+  "params": {
+   "page": "\n    <html><body>\n        <script type=\"application/ld+json\">\n        {\n          \"@context\":\"http://schema.org\",\n          \"@id\":\"http://techcrunch.com/2015/03/08/apple-watch-event-live-blog\",\n          \"about\":{\n            \"@type\":\"Event\",\n            \"startDate\":\"2015-03-09T13:00:00-07:00\",\n            \"name\":\"Apple Spring Forward Event\"\n          },\n        }\n        </script>\n    </body></html>",
+   "expected": {
+    "title": null,
+    "sitename": null,
+    "pagetype": null
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[natgeo]",
+  "params": {
+   "page": "\n    <html><body>\n        <script type=\"application/ld+json\">\n        {\n           \"@context\":\"https://schema.org\",\n           \"@graph\":[\n              {\n                 \"@type\":\"Article\",\n                 \"headline\":\"21 Best Beaches in the World\",\n                 \"name\":\"Find perfection in these places where land meets water.\",\n                 \"datePublished\":\"2017-11-11T22:44:12Z\",\n                 \"dateModified\":\"2017-11-11T22:44:12Z\",\n                 \"publisher\":{\n                    \"@type\":\"Organization\",\n                    \"@id\":\"https://www.nationalgeographic.co.uk/\",\n                    \"name\":\"National Geographic\",\n                    \"url\":\"https://www.nationalgeographic.co.uk/\",\n                    \"logo\":{\n                       \"@type\":\"ImageObject\",\n                       \"url\":\"https://www.nationalgeographic.co.uk/images/logo.png\"\n                    }\n                 },\n                 \"author\":{\n                    \"@type\":\"Person\",\n                    \"name\":{\n                       \"@type\":\"Person\",\n                       \"name\":\"Kimberley Lovato\"\n                    }\n                 },\n                 \"mainEntityOfPage\":\"https://www.nationalgeographic.co.uk/travel-and-adventure/21-best-beaches-in-the-world\",\n                 \"image\":{\n                    \"@type\":\"ImageObject\",\n                    \"url\":\"https://static.nationalgeographic.co.uk/files/styles/image_3200/public/playa-del-amor-mexico.jpg?w=1900&h=1259\",\n                    \"width\":1900,\n                    \"height\":1259,\n                    \"author\":{\n                       \"@type\":\"Person\",\n                       \"name\":\"Miguel Naranjo\"\n                    },\n                    \"contributor\":{\n                       \"@type\":\"Person\",\n                       \"name\":\"Miguel Naranjo\"\n                    },\n                    \"caption\":\"People exploring Playa del Amor in Marieta Islands, Mexico\",\n                    \"name\":\"playa-del-amor-mexico.jpg\",\n                    \"alternateName\":\"playa-del-amor-mexico\"\n                 }\n              }\n           ]\n        }\n        </script>\n    </body></html>",
+   "expected": {
+    "title": "Find perfection in these places where land meets water.",
+    "sitename": "National Geographic",
+    "author": "Kimberley Lovato",
+    "pagetype": "article"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json[empty-type-list]",
+  "params": {
+   "page": "\n    <html>\n    <body>\n        <script type=\"application/ld+json\">\n        {\n            \"@context\": \"http:\\/\\/schema.org\",\n            \"@type\": [],\n            \"publishingPrinciples\": \"https:\\/\\/www.mercurynews.com\\/policies-and-standards\\/\",\n            \"image\": \"https:\\/\\/www.mercurynews.com\\/wp-content\\/uploads\\/2020\\/12\\/EBT-L-OSCAR-1211-18.jpg?w=150&strip=all\",\n            \"headline\": \"Letters: Coddling criminals | Undermining road | Tax dollars | Recount cost | Predicting climate\",\n            \"datePublished\": \"2023-01-16 16:30:41\",\n            \"author\": {\n            \"@type\": \"Person\",\n            \"workLocation\": {\n                \"@type\": \"Place\"\n            },\n            \"contactPoint\": {\n                \"@type\": \"ContactPoint\",\n                \"contactType\": \"Journalist\"\n            },\n            \"sameAs\": [\"https:\\/\\/www.mercurynews.com\\/author\\/jaimoe0\\/\"],\n            \"name\": \"Jaime Welton\"\n            }\n        }\n        </script>\n    </body>\n    </html>\n    ",
+   "expected": {}
+  }
+ },
+ {
+  "id": "test_meta_json[html-entities]",
+  "params": {
+   "page": "\n    <html>\n    <body>\n        <script type=\"application/ld+json\">\n        &#13;{&#13;\"@context\":\"http://schema.org\",&#13;\"@type\":\"WebSite\",&#13;\"url\":\"https://example.com/\",&#13;\"potentialAction\":{&#13;\"@type\":\"SearchAction\",&#13;\"target\":\"https://example.com/?s={search_term_string}\",&#13;\"query-input\":\"required name=search_term_string\"&#13;}&#13;}&#13;\n        </script>\n    </body>\n    </html>\n    ",
+   "expected": {
+    "pagetype": "website"
+   }
+  }
+ },
+ {
+  "id": "test_meta_json_replaces_url_sitename",
+  "params": {}
+ },
+ {
+  "id": "test_json_minify",
+  "params": {}
+ },
+ {
+  "id": "test_extract_meta_json_control_char[]",
+  "params": {
+   "suffix": ""
+  }
+ },
+ {
+  "id": "test_extract_meta_json_control_char[<br>]",
+  "params": {
+   "suffix": "<br>"
+  }
+ },
+ {
+  "id": "test_extract_meta_json_escaped_characters[\"headline\": \"A \\\\u0022quoted\\\\u0022 title\"-expected0]",
+  "params": {
+   "fields": "\"headline\": \"A \\u0022quoted\\u0022 title\"",
+   "expected": {
+    "title": "A \"quoted\" title"
+   }
+  }
+ },
+ {
+  "id": "test_extract_meta_json_escaped_characters[\"headline\": \"A \\\\u0022quoted\\\\u0022\\ntitle\"-expected1]",
+  "params": {
+   "fields": "\"headline\": \"A \\u0022quoted\\u0022\ntitle\"",
+   "expected": {
+    "title": "A \"quoted\" title"
+   }
+  }
+ },
+ {
+  "id": "test_extract_meta_json_escaped_characters[fields2-expected2]",
+  "params": {
+   "fields": "\"headline\": \"Why 3 \\u003c 5\", \"publisher\": {\"@type\": \"Organization\", \"name\": \"<b>Acme</b> \\u003e News\"}",
+   "expected": {
+    "title": "Why 3 < 5",
+    "sitename": "Acme > News"
+   }
+  }
+ },
+ {
+  "id": "test_extract_meta_json_escaped_characters[\"headline\": \"Using Vec&lt;T&gt; in Rust\"-expected3]",
+  "params": {
+   "fields": "\"headline\": \"Using Vec&lt;T&gt; in Rust\"",
+   "expected": {
+    "title": "Using Vec<T> in Rust"
+   }
+  }
+ },
+ {
+  "id": "test_extract_meta_json_escaped_characters[\"headline\": \"3 &lt; 5 and 7 &gt; 2\"-expected4]",
+  "params": {
+   "fields": "\"headline\": \"3 &lt; 5 and 7 &gt; 2\"",
+   "expected": {
+    "title": "3 < 5 and 7 > 2"
+   }
+  }
+ },
+ {
+  "id": "test_extract_meta_json_entities_and_surrogates[Food &amp; Drink-Food & Drink]",
+  "params": {
+   "section": "Food &amp; Drink",
+   "expected": "Food & Drink"
+  }
+ },
+ {
+  "id": "test_extract_meta_json_entities_and_surrogates[Food\\\\ud800-Food]",
+  "params": {
+   "section": "Food\\ud800",
+   "expected": "Food"
+  }
+ },
+ {
+  "id": "test_extract_json_multiple_blocks",
+  "params": {}
+ },
+ {
+  "id": "test_extract_json_null_author",
+  "params": {}
+ },
+ {
+  "id": "test_extract_json_parse_error",
+  "params": {}
+ },
+ {
+  "id": "test_process_parent_keeps_good_sitename",
+  "params": {}
+ },
+ {
+  "id": "test_normalize_authors[None-John Doe-John Doe]",
+  "params": {
+   "current": null,
+   "new": "John Doe",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-abc-Abc]",
+  "params": {
+   "current": null,
+   "new": "abc",
+   "expected": "Abc"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-Steve Steve 123-Steve Steve]",
+  "params": {
+   "current": null,
+   "new": "Steve Steve 123",
+   "expected": "Steve Steve"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-By Steve Steve-Steve Steve]",
+  "params": {
+   "current": null,
+   "new": "By Steve Steve",
+   "expected": "Steve Steve"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-123-None]",
+  "params": {
+   "current": null,
+   "new": "123",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_normalize_authors[Alice; Bob-John Doe-Alice; Bob; John Doe]",
+  "params": {
+   "current": "Alice; Bob",
+   "new": "John Doe",
+   "expected": "Alice; Bob; John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[Alice; Bob-john.doe@example.com-Alice; Bob]",
+  "params": {
+   "current": "Alice; Bob",
+   "new": "john.doe@example.com",
+   "expected": "Alice; Bob"
+  }
+ },
+ {
+  "id": "test_normalize_authors[Alice-www.facebook.com/alice-Alice]",
+  "params": {
+   "current": "Alice",
+   "new": "www.facebook.com/alice",
+   "expected": "Alice"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-Jan Hvizdak, postmaster@aqua-fish.net-Jan Hvizdak]",
+  "params": {
+   "current": null,
+   "new": "Jan Hvizdak, postmaster@aqua-fish.net",
+   "expected": "Jan Hvizdak"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-By Frank Ready fready@centredaily.com-Frank Ready]",
+  "params": {
+   "current": null,
+   "new": "By Frank Ready fready@centredaily.com",
+   "expected": "Frank Ready"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-\\\\u00e9tienne-\\xc9tienne]",
+  "params": {
+   "current": null,
+   "new": "\\u00e9tienne",
+   "expected": "Étienne"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-Jane\\\\uZZ Doe-Jane\\\\uZZ Doe]",
+  "params": {
+   "current": null,
+   "new": "Jane\\uZZ Doe",
+   "expected": "Jane\\uZZ Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-&#233;tienne-\\xc9tienne]",
+  "params": {
+   "current": null,
+   "new": "&#233;tienne",
+   "expected": "Étienne"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-Alice &amp; Bob-Alice; Bob]",
+  "params": {
+   "current": null,
+   "new": "Alice &amp; Bob",
+   "expected": "Alice; Bob"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-<b>John Doe</b>-John Doe]",
+  "params": {
+   "current": null,
+   "new": "<b>John Doe</b>",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-John \\U0001f60a Doe-John Doe]",
+  "params": {
+   "current": null,
+   "new": "John 😊 Doe",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-words by John Doe-John Doe]",
+  "params": {
+   "current": null,
+   "new": "words by John Doe",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-John Doe123-John Doe123]",
+  "params": {
+   "current": null,
+   "new": "John Doe123",
+   "expected": "John Doe123"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-Need2KnowLion-Need2KnowLion]",
+  "params": {
+   "current": null,
+   "new": "Need2KnowLion",
+   "expected": "Need2KnowLion"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-Ralston18 Titan Moderator Oct-Ralston]",
+  "params": {
+   "current": null,
+   "new": "Ralston18 Titan Moderator Oct",
+   "expected": "Ralston"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-John Doe 12 March 2020-John Doe]",
+  "params": {
+   "current": null,
+   "new": "John Doe 12 March 2020",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-John_Doe-John Doe]",
+  "params": {
+   "current": null,
+   "new": "John_Doe",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-John Doe* -John Doe]",
+  "params": {
+   "current": null,
+   "new": "John Doe* ",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-John Doe of John Doe-John Doe]",
+  "params": {
+   "current": null,
+   "new": "John Doe of John Doe",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-John Doe \\u2014 John Doe-John Doe]",
+  "params": {
+   "current": null,
+   "new": "John Doe — John Doe",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-John \"The King\" Doe-John Doe]",
+  "params": {
+   "current": null,
+   "new": "John \"The King\" Doe",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[Smith-John Smith-John Smith]",
+  "params": {
+   "current": "Smith",
+   "new": "John Smith",
+   "expected": "John Smith"
+  }
+ },
+ {
+  "id": "test_normalize_authors[John Smith-Smith-John Smith]",
+  "params": {
+   "current": "John Smith",
+   "new": "Smith",
+   "expected": "John Smith"
+  }
+ },
+ {
+  "id": "test_normalize_authors[John Doe-John Doe-John Doe]",
+  "params": {
+   "current": "John Doe",
+   "new": "John Doe",
+   "expected": "John Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-Jenny Smith on-Jenny Smith]",
+  "params": {
+   "current": null,
+   "new": "Jenny Smith on",
+   "expected": "Jenny Smith"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-Par Jean Dupont le-Jean Dupont]",
+  "params": {
+   "current": null,
+   "new": "Par Jean Dupont le",
+   "expected": "Jean Dupont"
+  }
+ },
+ {
+  "id": "test_normalize_authors[None-Anh To-Anh To]",
+  "params": {
+   "current": null,
+   "new": "Anh To",
+   "expected": "Anh To"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_lines",
+  "params": {}
+ },
+ {
+  "id": "test_normalize_json[Test \\\\nthis-Test this]",
+  "params": {
+   "string": "Test \\nthis",
+   "expected": "Test this"
+  }
+ },
+ {
+  "id": "test_normalize_json[\\\\uD800\\\\uDC00Hello\\\\uDBFF\\\\uDFFF-Hello]",
+  "params": {
+   "string": "\\uD800\\uDC00Hello\\uDBFF\\uDFFF",
+   "expected": "Hello"
+  }
+ },
+ {
+  "id": "test_normalize_json[Test \\u3010ABC\\u3011-Test \\u3010ABC\\u3011]",
+  "params": {
+   "string": "Test 【ABC】",
+   "expected": "Test 【ABC】"
+  }
+ },
+ {
+  "id": "test_normalize_json[Se\\xe1n Federico O'Murch\\xfa-Se\\xe1n Federico O'Murch\\xfa]",
+  "params": {
+   "string": "Seán Federico O'Murchú",
+   "expected": "Seán Federico O'Murchú"
+  }
+ },
+ {
+  "id": "test_extract_json_shapes",
+  "params": {}
+ },
+ {
+  "id": "test_json_webpage_name_across_blocks",
+  "params": {}
+ },
+ {
+  "id": "test_json_article_subtypes[TechArticle]",
+  "params": {
+   "article_type": "TechArticle"
+  }
+ },
+ {
+  "id": "test_json_article_subtypes[DiscussionForumPosting]",
+  "params": {
+   "article_type": "DiscussionForumPosting"
+  }
+ },
+ {
+  "id": "test_json_article_subtypes[Report]",
+  "params": {
+   "article_type": "Report"
+  }
+ },
+ {
+  "id": "test_json_wrapped[//<![CDATA[\\n-\\n//]]>]",
+  "params": {
+   "prefix": "//<![CDATA[\n",
+   "suffix": "\n//]]>"
+  }
+ },
+ {
+  "id": "test_json_wrapped[/*<![CDATA[*/-/*]]>*/]",
+  "params": {
+   "prefix": "/*<![CDATA[*/",
+   "suffix": "/*]]>*/"
+  }
+ },
+ {
+  "id": "test_json_wrapped[<![CDATA[-]]>]",
+  "params": {
+   "prefix": "<![CDATA[",
+   "suffix": "]]>"
+  }
+ },
+ {
+  "id": "test_json_wrapped[<!----->]",
+  "params": {
+   "prefix": "<!--",
+   "suffix": "-->"
+  }
+ },
+ {
+  "id": "test_json_wrapped[ <!-- - --> ]",
+  "params": {
+   "prefix": " <!-- ",
+   "suffix": " --> "
+  }
+ },
+ {
+  "id": "test_json_wrapped[<!-----!>]",
+  "params": {
+   "prefix": "<!--",
+   "suffix": "--!>"
+  }
+ },
+ {
+  "id": "test_json_regex_fallback[schema0-expected0]",
+  "params": {
+   "schema": {},
+   "expected": {
+    "pagetype": null
+   }
+  }
+ },
+ {
+  "id": "test_json_regex_fallback[schema1-expected1]",
+  "params": {
+   "schema": {
+    "@type": [
+     "Thing",
+     "NewsArticle"
+    ]
+   },
+   "expected": {
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_json_regex_fallback[schema2-expected2]",
+  "params": {
+   "schema": {
+    "@type": [
+     "NewsArticle",
+     "WebPage"
+    ]
+   },
+   "expected": {
+    "pagetype": "newsarticle"
+   }
+  }
+ },
+ {
+  "id": "test_json_regex_fallback[schema3-expected3]",
+  "params": {
+   "schema": {
+    "@type": "NewsArticle",
+    "articleSection": [
+     "News",
+     "Politics"
+    ]
+   },
+   "expected": {
+    "categories": [
+     "News",
+     "Politics"
+    ]
+   }
+  }
+ },
+ {
+  "id": "test_json_regex_fallback[schema4-expected4]",
+  "params": {
+   "schema": {
+    "@type": "Thing",
+    "mainEntityOfPage": {
+     "@type": "WebPage"
+    }
+   },
+   "expected": {
+    "pagetype": null
+   }
+  }
+ },
+ {
+  "id": "test_json_regex_fallback_keeps_earlier_values",
+  "params": {}
+ },
+ {
+  "id": "test_json_values[payloads0-expected0]",
+  "params": {
+   "payloads": [
+    {
+     "@context": "https://schema.org",
+     "@type": "NewsArticle",
+     "headline": "Head Line",
+     "publisher": {
+      "name": [
+       "A Site",
+       "B Site"
+      ]
+     }
+    }
+   ],
+   "expected": {
+    "sitename": null,
+    "title": "Head Line"
+   }
+  }
+ },
+ {
+  "id": "test_json_values[payloads1-expected1]",
+  "params": {
+   "payloads": [
+    {
+     "@context": "https://schema.org",
+     "@type": "NewsArticle",
+     "author": {
+      "@type": "Person",
+      "givenName": "Jane",
+      "familyName": "Doe"
+     }
+    }
+   ],
+   "expected": {
+    "author": "Jane Doe"
+   }
+  }
+ },
+ {
+  "id": "test_json_values[payloads2-expected2]",
+  "params": {
+   "payloads": [
+    {
+     "@context": "https://schema.org",
+     "@type": "NewsArticle",
+     "headline": "Head Line",
+     "author": {
+      "@type": "Person",
+      "givenName": "Jane",
+      "familyName": null
+     }
+    }
+   ],
+   "expected": {
+    "title": "Head Line"
+   }
+  }
+ },
+ {
+  "id": "test_json_values[payloads3-expected3]",
+  "params": {
+   "payloads": [
+    {
+     "@context": "https://schema.org",
+     "@type": "NewsArticle",
+     "headline": "Head Line",
+     "author": {
+      "@type": "Person",
+      "givenName": null,
+      "familyName": null
+     }
+    }
+   ],
+   "expected": {
+    "title": "Head Line",
+    "author": null
+   }
+  }
+ },
+ {
+  "id": "test_json_values[payloads4-expected4]",
+  "params": {
+   "payloads": [
+    {
+     "@context": "https://schema.org",
+     "@type": "NewsArticle",
+     "author": {
+      "@type": "Person",
+      "givenName": "Jane",
+      "additionalName": [
+       "M."
+      ],
+      "familyName": "Doe"
+     }
+    }
+   ],
+   "expected": {
+    "author": "Jane Doe"
+   }
+  }
+ },
+ {
+  "id": "test_json_values[payloads5-expected5]",
+  "params": {
+   "payloads": [
+    {
+     "@context": "https://schema.org",
+     "@type": "NewsArticle",
+     "author": {
+      "@type": "Person",
+      "name": "Jane Doe",
+      "givenName": "J."
+     }
+    }
+   ],
+   "expected": {
+    "author": "Jane Doe"
+   }
+  }
+ },
+ {
+  "id": "test_json_values[payloads6-expected6]",
+  "params": {
+   "payloads": [
+    {
+     "@context": "https://schema.org",
+     "@type": "NewsArticle",
+     "articleSection": [
+      "Food &amp; Drink",
+      "<b>News</b>"
+     ]
+    }
+   ],
+   "expected": {
+    "categories": [
+     "Food & Drink",
+     "News"
+    ]
+   }
+  }
+ },
+ {
+  "id": "test_json_values[payloads7-expected7]",
+  "params": {
+   "payloads": [
+    {
+     "@context": "https://schema.org",
+     "@type": 1
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "NewsArticle",
+     "headline": "Head Line"
+    }
+   ],
+   "expected": {
+    "title": "Head Line"
+   }
+  }
+ },
+ {
+  "id": "test_json_values[payloads8-expected8]",
+  "params": {
+   "payloads": [
+    {
+     "@context": "https://schema.org",
+     "@type": [
+      true
+     ]
+    },
+    {
+     "@context": "https://schema.org",
+     "@type": "NewsArticle",
+     "headline": "Head Line"
+    }
+   ],
+   "expected": {
+    "title": "Head Line"
+   }
+  }
+ },
+ {
+  "id": "test_json_values[payloads9-expected9]",
+  "params": {
+   "payloads": [
+    "",
+    {
+     "@context": "https://schema.org",
+     "@type": "NewsArticle",
+     "author": {
+      "@type": "Person",
+      "name": "Jane Doe"
+     }
+    }
+   ],
+   "expected": {
+    "author": "Jane Doe"
+   }
+  }
+ },
+ {
+  "id": "test_json_values[payloads10-expected10]",
+  "params": {
+   "payloads": [
+    {
+     "@context": "https://schema.org",
+     "@graph": [
+      {
+       "@type": "WebPage",
+       "name": [
+        "x"
+       ]
+      },
+      {
+       "@type": "WebPage",
+       "name": "Example Site Online"
+      }
+     ]
+    }
+   ],
+   "expected": {
+    "sitename": "Example Site Online"
+   }
+  }
+ },
+ {
+  "id": "test_json_metadata_robustness",
+  "params": {}
+ },
+ {
+  "id": "test_json_metadata_error_fallback",
+  "params": {}
+ },
+ {
+  "id": "test_json_author_type_arrays[author0-Jane Doe-False]",
+  "params": {
+   "author": {
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": false
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author0-Jane Doe-True]",
+  "params": {
+   "author": {
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": true
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author1-Jane Doe-False]",
+  "params": {
+   "author": {
+    "@type": "Person",
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": false
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author1-Jane Doe-True]",
+  "params": {
+   "author": {
+    "@type": "Person",
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": true
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author2-Jane Doe-False]",
+  "params": {
+   "author": {
+    "@type": [
+     "Person"
+    ],
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": false
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author2-Jane Doe-True]",
+  "params": {
+   "author": {
+    "@type": [
+     "Person"
+    ],
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": true
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author3-Jane Doe-False]",
+  "params": {
+   "author": {
+    "@type": [
+     "Thing",
+     "Person"
+    ],
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": false
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author3-Jane Doe-True]",
+  "params": {
+   "author": {
+    "@type": [
+     "Thing",
+     "Person"
+    ],
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": true
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author4-Jane Doe-False]",
+  "params": {
+   "author": {
+    "@type": [
+     "Person",
+     "Thing"
+    ],
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": false
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author4-Jane Doe-True]",
+  "params": {
+   "author": {
+    "@type": [
+     "Person",
+     "Thing"
+    ],
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": true
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author5-Jane Doe-False]",
+  "params": {
+   "author": {
+    "@type": "person",
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": false
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author5-Jane Doe-True]",
+  "params": {
+   "author": {
+    "@type": "person",
+    "name": "Jane Doe"
+   },
+   "expected": "Jane Doe",
+   "as_array": true
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author6-Example News-False]",
+  "params": {
+   "author": {
+    "@type": "Organization",
+    "name": "Example News"
+   },
+   "expected": "Example News",
+   "as_array": false
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author6-Example News-True]",
+  "params": {
+   "author": {
+    "@type": "Organization",
+    "name": "Example News"
+   },
+   "expected": "Example News",
+   "as_array": true
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author7-Example News-False]",
+  "params": {
+   "author": {
+    "@type": [
+     "Organization"
+    ],
+    "name": "Example News"
+   },
+   "expected": "Example News",
+   "as_array": false
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author7-Example News-True]",
+  "params": {
+   "author": {
+    "@type": [
+     "Organization"
+    ],
+    "name": "Example News"
+   },
+   "expected": "Example News",
+   "as_array": true
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author8-None-False]",
+  "params": {
+   "author": {
+    "@type": [],
+    "name": "Jane Doe"
+   },
+   "expected": null,
+   "as_array": false
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author8-None-True]",
+  "params": {
+   "author": {
+    "@type": [],
+    "name": "Jane Doe"
+   },
+   "expected": null,
+   "as_array": true
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author9-None-False]",
+  "params": {
+   "author": {
+    "@type": null,
+    "name": "Jane Doe"
+   },
+   "expected": null,
+   "as_array": false
+  }
+ },
+ {
+  "id": "test_json_author_type_arrays[author9-None-True]",
+  "params": {
+   "author": {
+    "@type": null,
+    "name": "Jane Doe"
+   },
+   "expected": null,
+   "as_array": true
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[NewsArticle-newsarticle-Person]",
+  "params": {
+   "article_type": "NewsArticle",
+   "pagetype": "newsarticle",
+   "author_type": "Person"
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[NewsArticle-newsarticle-author_type1]",
+  "params": {
+   "article_type": "NewsArticle",
+   "pagetype": "newsarticle",
+   "author_type": [
+    "Person"
+   ]
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[article_type1-newsarticle-Person]",
+  "params": {
+   "article_type": [
+    "NewsArticle"
+   ],
+   "pagetype": "newsarticle",
+   "author_type": "Person"
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[article_type1-newsarticle-author_type1]",
+  "params": {
+   "article_type": [
+    "NewsArticle"
+   ],
+   "pagetype": "newsarticle",
+   "author_type": [
+    "Person"
+   ]
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[article_type2-newsarticle-Person]",
+  "params": {
+   "article_type": [
+    "NewsArticle",
+    "Thing"
+   ],
+   "pagetype": "newsarticle",
+   "author_type": "Person"
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[article_type2-newsarticle-author_type1]",
+  "params": {
+   "article_type": [
+    "NewsArticle",
+    "Thing"
+   ],
+   "pagetype": "newsarticle",
+   "author_type": [
+    "Person"
+   ]
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[article_type3-newsarticle-Person]",
+  "params": {
+   "article_type": [
+    "Thing",
+    "NewsArticle"
+   ],
+   "pagetype": "newsarticle",
+   "author_type": "Person"
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[article_type3-newsarticle-author_type1]",
+  "params": {
+   "article_type": [
+    "Thing",
+    "NewsArticle"
+   ],
+   "pagetype": "newsarticle",
+   "author_type": [
+    "Person"
+   ]
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[article_type4-article-Person]",
+  "params": {
+   "article_type": [
+    "CreativeWork",
+    "Article"
+   ],
+   "pagetype": "article",
+   "author_type": "Person"
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[article_type4-article-author_type1]",
+  "params": {
+   "article_type": [
+    "CreativeWork",
+    "Article"
+   ],
+   "pagetype": "article",
+   "author_type": [
+    "Person"
+   ]
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[article_type5-newsarticle-Person]",
+  "params": {
+   "article_type": [
+    "Thing",
+    "nEwSaRtIcLe"
+   ],
+   "pagetype": "newsarticle",
+   "author_type": "Person"
+  }
+ },
+ {
+  "id": "test_json_article_type_arrays[article_type5-newsarticle-author_type1]",
+  "params": {
+   "article_type": [
+    "Thing",
+    "nEwSaRtIcLe"
+   ],
+   "pagetype": "newsarticle",
+   "author_type": [
+    "Person"
+   ]
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[Person-Example Name-None-None]",
+  "params": {
+   "node_type": "Person",
+   "author": "Example Name",
+   "pagetype": null,
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type1-Example Name-None-None]",
+  "params": {
+   "node_type": [
+    "Person"
+   ],
+   "author": "Example Name",
+   "pagetype": null,
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type2-Example Name-None-None]",
+  "params": {
+   "node_type": [
+    "Thing",
+    "Person"
+   ],
+   "author": "Example Name",
+   "pagetype": null,
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type3-None-None-Example Name]",
+  "params": {
+   "node_type": [
+    "Thing",
+    "Organization"
+   ],
+   "author": null,
+   "pagetype": null,
+   "sitename": "Example Name"
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type4-None-website-Example Name]",
+  "params": {
+   "node_type": [
+    "Thing",
+    "WebSite"
+   ],
+   "author": null,
+   "pagetype": "website",
+   "sitename": "Example Name"
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type5-None-faqpage-None]",
+  "params": {
+   "node_type": [
+    "Thing",
+    "FAQPage"
+   ],
+   "author": null,
+   "pagetype": "faqpage",
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type6-Example Name-None-None]",
+  "params": {
+   "node_type": [
+    "Person",
+    "Article"
+   ],
+   "author": "Example Name",
+   "pagetype": null,
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type7-Nested Author-article-None]",
+  "params": {
+   "node_type": [
+    "Article",
+    "Person"
+   ],
+   "author": "Nested Author",
+   "pagetype": "article",
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type8-None-webpage-Example Name]",
+  "params": {
+   "node_type": [
+    "WebPage",
+    "NewsArticle"
+   ],
+   "author": null,
+   "pagetype": "webpage",
+   "sitename": "Example Name"
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type9-Nested Author-newsarticle-None]",
+  "params": {
+   "node_type": [
+    "NewsArticle",
+    "WebPage"
+   ],
+   "author": "Nested Author",
+   "pagetype": "newsarticle",
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type10-Nested Author-techarticle-None]",
+  "params": {
+   "node_type": [
+    "TechArticle",
+    "Article"
+   ],
+   "author": "Nested Author",
+   "pagetype": "techarticle",
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[DiscussionForumPosting-Nested Author-discussionforumposting-None]",
+  "params": {
+   "node_type": "DiscussionForumPosting",
+   "author": "Nested Author",
+   "pagetype": "discussionforumposting",
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type12-Nested Author-newsarticle-None]",
+  "params": {
+   "node_type": [
+    "NewsArticle",
+    null
+   ],
+   "author": "Nested Author",
+   "pagetype": "newsarticle",
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type13-None-None-None]",
+  "params": {
+   "node_type": [
+    "Thing",
+    "Unknown"
+   ],
+   "author": null,
+   "pagetype": null,
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type14-None-None-None]",
+  "params": {
+   "node_type": [
+    "Thing",
+    null
+   ],
+   "author": null,
+   "pagetype": null,
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[Thing-None-None-None]",
+  "params": {
+   "node_type": "Thing",
+   "author": null,
+   "pagetype": null,
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[node_type16-None-None-None]",
+  "params": {
+   "node_type": [],
+   "author": null,
+   "pagetype": null,
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_json_node_type_arrays[None-None-None-None]",
+  "params": {
+   "node_type": null,
+   "author": null,
+   "pagetype": null,
+   "sitename": null
+  }
+ },
+ {
+  "id": "test_extract_json_processes_list_once",
+  "params": {}
+ },
+ {
+  "id": "test_json_context[\"https://www.schema.org\"-Jane Doe]",
+  "params": {
+   "context": "\"https://www.schema.org\"",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_json_context[[\"https://schema.org\", {\"@language\": \"en\"}]-Jane Doe]",
+  "params": {
+   "context": "[\"https://schema.org\", {\"@language\": \"en\"}]",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_json_context[{\"@vocab\": \"https://schema.org/\"}-Jane Doe]",
+  "params": {
+   "context": "{\"@vocab\": \"https://schema.org/\"}",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_json_context[\"https://example.org\"-None]",
+  "params": {
+   "context": "\"https://example.org\"",
+   "author": null
+  }
+ },
+ {
+  "id": "test_json_context[[]-None]",
+  "params": {
+   "context": "[]",
+   "author": null
+  }
+ },
+ {
+  "id": "test_json_context[{\"@vocab\": \"https://example.org/\"}-None]",
+  "params": {
+   "context": "{\"@vocab\": \"https://example.org/\"}",
+   "author": null
+  }
+ },
+ {
+  "id": "test_json_context[1-None]",
+  "params": {
+   "context": "1",
+   "author": null
+  }
+ },
+ {
+  "id": "test_json_malformed_items[payload0-Jane Doe]",
+  "params": {
+   "payload": "{\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"author\":[null,{\"@type\":\"Person\",\"name\":\"Jane Doe\"}],\"headline\":\"Real Headline\"}",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_json_malformed_items[payload1-Jane Doe]",
+  "params": {
+   "payload": "{\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"author\":[3,{\"@type\":\"Person\",\"name\":\"Jane Doe\"}],\"headline\":\"Real Headline\"}",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_json_malformed_items[payload2-Jane Doe]",
+  "params": {
+   "payload": "[[{\"@type\":\"Thing\"}], {\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"author\":{\"@type\":\"Person\",\"name\":\"Jane Doe\"},\"headline\":\"Real Headline\"}]",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_json_malformed_items[payload3-Jane Doe]",
+  "params": {
+   "payload": "{\"@context\":\"https://schema.org\",\"@graph\":[1, {\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"author\":{\"@type\":\"Person\",\"name\":\"Jane Doe\"},\"headline\":\"Real Headline\"}]}",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_json_malformed_items[payload4-Jane Doe]",
+  "params": {
+   "payload": "[null, {\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"author\":{\"@type\":\"Person\",\"name\":\"Jane Doe\"},\"headline\":\"Real Headline\"}]",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_json_malformed_items[payload5-Jane Doe]",
+  "params": {
+   "payload": "{\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"author\":{\"name\":[\"Jane Doe\", null]},\"headline\":\"Real Headline\"}",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_json_malformed_items[{\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"author\":\"123\",\"headline\":\"Real Headline\"}-None]",
+  "params": {
+   "payload": "{\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"author\":\"123\",\"headline\":\"Real Headline\"}",
+   "author": null
+  }
+ },
+ {
+  "id": "test_json_malformed_items[payload7-John Roe]",
+  "params": {
+   "payload": "{\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"author\":\"{\\\"name\\\": \\\"John Roe\\\"}\",\"headline\":\"Real Headline\"}",
+   "author": "John Roe"
+  }
+ },
+ {
+  "id": "test_json_malformed_items[payload8-Jane Doe; John Roe]",
+  "params": {
+   "payload": "{\"@context\":\"https://schema.org\",\"@type\":\"NewsArticle\",\"author\":\"Jane Doe and John Roe\",\"headline\":\"Real Headline\"}",
+   "author": "Jane Doe; John Roe"
+  }
+ },
+ {
+  "id": "test_json_non_string_values[txt]",
+  "params": {
+   "output_format": "txt"
+  }
+ },
+ {
+  "id": "test_json_non_string_values[xml]",
+  "params": {
+   "output_format": "xml"
+  }
+ },
+ {
+  "id": "test_json_non_string_values[xmltei]",
+  "params": {
+   "output_format": "xmltei"
+  }
+ },
+ {
+  "id": "test_json_non_string_values[html]",
+  "params": {
+   "output_format": "html"
+  }
+ },
+ {
+  "id": "test_json_non_string_values[json]",
+  "params": {
+   "output_format": "json"
+  }
+ },
+ {
+  "id": "test_json_article_section_values[None-categories0]",
+  "params": {
+   "section": null,
+   "categories": []
+  }
+ },
+ {
+  "id": "test_json_article_section_values[3-categories1]",
+  "params": {
+   "section": 3,
+   "categories": []
+  }
+ },
+ {
+  "id": "test_json_article_section_values[section2-categories2]",
+  "params": {
+   "section": [
+    "Weather",
+    null,
+    3
+   ],
+   "categories": [
+    "Weather"
+   ]
+  }
+ },
+ {
+  "id": "test_json_article_image[https://example.org/story.jpg]",
+  "params": {
+   "image": "https://example.org/story.jpg"
+  }
+ },
+ {
+  "id": "test_json_article_image[image1]",
+  "params": {
+   "image": {
+    "@type": "ImageObject",
+    "url": "https://example.org/story.jpg"
+   }
+  }
+ },
+ {
+  "id": "test_json_article_image[image2]",
+  "params": {
+   "image": {
+    "@type": "ImageObject",
+    "contentUrl": "https://example.org/story.jpg"
+   }
+  }
+ },
+ {
+  "id": "test_json_article_image[image3]",
+  "params": {
+   "image": [
+    null,
+    {
+     "url": "https://example.org/story.jpg"
+    }
+   ]
+  }
+ },
+ {
+  "id": "test_json_article_image[image4]",
+  "params": {
+   "image": {
+    "@id": "#photo"
+   }
+  }
+ },
+ {
+  "id": "test_normalize_authors_datelines[Jane Doe in Nadi, Fiji-Jane Doe]",
+  "params": {
+   "byline": "Jane Doe in Nadi, Fiji",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_datelines[Jane Doe reporting from Kyiv-Jane Doe]",
+  "params": {
+   "byline": "Jane Doe reporting from Kyiv",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_datelines[Jane Doe reporting from Kyiv, Ukraine-Jane Doe]",
+  "params": {
+   "byline": "Jane Doe reporting from Kyiv, Ukraine",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_datelines[Jane Doe in Washington, D.C., and John Roe in Paris-Jane Doe; John Roe]",
+  "params": {
+   "byline": "Jane Doe in Washington, D.C., and John Roe in Paris",
+   "expected": "Jane Doe; John Roe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_datelines[Jane Doe in Kuala Lumpur, Malaysia, and John Roe-Jane Doe; John Roe]",
+  "params": {
+   "byline": "Jane Doe in Kuala Lumpur, Malaysia, and John Roe",
+   "expected": "Jane Doe; John Roe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_datelines[Jane Doe in London, John Roe in Paris-Jane Doe; John Roe]",
+  "params": {
+   "byline": "Jane Doe in London, John Roe in Paris",
+   "expected": "Jane Doe; John Roe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_datelines[Jane Doe in Paris, John Roe-Jane Doe; John Roe]",
+  "params": {
+   "byline": "Jane Doe in Paris, John Roe",
+   "expected": "Jane Doe; John Roe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_datelines[Jane Doe in Paris, John Roe, Mary Major-Jane Doe; John Roe; Mary Major]",
+  "params": {
+   "byline": "Jane Doe in Paris, John Roe, Mary Major",
+   "expected": "Jane Doe; John Roe; Mary Major"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[Article written by Surname Name-Surname Name]",
+  "params": {
+   "byline": "Article written by Surname Name",
+   "expected": "Surname Name"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[Reviewed by Surname Name-Surname Name]",
+  "params": {
+   "byline": "Reviewed by Surname Name",
+   "expected": "Surname Name"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[Photos by Surname Name-None]",
+  "params": {
+   "byline": "Photos by Surname Name",
+   "expected": null
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[This article was written by Jane Doe-Jane Doe]",
+  "params": {
+   "byline": "This article was written by Jane Doe",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[View all posts by Jane Doe-Jane Doe]",
+  "params": {
+   "byline": "View all posts by Jane Doe",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[WRITTEN BY Jane Doe-Jane Doe]",
+  "params": {
+   "byline": "WRITTEN BY Jane Doe",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[By Jane Doe-Jane Doe]",
+  "params": {
+   "byline": "By Jane Doe",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[words Jane Doe-Jane Doe]",
+  "params": {
+   "byline": "words Jane Doe",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[von Jane Doe-Jane Doe]",
+  "params": {
+   "byline": "von Jane Doe",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[From Jane Doe-Jane Doe]",
+  "params": {
+   "byline": "From Jane Doe",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[Por Jane Doe-Jane Doe]",
+  "params": {
+   "byline": "Por Jane Doe",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[par Jean Dupont-Jean Dupont]",
+  "params": {
+   "byline": "par Jean Dupont",
+   "expected": "Jean Dupont"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[Door Jan Jansen-Jan Jansen]",
+  "params": {
+   "byline": "Door Jan Jansen",
+   "expected": "Jan Jansen"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[Jane Doe and Photos by John Roe-Jane Doe]",
+  "params": {
+   "byline": "Jane Doe and Photos by John Roe",
+   "expected": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_normalize_authors_credit_prefixes[By-None]",
+  "params": {
+   "byline": "By",
+   "expected": null
+  }
+ }
+]

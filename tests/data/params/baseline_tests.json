@@ -1,0 +1,251 @@
+[
+ {
+  "id": "test_baseline",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_no_nested_element_duplication",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_strategy_fallthrough",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_jsonld_shapes",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_jsonld_content",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_teaser_does_not_shadow_longer_body",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_teaser_used_when_body_shorter",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_description_teaser_tier[Product]",
+  "params": {
+   "teaser_type": "Product"
+  }
+ },
+ {
+  "id": "test_baseline_description_teaser_tier[VideoObject]",
+  "params": {
+   "teaser_type": "VideoObject"
+  }
+ },
+ {
+  "id": "test_baseline_jsonld_double_embed",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_control_chars_tree_input[json_build_body]",
+  "params": {
+   "doc": "<html><head><script type=\"application/ld+json\">{\"articleBody\": \"before\u0001after, with plenty of padding words to pass the one hundred character strategy gate comfortably.\"}</script></head><body></body></html>"
+  }
+ },
+ {
+  "id": "test_baseline_control_chars_tree_input[paragraph_build_body]",
+  "params": {
+   "doc": "<html><body><p>before\u0001after, with plenty of padding words to pass the one hundred character strategy gate comfortably.</p></body></html>"
+  }
+ },
+ {
+  "id": "test_baseline_control_chars_tree_input[default_dump]",
+  "params": {
+   "doc": "<html><body><div>before\u0001after, with plenty of padding words to pass the one hundred character strategy gate comfortably.</div></body></html>"
+  }
+ },
+ {
+  "id": "test_baseline_nested_paragraph_not_duplicated",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_paragraph_dedup_keeps_short_repeats",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_dedup_keeps_cross_boundary_paragraph",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_article_nested_not_duplicated",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_schema_properties",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_discourse_preload",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_discourse_preload_malformed",
+  "params": {}
+ },
+ {
+  "id": "test_build_body_dedupe_cap",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_howto",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_element_input_not_mutated",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_article_dominance",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_minified_block_boundaries",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_drops_interface_controls",
+  "params": {}
+ },
+ {
+  "id": "test_baseline_keeps_a_control_that_swallowed_the_page",
+  "params": {}
+ },
+ {
+  "id": "test_html2txt",
+  "params": {}
+ },
+ {
+  "id": "test_html_markup_detection[<p>-True]",
+  "params": {
+   "text": "<p>",
+   "expected": true
+  }
+ },
+ {
+  "id": "test_html_markup_detection[</div>-True]",
+  "params": {
+   "text": "</div>",
+   "expected": true
+  }
+ },
+ {
+  "id": "test_html_markup_detection[<br/>-True]",
+  "params": {
+   "text": "<br/>",
+   "expected": true
+  }
+ },
+ {
+  "id": "test_html_markup_detection[<BR>-True]",
+  "params": {
+   "text": "<BR>",
+   "expected": true
+  }
+ },
+ {
+  "id": "test_html_markup_detection[<p class='x'>-True]",
+  "params": {
+   "text": "<p class='x'>",
+   "expected": true
+  }
+ },
+ {
+  "id": "test_html_markup_detection[<img src=x/>-True]",
+  "params": {
+   "text": "<img src=x/>",
+   "expected": true
+  }
+ },
+ {
+  "id": "test_html_markup_detection[<p\\nid=x>-True]",
+  "params": {
+   "text": "<p\nid=x>",
+   "expected": true
+  }
+ },
+ {
+  "id": "test_html_markup_detection[a<p>b-True]",
+  "params": {
+   "text": "a<p>b",
+   "expected": true
+  }
+ },
+ {
+  "id": "test_html_markup_detection[<p class>-False]",
+  "params": {
+   "text": "<p class>",
+   "expected": false
+  }
+ },
+ {
+  "id": "test_html_markup_detection[<pa>-False]",
+  "params": {
+   "text": "<pa>",
+   "expected": false
+  }
+ },
+ {
+  "id": "test_html_markup_detection[<custom>-False]",
+  "params": {
+   "text": "<custom>",
+   "expected": false
+  }
+ },
+ {
+  "id": "test_html_markup_detection[a < b and c > d-False]",
+  "params": {
+   "text": "a < b and c > d",
+   "expected": false
+  }
+ },
+ {
+  "id": "test_html_markup_detection[x = <b-False]",
+  "params": {
+   "text": "x = <b",
+   "expected": false
+  }
+ },
+ {
+  "id": "test_baseline_discourse_invalid_posts_falls_back[None]",
+  "params": {
+   "posts": null
+  }
+ },
+ {
+  "id": "test_baseline_discourse_invalid_posts_falls_back[42]",
+  "params": {
+   "posts": 42
+  }
+ },
+ {
+  "id": "test_baseline_discourse_invalid_posts_falls_back[True]",
+  "params": {
+   "posts": true
+  }
+ },
+ {
+  "id": "test_baseline_discourse_invalid_posts_falls_back[not a post list]",
+  "params": {
+   "posts": "not a post list"
+  }
+ },
+ {
+  "id": "test_baseline_discourse_invalid_posts_falls_back[posts4]",
+  "params": {
+   "posts": {
+    "cooked": "not a post list"
+   }
+  }
+ },
+ {
+  "id": "test_baseline_discourse_invalid_posts_keeps_other_topics",
+  "params": {}
+ }
+]

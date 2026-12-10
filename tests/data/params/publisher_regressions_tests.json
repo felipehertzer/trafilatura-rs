@@ -1,0 +1,812 @@
+[
+ {
+  "id": "test_jsonld_headline_replaces_branded_meta_title",
+  "params": {}
+ },
+ {
+  "id": "test_site_name_and_section_suffix_is_removed",
+  "params": {}
+ },
+ {
+  "id": "test_hostname_suffix_is_removed",
+  "params": {}
+ },
+ {
+  "id": "test_headline_prefix_marks_branding",
+  "params": {}
+ },
+ {
+  "id": "test_unrelated_trailing_segment_is_kept",
+  "params": {}
+ },
+ {
+  "id": "test_story_by_prefix_is_removed",
+  "params": {}
+ },
+ {
+  "id": "test_visual_credits_are_not_authors",
+  "params": {}
+ },
+ {
+  "id": "test_meta_coauthors_are_kept_beside_jsonld_person",
+  "params": {}
+ },
+ {
+  "id": "test_meta_author_kept_without_jsonld_person",
+  "params": {}
+ },
+ {
+  "id": "test_prefixed_comment_section_is_not_byline_or_body",
+  "params": {}
+ },
+ {
+  "id": "test_viafoura_feature_class_on_the_article_wrapper_keeps_the_article",
+  "params": {}
+ },
+ {
+  "id": "test_has_comments_state_class_does_not_drop_article",
+  "params": {}
+ },
+ {
+  "id": "test_linked_sentence_is_kept",
+  "params": {}
+ },
+ {
+  "id": "test_linked_headline_teaser_is_removed",
+  "params": {}
+ },
+ {
+  "id": "test_split_article_body_is_merged",
+  "params": {}
+ },
+ {
+  "id": "test_template_content_is_not_text",
+  "params": {}
+ },
+ {
+  "id": "test_malformed_jsonld_nodes_do_not_discard_metadata",
+  "params": {}
+ },
+ {
+  "id": "test_article_sections_accept_only_strings",
+  "params": {}
+ },
+ {
+  "id": "test_quote_truncated_meta_title_uses_title_element",
+  "params": {}
+ },
+ {
+  "id": "test_complete_meta_title_is_kept",
+  "params": {}
+ },
+ {
+  "id": "test_all_capitals_bylines_are_title_cased",
+  "params": {}
+ },
+ {
+  "id": "test_infinite_scroll_keeps_current_article",
+  "params": {}
+ },
+ {
+  "id": "test_infinite_scroll_without_permalink_is_still_removed",
+  "params": {}
+ },
+ {
+  "id": "test_select_options_do_not_steer_readability",
+  "params": {}
+ },
+ {
+  "id": "test_viafoura_comment_widgets_are_removed",
+  "params": {}
+ },
+ {
+  "id": "test_hidden_continuation_after_its_control_is_text",
+  "params": {}
+ },
+ {
+  "id": "test_only_a_continuation_behind_its_control_is_revealed",
+  "params": {}
+ },
+ {
+  "id": "test_caption_of_a_figure_left_in_a_paragraph_is_not_text",
+  "params": {}
+ },
+ {
+  "id": "test_apostrophes_inside_words_are_not_quotes",
+  "params": {}
+ },
+ {
+  "id": "test_capitals_label_glued_to_a_name_goes",
+  "params": {}
+ },
+ {
+  "id": "test_site_suffix_after_a_headline_holding_a_separator",
+  "params": {}
+ },
+ {
+  "id": "test_site_suffix_naming_the_publisher_without_its_legal_form",
+  "params": {}
+ },
+ {
+  "id": "test_site_prefix_before_the_page_headline",
+  "params": {}
+ },
+ {
+  "id": "test_byline_skips_author_bio_prose_and_category_links",
+  "params": {}
+ },
+ {
+  "id": "test_css_module_comment_preview_is_removed",
+  "params": {}
+ },
+ {
+  "id": "test_css_module_commentary_is_kept",
+  "params": {}
+ },
+ {
+  "id": "test_furniture_beside_a_one_block_body_stays_out",
+  "params": {}
+ },
+ {
+  "id": "test_over_pruning_guard_counts_text_taken_by_a_narrower_frame",
+  "params": {}
+ },
+ {
+  "id": "test_a_short_block_taken_before_leaves_the_guard_as_it_was",
+  "params": {}
+ },
+ {
+  "id": "test_byline_details_after_a_comma_describe_the_person",
+  "params": {}
+ },
+ {
+  "id": "test_byline_list_and_joined_names_stay",
+  "params": {}
+ },
+ {
+  "id": "test_byline_label_keeps_the_capitals_of_the_name",
+  "params": {}
+ },
+ {
+  "id": "test_a_website_byline_is_no_person",
+  "params": {}
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail0-True]",
+  "params": {
+   "tail": "<p><strong>Sign up to our <a href=\"/toolbar/sign-up-for-e-news\" target=\"_blank\">newsletter</a>, like us on <a href=\"https://www.facebook.com/examplenews\">Facebook</a> or follow us on <a href=\"https://twitter.com/examplenews\">Twitter</a>.</strong></p><p>Advertisement</p><p>© 2026 Example News. All rights reserved.</p>",
+   "fast": true
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail0-False]",
+  "params": {
+   "tail": "<p><strong>Sign up to our <a href=\"/toolbar/sign-up-for-e-news\" target=\"_blank\">newsletter</a>, like us on <a href=\"https://www.facebook.com/examplenews\">Facebook</a> or follow us on <a href=\"https://twitter.com/examplenews\">Twitter</a>.</strong></p><p>Advertisement</p><p>© 2026 Example News. All rights reserved.</p>",
+   "fast": false
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail1-True]",
+  "params": {
+   "tail": "<ul><li><a href=\"https://shop.example.com/\">Subscribe to our magazine</a></li><li>Check out <a href=\"https://www.example.com/\">www.example.com</a></li><li><a href=\"https://www.example.com/subscription/\">Subscribe to our newsletter</a></li><li><a href=\"https://issuu.com/example/docs/issue-12\">View our digital magazine</a></li></ul>",
+   "fast": true
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail1-False]",
+  "params": {
+   "tail": "<ul><li><a href=\"https://shop.example.com/\">Subscribe to our magazine</a></li><li>Check out <a href=\"https://www.example.com/\">www.example.com</a></li><li><a href=\"https://www.example.com/subscription/\">Subscribe to our newsletter</a></li><li><a href=\"https://issuu.com/example/docs/issue-12\">View our digital magazine</a></li></ul>",
+   "fast": false
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail2-True]",
+  "params": {
+   "tail": "<h2>Related news</h2><div><a href=\"/category/whats-new/\">What's New</a> <a href=\"/author/jane/\">BY Jane Doe</a> November 4, 2026</div>",
+   "fast": true
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail2-False]",
+  "params": {
+   "tail": "<h2>Related news</h2><div><a href=\"/category/whats-new/\">What's New</a> <a href=\"/author/jane/\">BY Jane Doe</a> November 4, 2026</div>",
+   "fast": false
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail3-True]",
+  "params": {
+   "tail": "<p>Share</p><blockquote class=\"wp-block-related-links\"><p>Related*</p><p><a href=\"/other-story\">Council approves the second bridge</a></p></blockquote>",
+   "fast": true
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail3-False]",
+  "params": {
+   "tail": "<p>Share</p><blockquote class=\"wp-block-related-links\"><p>Related*</p><p><a href=\"/other-story\">Council approves the second bridge</a></p></blockquote>",
+   "fast": false
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail4-True]",
+  "params": {
+   "tail": "<div class=\"paywall\"><div class=\"register_box\"><p>Register to continue</p><p>Why register?</p><ul><li>Registration is free and only takes a moment</li><li>Read 3 articles a month</li></ul><form action=\"/register\"><input type=\"email\"><button>Register</button></form></div></div><div class=\"adv adv-leaderboard\"><div class=\"code-block-label\">Advertisement</div></div>",
+   "fast": true
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail4-False]",
+  "params": {
+   "tail": "<div class=\"paywall\"><div class=\"register_box\"><p>Register to continue</p><p>Why register?</p><ul><li>Registration is free and only takes a moment</li><li>Read 3 articles a month</li></ul><form action=\"/register\"><input type=\"email\"><button>Register</button></form></div></div><div class=\"adv adv-leaderboard\"><div class=\"code-block-label\">Advertisement</div></div>",
+   "fast": false
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail5-True]",
+  "params": {
+   "tail": "<p>© 2026 Example News. All rights reserved.</p><div>MEET OUR NEWS CHANNELS</div><div>Request a Correction</div>",
+   "fast": true
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail5-False]",
+  "params": {
+   "tail": "<p>© 2026 Example News. All rights reserved.</p><div>MEET OUR NEWS CHANNELS</div><div>Request a Correction</div>",
+   "fast": false
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail6-True]",
+  "params": {
+   "tail": "<div class=\"row article-copyright\"><span>© All content copyright Example. Do not reproduce.</span></div>",
+   "fast": true
+  }
+ },
+ {
+  "id": "test_page_furniture_after_the_story_goes[tail6-False]",
+  "params": {
+   "tail": "<div class=\"row article-copyright\"><span>© All content copyright Example. Do not reproduce.</span></div>",
+   "fast": false
+  }
+ },
+ {
+  "id": "test_story_paragraphs_that_link_out_stay[tail0]",
+  "params": {
+   "tail": "<p>In a post on <a href=\"https://www.instagram.com/p/C1x2y3/\">Instagram</a>, the mayor thanked residents.</p>"
+  }
+ },
+ {
+  "id": "test_story_paragraphs_that_link_out_stay[tail1]",
+  "params": {
+   "tail": "<p>Residents can <a href=\"https://council.example.org/subscribe\">subscribe to council alerts</a>.</p>"
+  }
+ },
+ {
+  "id": "test_story_paragraphs_that_link_out_stay[<p>Related</p><p>The second stage of the project starts in 2028, the state treasurer said.</p>]",
+  "params": {
+   "tail": "<p>Related</p><p>The second stage of the project starts in 2028, the state treasurer said.</p>"
+  }
+ },
+ {
+  "id": "test_story_paragraphs_that_link_out_stay[tail3]",
+  "params": {
+   "tail": "<p>Great bridges need not cost a fortune, and this one came in under budget. Follow <a href=\"https://www.instagram.com/dr.yalda/\">Dr Yalda</a> for more.</p>"
+  }
+ },
+ {
+  "id": "test_furniture_holding_half_the_text_stays",
+  "params": {}
+ },
+ {
+  "id": "test_calls_to_action[https://www.linkedin.com/company/example-news/-True]",
+  "params": {
+   "target": "https://www.linkedin.com/company/example-news/",
+   "call": true
+  }
+ },
+ {
+  "id": "test_calls_to_action[https://www.facebook.com/groups/examplenewsreaders-True]",
+  "params": {
+   "target": "https://www.facebook.com/groups/examplenewsreaders",
+   "call": true
+  }
+ },
+ {
+  "id": "test_calls_to_action[https://www.instagram.com/dr.yalda/-False]",
+  "params": {
+   "target": "https://www.instagram.com/dr.yalda/",
+   "call": false
+  }
+ },
+ {
+  "id": "test_calls_to_action[https://www.facebook.com/groups/1264421139061862-False]",
+  "params": {
+   "target": "https://www.facebook.com/groups/1264421139061862",
+   "call": false
+  }
+ },
+ {
+  "id": "test_calls_to_action[https://www.tiktok.com/@example-True]",
+  "params": {
+   "target": "https://www.tiktok.com/@example",
+   "call": true
+  }
+ },
+ {
+  "id": "test_calls_to_action[https://twitter.com/example/status/123-False]",
+  "params": {
+   "target": "https://twitter.com/example/status/123",
+   "call": false
+  }
+ },
+ {
+  "id": "test_calls_to_action[https://www.youtube.com/watch?v=abc-False]",
+  "params": {
+   "target": "https://www.youtube.com/watch?v=abc",
+   "call": false
+  }
+ },
+ {
+  "id": "test_calls_to_action[https://example.com/#subscribe-True]",
+  "params": {
+   "target": "https://example.com/#subscribe",
+   "call": true
+  }
+ },
+ {
+  "id": "test_calls_to_action[https://news.example.com/newsletter-True]",
+  "params": {
+   "target": "https://news.example.com/newsletter",
+   "call": true
+  }
+ },
+ {
+  "id": "test_calls_to_action[https://lists.example.org/newsletter-False]",
+  "params": {
+   "target": "https://lists.example.org/newsletter",
+   "call": false
+  }
+ },
+ {
+  "id": "test_calls_to_action[https://other.example.org/sign-up-False]",
+  "params": {
+   "target": "https://other.example.org/sign-up",
+   "call": false
+  }
+ },
+ {
+  "id": "test_calls_to_action[/subscribe/-True]",
+  "params": {
+   "target": "/subscribe/",
+   "call": true
+  }
+ },
+ {
+  "id": "test_calls_to_action[http://[broken-False]",
+  "params": {
+   "target": "http://[broken",
+   "call": false
+  }
+ },
+ {
+  "id": "test_calls_to_action[-False]",
+  "params": {
+   "target": "",
+   "call": false
+  }
+ },
+ {
+  "id": "test_a_related_list_inside_the_story_goes_with_its_label",
+  "params": {}
+ },
+ {
+  "id": "test_a_figures_own_prose_is_article_text",
+  "params": {}
+ },
+ {
+  "id": "test_figure_captions_credits_and_quotes_still_go[figure0]",
+  "params": {
+   "figure": "<figure><img src=\"a.jpg\"><figcaption><p>The new bridge, seen from the river at dusk on Friday evening, shortly before the lights were switched on for the first time.</p></figcaption></figure>"
+  }
+ },
+ {
+  "id": "test_figure_captions_credits_and_quotes_still_go[<figure><img src=\"a.jpg\"><p>Photo: Example Photos</p></figure>]",
+  "params": {
+   "figure": "<figure><img src=\"a.jpg\"><p>Photo: Example Photos</p></figure>"
+  }
+ },
+ {
+  "id": "test_figure_captions_credits_and_quotes_still_go[figure2]",
+  "params": {
+   "figure": "<figure class=\"tweet\"><blockquote><p>The bridge looks amazing tonight, well done to everyone who worked on it over the last three years!</p></blockquote></figure>"
+  }
+ },
+ {
+  "id": "test_the_site_menu_is_not_the_body_frame",
+  "params": {}
+ },
+ {
+  "id": "test_a_header_holding_the_page_is_no_chrome[body0]",
+  "params": {
+   "body": "<header class=\"Fixed\"><h1>Bridge opens</h1><div class=\"main-content\"><p>The council confirmed on Saturday that the new bridge will open to traffic next month. The council confirmed on Saturday that the new bridge will open to traffic next month. The council confirmed on Saturday that the new bridge will open to traffic next month. </p></div>"
+  }
+ },
+ {
+  "id": "test_a_header_holding_the_page_is_no_chrome[body1]",
+  "params": {
+   "body": "<article><header class=\"entry-header\"><h1>Bridge</h1><div class=\"entry-content\"><p>The council confirmed on Saturday that the new bridge will open to traffic next month. The council confirmed on Saturday that the new bridge will open to traffic next month. The council confirmed on Saturday that the new bridge will open to traffic next month. </p></div></header></article>"
+  }
+ },
+ {
+  "id": "test_promos_after_the_end_of_a_recovered_story_go",
+  "params": {}
+ },
+ {
+  "id": "test_story_text_after_an_inline_share_row_stays",
+  "params": {}
+ },
+ {
+  "id": "test_a_share_bar_goes_with_its_label_in_the_baseline",
+  "params": {}
+ },
+ {
+  "id": "test_a_sentence_holding_a_share_link_stays_in_the_baseline",
+  "params": {}
+ },
+ {
+  "id": "test_page_chrome_beside_a_story_named_by_a_discard_token_goes",
+  "params": {}
+ },
+ {
+  "id": "test_a_story_wrapper_named_like_chrome_stays",
+  "params": {}
+ },
+ {
+  "id": "test_content_blocks_named_widget_all_stay",
+  "params": {}
+ },
+ {
+  "id": "test_the_byline_line_before_a_recovered_story_goes",
+  "params": {}
+ },
+ {
+  "id": "test_a_standfirst_before_a_recovered_story_stays",
+  "params": {}
+ },
+ {
+  "id": "test_the_story_behind_a_loading_notice_is_read_whole",
+  "params": {}
+ },
+ {
+  "id": "test_a_hidden_block_behind_a_subscription_link_stays_hidden",
+  "params": {}
+ },
+ {
+  "id": "test_justext_leaves_a_dialog_out",
+  "params": {}
+ },
+ {
+  "id": "test_recall_recovery_leaves_the_site_menu_out",
+  "params": {}
+ },
+ {
+  "id": "test_a_list_item_with_its_share_button_keeps_its_title_in_the_baseline",
+  "params": {}
+ },
+ {
+  "id": "test_a_short_last_part_hidden_again_inside_the_story_is_read",
+  "params": {}
+ },
+ {
+  "id": "test_headings_and_lists_between_recovered_paragraphs_stay",
+  "params": {}
+ },
+ {
+  "id": "test_readability_wrapping_the_own_story_in_chrome_does_not_win",
+  "params": {}
+ },
+ {
+  "id": "test_readability_holding_the_storys_headings_and_lists_between_the_own_paragraphs_wins",
+  "params": {}
+ },
+ {
+  "id": "test_a_caption_or_two_between_the_own_paragraphs_is_still_a_wrap",
+  "params": {}
+ },
+ {
+  "id": "test_a_quiz_question_and_its_answers_stay_when_the_share_bar_goes_in_the_baseline",
+  "params": {}
+ },
+ {
+  "id": "test_tag_links_in_the_byline_row_are_no_authors",
+  "params": {}
+ },
+ {
+  "id": "test_a_meta_items_label_without_its_value_is_no_author",
+  "params": {}
+ },
+ {
+  "id": "test_a_stations_frequency_stays_in_its_credit",
+  "params": {}
+ },
+ {
+  "id": "test_a_tag_link_inside_the_author_element_stays_the_byline",
+  "params": {}
+ },
+ {
+  "id": "test_the_credit_a_story_opens_with_names_its_writer",
+  "params": {}
+ },
+ {
+  "id": "test_no_credit_from_labels_brands_or_story_text",
+  "params": {}
+ },
+ {
+  "id": "test_a_teaser_for_another_story_is_no_byline",
+  "params": {}
+ },
+ {
+  "id": "test_a_wrapper_holding_the_headline_is_read_for_the_byline",
+  "params": {}
+ },
+ {
+  "id": "test_a_syndicator_or_a_role_after_the_comma_is_no_second_author",
+  "params": {}
+ },
+ {
+  "id": "test_the_story_credit_is_read_under_a_headline_inside_a_block_bylines_skip[None]",
+  "params": {
+   "meta_author": null
+  }
+ },
+ {
+  "id": "test_the_story_credit_is_read_under_a_headline_inside_a_block_bylines_skip[Site Admin]",
+  "params": {
+   "meta_author": "Site Admin"
+  }
+ },
+ {
+  "id": "test_a_name_may_hold_words_that_are_also_function_words[Do My Linh-Do My Linh]",
+  "params": {
+   "byline": "Do My Linh",
+   "author": "Do My Linh"
+  }
+ },
+ {
+  "id": "test_a_name_may_hold_words_that_are_also_function_words[Thi Kim Anh Do-Thi Kim Anh Do]",
+  "params": {
+   "byline": "Thi Kim Anh Do",
+   "author": "Thi Kim Anh Do"
+  }
+ },
+ {
+  "id": "test_a_name_may_hold_words_that_are_also_function_words[Will Van Der Merwe-Will Van Der Merwe]",
+  "params": {
+   "byline": "Will Van Der Merwe",
+   "author": "Will Van Der Merwe"
+  }
+ },
+ {
+  "id": "test_a_name_may_hold_words_that_are_also_function_words[CNN's Will Ripley-CNN's Will Ripley]",
+  "params": {
+   "byline": "CNN's Will Ripley",
+   "author": "CNN's Will Ripley"
+  }
+ },
+ {
+  "id": "test_a_name_may_hold_words_that_are_also_function_words[Maria Jo\\xe3o do Carmo-Maria Jo\\xe3o do Carmo]",
+  "params": {
+   "byline": "Maria João do Carmo",
+   "author": "Maria João do Carmo"
+  }
+ },
+ {
+  "id": "test_a_name_may_hold_words_that_are_also_function_words[You are going-None]",
+  "params": {
+   "byline": "You are going",
+   "author": null
+  }
+ },
+ {
+  "id": "test_a_name_may_hold_words_that_are_also_function_words[On The Attack-None]",
+  "params": {
+   "byline": "On The Attack",
+   "author": null
+  }
+ },
+ {
+  "id": "test_a_name_may_hold_words_that_are_also_function_words[So You Think You Can Dance-None]",
+  "params": {
+   "byline": "So You Think You Can Dance",
+   "author": null
+  }
+ },
+ {
+  "id": "test_a_name_may_hold_words_that_are_also_function_words[W willfaulkner profile photo Added By Will-None]",
+  "params": {
+   "byline": "W willfaulkner profile photo Added By Will",
+   "author": null
+  }
+ },
+ {
+  "id": "test_a_job_title_is_read_after_the_credit_words[words: Jennie Officer-Jennie Officer]",
+  "params": {
+   "byline": "words: Jennie Officer",
+   "author": "Jennie Officer"
+  }
+ },
+ {
+  "id": "test_a_job_title_is_read_after_the_credit_words[Story by Jane Doe Political editor-Jane Doe]",
+  "params": {
+   "byline": "Story by Jane Doe Political editor",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_a_job_title_is_read_after_the_credit_words[By Staff Writer-Staff Writer]",
+  "params": {
+   "byline": "By Staff Writer",
+   "author": "Staff Writer"
+  }
+ },
+ {
+  "id": "test_a_job_title_is_read_after_the_credit_words[Tom McIlroy Political editor-Tom McIlroy]",
+  "params": {
+   "byline": "Tom McIlroy Political editor",
+   "author": "Tom McIlroy"
+  }
+ },
+ {
+  "id": "test_a_job_title_is_read_after_the_credit_words[CNN's Chief Media Analyst Brian Stelter-CNN's Brian Stelter]",
+  "params": {
+   "byline": "CNN's Chief Media Analyst Brian Stelter",
+   "author": "CNN's Brian Stelter"
+  }
+ },
+ {
+  "id": "test_a_job_title_is_read_after_the_credit_words[From CNN's Chief Media Analyst Brian Stelter-CNN's Brian Stelter]",
+  "params": {
+   "byline": "From CNN's Chief Media Analyst Brian Stelter",
+   "author": "CNN's Brian Stelter"
+  }
+ },
+ {
+  "id": "test_and_inside_a_job_title_credits_no_one_else[Lesley Thomas, Weekend and Beauty Editor-Lesley Thomas]",
+  "params": {
+   "byline": "Lesley Thomas, Weekend and Beauty Editor",
+   "author": "Lesley Thomas"
+  }
+ },
+ {
+  "id": "test_and_inside_a_job_title_credits_no_one_else[Phoebe McDowell, Property and Interiors Director-Phoebe McDowell]",
+  "params": {
+   "byline": "Phoebe McDowell, Property and Interiors Director",
+   "author": "Phoebe McDowell"
+  }
+ },
+ {
+  "id": "test_and_inside_a_job_title_credits_no_one_else[Sarah Martin, Chief political correspondent and Paul Karp-Sarah Martin; Paul Karp]",
+  "params": {
+   "byline": "Sarah Martin, Chief political correspondent and Paul Karp",
+   "author": "Sarah Martin; Paul Karp"
+  }
+ },
+ {
+  "id": "test_with_joins_two_people_only_before_a_person[Reged Ahmad with Richard Luscombe-Reged Ahmad; Richard Luscombe]",
+  "params": {
+   "byline": "Reged Ahmad with Richard Luscombe",
+   "author": "Reged Ahmad; Richard Luscombe"
+  }
+ },
+ {
+  "id": "test_with_joins_two_people_only_before_a_person[Danny Kemp with Anuj Chopra in Riyadh-Danny Kemp; Anuj Chopra]",
+  "params": {
+   "byline": "Danny Kemp with Anuj Chopra in Riyadh",
+   "author": "Danny Kemp; Anuj Chopra"
+  }
+ },
+ {
+  "id": "test_with_joins_two_people_only_before_a_person[Arthur Connan with Marie-Morgane LE MOEL-Arthur Connan; Marie-Morgane LE MOEL]",
+  "params": {
+   "byline": "Arthur Connan with Marie-Morgane LE MOEL",
+   "author": "Arthur Connan; Marie-Morgane LE MOEL"
+  }
+ },
+ {
+  "id": "test_with_joins_two_people_only_before_a_person[Victoria Lavelle, with Guillaume Souvant-Victoria Lavelle; Guillaume Souvant]",
+  "params": {
+   "byline": "Victoria Lavelle, with Guillaume Souvant",
+   "author": "Victoria Lavelle; Guillaume Souvant"
+  }
+ },
+ {
+  "id": "test_with_joins_two_people_only_before_a_person[Jane Doe with Reuters-Jane Doe]",
+  "params": {
+   "byline": "Jane Doe with Reuters",
+   "author": "Jane Doe"
+  }
+ },
+ {
+  "id": "test_with_joins_two_people_only_before_a_person[In paid partnership with Vypr-In paid partnership]",
+  "params": {
+   "byline": "In paid partnership with Vypr",
+   "author": "In paid partnership"
+  }
+ },
+ {
+  "id": "test_with_joins_two_people_only_before_a_person[Leslie Fauvel with AFP bureaus in Abidjan-Leslie Fauvel]",
+  "params": {
+   "byline": "Leslie Fauvel with AFP bureaus in Abidjan",
+   "author": "Leslie Fauvel"
+  }
+ },
+ {
+  "id": "test_with_joins_two_people_only_before_a_person[AFP with Fox Sports-AFP]",
+  "params": {
+   "byline": "AFP with Fox Sports",
+   "author": "AFP"
+  }
+ },
+ {
+  "id": "test_the_credit_under_each_picture_is_no_copyright_notice[True]",
+  "params": {
+   "fast": true
+  }
+ },
+ {
+  "id": "test_the_credit_under_each_picture_is_no_copyright_notice[False]",
+  "params": {
+   "fast": false
+  }
+ },
+ {
+  "id": "test_the_last_lines_stay_when_too_little_would_be_left[0-1]",
+  "params": {
+   "min_size": 0,
+   "paragraphs": 1
+  }
+ },
+ {
+  "id": "test_the_last_lines_stay_when_too_little_would_be_left[250-2]",
+  "params": {
+   "min_size": 250,
+   "paragraphs": 2
+  }
+ },
+ {
+  "id": "test_a_sentence_under_a_related_label_is_the_storys",
+  "params": {}
+ },
+ {
+  "id": "test_what_precedes_a_part_hidden_again_inside_the_story_stays[<h2 class=\"subheadline\"><strong>A strange birthday</strong></h2>]",
+  "params": {
+   "before": "<h2 class=\"subheadline\"><strong>A strange birthday</strong></h2>"
+  }
+ },
+ {
+  "id": "test_what_precedes_a_part_hidden_again_inside_the_story_stays[<div><ul><li>Broadford</li><li>Tallarook</li></ul></div>]",
+  "params": {
+   "before": "<div><ul><li>Broadford</li><li>Tallarook</li></ul></div>"
+  }
+ },
+ {
+  "id": "test_a_colon_opens_a_subtitle_not_the_branding",
+  "params": {}
+ },
+ {
+  "id": "test_a_title_the_page_shows_whole_is_no_headline_plus_branding[Storm damaged 22 of the 179 homes inspected \\u2014 but 27 of the 31 repairs are done-Storm damaged 22 of the 179 homes inspected-Storm damaged 22 of the 179 homes inspected \\u2014 but 27 of the 31 repairs are done]",
+  "params": {
+   "title": "Storm damaged 22 of the 179 homes inspected — but 27 of the 31 repairs are done",
+   "headline": "Storm damaged 22 of the 179 homes inspected",
+   "expected": "Storm damaged 22 of the 179 homes inspected — but 27 of the 31 repairs are done"
+  }
+ },
+ {
+  "id": "test_a_title_the_page_shows_whole_is_no_headline_plus_branding[Storm hits coast | The Punter-Storm hits coast-Storm hits coast]",
+  "params": {
+   "title": "Storm hits coast | The Punter",
+   "headline": "Storm hits coast",
+   "expected": "Storm hits coast"
+  }
+ }
+]

@@ -1,0 +1,50 @@
+[
+ {
+  "id": "test_sanity",
+  "params": {}
+ },
+ {
+  "id": "test_wrap_unwanted_siblings_of_div_runs",
+  "params": {}
+ },
+ {
+  "id": "test_publisher_added_before_availability_in_publicationStmt",
+  "params": {}
+ },
+ {
+  "id": "test_one_term_per_category_and_tag",
+  "params": {}
+ },
+ {
+  "id": "test_unwanted_siblings_of_div_removed",
+  "params": {}
+ },
+ {
+  "id": "test_tail_on_p_like_elements_removed",
+  "params": {}
+ },
+ {
+  "id": "test_head_with_children_converted_to_ab",
+  "params": {}
+ },
+ {
+  "id": "test_ab_with_p_parent_resolved",
+  "params": {}
+ },
+ {
+  "id": "test_handling_of_text_content_in_div",
+  "params": {}
+ },
+ {
+  "id": "test_replace_element_text",
+  "params": {}
+ },
+ {
+  "id": "test_no_markdown_marker_in_merged_item_content",
+  "params": {}
+ },
+ {
+  "id": "test_graphic_src_converted_to_url",
+  "params": {}
+ }
+]

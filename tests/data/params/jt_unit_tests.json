@@ -1,0 +1,32 @@
+[
+ {
+  "id": "test_justext_hardening",
+  "params": {}
+ },
+ {
+  "id": "test_justext_lite",
+  "params": {}
+ },
+ {
+  "id": "test_justext_lite_markup",
+  "params": {}
+ },
+ {
+  "id": "test_justext_lite_leaves_dialogs_out[dialog]",
+  "params": {
+   "opening": "<dialog open>"
+  }
+ },
+ {
+  "id": "test_justext_lite_leaves_dialogs_out[role-dialog]",
+  "params": {
+   "opening": "<div class=\"modal\" role=\"dialog\">"
+  }
+ },
+ {
+  "id": "test_justext_lite_leaves_dialogs_out[role-alertdialog]",
+  "params": {
+   "opening": "<div class=\"consent\" role=\"AlertDialog\">"
+  }
+ }
+]

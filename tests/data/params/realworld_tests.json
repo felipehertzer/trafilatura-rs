@@ -1,0 +1,735 @@
+[
+ {
+  "id": "test_no_repeated_segments[https://die-partei.net/luebeck/2012/05/31/das-ministerium-fur-club-kultur-informiert/]",
+  "params": {
+   "url": "https://die-partei.net/luebeck/2012/05/31/das-ministerium-fur-club-kultur-informiert/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url1]",
+  "params": {
+   "url": "https://www.bmjv.de/DE/Verbraucherportal/KonsumImAlltag/TransparenzPreisanpassung/TransparenzPreisanpassung_node.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://denkanstoos.wordpress.com/2012/04/11/denkanstoos-april-2012/]",
+  "params": {
+   "url": "https://denkanstoos.wordpress.com/2012/04/11/denkanstoos-april-2012/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.demokratiewebstatt.at/thema/thema-umwelt-und-klima/woher-kommt-die-dicke-luft]",
+  "params": {
+   "url": "https://www.demokratiewebstatt.at/thema/thema-umwelt-und-klima/woher-kommt-die-dicke-luft"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.toralin.de/schmierfett-reparierend-verschlei-y-910.html]",
+  "params": {
+   "url": "http://www.toralin.de/schmierfett-reparierend-verschlei-y-910.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.ebrosia.de/beringer-zinfandel-rose-stone-cellars-lieblich-suess]",
+  "params": {
+   "url": "https://www.ebrosia.de/beringer-zinfandel-rose-stone-cellars-lieblich-suess"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.landwirt.com/Precision-Farming-Moderne-Sensortechnik-im-Kuhstall,,4229,,Bericht.html]",
+  "params": {
+   "url": "https://www.landwirt.com/Precision-Farming-Moderne-Sensortechnik-im-Kuhstall,,4229,,Bericht.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://schleifen.ucoz.de/blog/briefe/2010-10-26-18]",
+  "params": {
+   "url": "http://schleifen.ucoz.de/blog/briefe/2010-10-26-18"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://kulu-media.com/meta-outage-hits-facebook-instagram-and-messenger/]",
+  "params": {
+   "url": "https://kulu-media.com/meta-outage-hits-facebook-instagram-and-messenger/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url9]",
+  "params": {
+   "url": "https://www.infobae.com/colombia/2026/08/24/terremoto-sacudio-el-bolsillo-de-los-colombianos-el-consumo-cayo-89-tras-el-fuerte-sismo-del-10-de-agosto/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url10]",
+  "params": {
+   "url": "https://www.eluniverso.com/noticias/seguridad/kenia-brindara-apoyo-para-repatriar-restos-de-michele-sensi-contugi-y-su-esposa-tras-accidente-de-helicoptero-nota/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url11]",
+  "params": {
+   "url": "https://www.aljazeera.com/news/2026/6/11/thousands-of-malawians-flee-homes-in-south-africa-amid-xenophobic-threats"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.rs-ingenieure.de/de/hochbau/leistungen/tragwerksplanung]",
+  "params": {
+   "url": "http://www.rs-ingenieure.de/de/hochbau/leistungen/tragwerksplanung"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.simplyscience.ch/teens-liesnach-archiv/articles/wie-entsteht-erdoel.html]",
+  "params": {
+   "url": "http://www.simplyscience.ch/teens-liesnach-archiv/articles/wie-entsteht-erdoel.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.shingon-reiki.de/reiki-und-schamanismus/]",
+  "params": {
+   "url": "http://www.shingon-reiki.de/reiki-und-schamanismus/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://love-hina.ch/news/0409.html]",
+  "params": {
+   "url": "http://love-hina.ch/news/0409.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url16]",
+  "params": {
+   "url": "http://www.cdu-fraktion-erfurt.de/inhalte/aktuelles/entwicklung-der-waldorfschule-ermoeglicht/index.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.wehranlage-horka.de/veranstaltung/887/]",
+  "params": {
+   "url": "http://www.wehranlage-horka.de/veranstaltung/887/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://piratenpartei-mv.de/blog/2013/09/12/grundeinkommen-ist-ein-menschenrecht/]",
+  "params": {
+   "url": "https://piratenpartei-mv.de/blog/2013/09/12/grundeinkommen-ist-ein-menschenrecht/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url19]",
+  "params": {
+   "url": "https://www.rnz.de/nachrichten_artikel,-zz-dpa-Schlaglichter-Frank-Witzel-erhaelt-Deutschen-Buchpreis-2015-_arid,133484.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.austria.info/de/aktivitaten/radfahren/radfahren-in-der-weltstadt-salzburg]",
+  "params": {
+   "url": "https://www.austria.info/de/aktivitaten/radfahren/radfahren-in-der-weltstadt-salzburg"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.fairkom.eu/about]",
+  "params": {
+   "url": "https://www.fairkom.eu/about"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url22]",
+  "params": {
+   "url": "https://futurezone.at/digital-life/uber-konkurrent-lyft-startet-mit-waymo-robotertaxis-in-usa/400487461"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.hundeverein-kreisunna.de/unserverein.html]",
+  "params": {
+   "url": "http://www.hundeverein-kreisunna.de/unserverein.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://viehbacher.com/de/steuerrecht]",
+  "params": {
+   "url": "https://viehbacher.com/de/steuerrecht"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.jovelstefan.de/2011/09/11/gefallt-mir/]",
+  "params": {
+   "url": "http://www.jovelstefan.de/2011/09/11/gefallt-mir/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.stuttgart.de/item/show/132240/1]",
+  "params": {
+   "url": "https://www.stuttgart.de/item/show/132240/1"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.otto.de/twoforfashion/strohtasche/]",
+  "params": {
+   "url": "https://www.otto.de/twoforfashion/strohtasche/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.womencantalksports.com/top-10-women-talking-sports/]",
+  "params": {
+   "url": "http://www.womencantalksports.com/top-10-women-talking-sports/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url29]",
+  "params": {
+   "url": "https://www.luxuryhaven.co/2019/05/nam-nghi-phu-quoc-unbound-collection-by-hyatt-officially-opens.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.luxuriousmagazine.com/2019/06/royal-salute-polo-rome/]",
+  "params": {
+   "url": "https://www.luxuriousmagazine.com/2019/06/royal-salute-polo-rome/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.chip.de/tests/akkuschrauber-werkzeug-co,82197/5]",
+  "params": {
+   "url": "https://www.chip.de/tests/akkuschrauber-werkzeug-co,82197/5"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url32]",
+  "params": {
+   "url": "https://www.gruen-digital.de/2015/01/digitalpolitisches-jahrestagung-2015-der-heinrich-boell-stiftung-baden-wuerttemberg/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.rechtambild.de/2011/10/bgh-marions-kochbuch-de/]",
+  "params": {
+   "url": "https://www.rechtambild.de/2011/10/bgh-marions-kochbuch-de/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url34]",
+  "params": {
+   "url": "http://www.internet-law.de/2011/07/verstost-der-ausschluss-von-pseudonymen-bei-google-gegen-deutsches-recht.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://correctiv.org/aktuelles/neue-rechte/2019/05/14/wir-haben-bereits-die-zusage]",
+  "params": {
+   "url": "https://correctiv.org/aktuelles/neue-rechte/2019/05/14/wir-haben-bereits-die-zusage"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.sueddeutsche.de/wirtschaft/bahn-flixbus-flixtrain-deutschlandtakt-fernverkehr-1.4445845]",
+  "params": {
+   "url": "https://www.sueddeutsche.de/wirtschaft/bahn-flixbus-flixtrain-deutschlandtakt-fernverkehr-1.4445845"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.adac.de/rund-ums-fahrzeug/tests/kindersicherheit/kindersitztest-2018/]",
+  "params": {
+   "url": "https://www.adac.de/rund-ums-fahrzeug/tests/kindersicherheit/kindersitztest-2018/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.caktusgroup.com/blog/2015/06/08/testing-client-side-applications-django-post-mortem/]",
+  "params": {
+   "url": "https://www.caktusgroup.com/blog/2015/06/08/testing-client-side-applications-django-post-mortem/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.basicthinking.de/blog/2018/12/05/erfolgreiche-tweets-zutaten/]",
+  "params": {
+   "url": "https://www.basicthinking.de/blog/2018/12/05/erfolgreiche-tweets-zutaten/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.incurvy.de/trends-grosse-groessen/wellness-gesichtsbehandlung-plaisir-daromes/]",
+  "params": {
+   "url": "https://www.incurvy.de/trends-grosse-groessen/wellness-gesichtsbehandlung-plaisir-daromes/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.dw.com/en/uncork-the-mystery-of-germanys-fr%C3%BChburgunder/a-16863843]",
+  "params": {
+   "url": "https://www.dw.com/en/uncork-the-mystery-of-germanys-fr%C3%BChburgunder/a-16863843"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.jolie.de/stars/adele-10-kilo-abgenommen-sie-zeigt-sich-schlanker-denn-je-200226.html]",
+  "params": {
+   "url": "https://www.jolie.de/stars/adele-10-kilo-abgenommen-sie-zeigt-sich-schlanker-denn-je-200226.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.speicherguide.de/digitalisierung/faktor-mensch/schwierige-gespraeche-so-gehts-24376.aspx]",
+  "params": {
+   "url": "https://www.speicherguide.de/digitalisierung/faktor-mensch/schwierige-gespraeche-so-gehts-24376.aspx"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://novalanalove.com/ear-candy/]",
+  "params": {
+   "url": "https://novalanalove.com/ear-candy/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.franziska-elea.de/2019/02/10/das-louis-vuitton-missgeschick/]",
+  "params": {
+   "url": "http://www.franziska-elea.de/2019/02/10/das-louis-vuitton-missgeschick/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.brigitte.de/liebe/persoenlichkeit/ikigai-macht-dich-sofort-gluecklicher--10972896.html]",
+  "params": {
+   "url": "https://www.brigitte.de/liebe/persoenlichkeit/ikigai-macht-dich-sofort-gluecklicher--10972896.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url47]",
+  "params": {
+   "url": "https://www.changelog.blog/zwischenbilanz-jan-kegelberg-ueber-tops-und-flops-bei-der-transformation-von-sportscheck/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url48]",
+  "params": {
+   "url": "https://threatpost.com/android-ransomware-spreads-via-sex-simulation-game-links-on-reddit-sms/146774/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.theverge.com/2019/7/3/20680681/ios-13-beta-3-facetime-attention-correction-eye-contact]",
+  "params": {
+   "url": "https://www.theverge.com/2019/7/3/20680681/ios-13-beta-3-facetime-attention-correction-eye-contact"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://en.wikipedia.org/wiki/T-distributed_stochastic_neighbor_embedding]",
+  "params": {
+   "url": "https://en.wikipedia.org/wiki/T-distributed_stochastic_neighbor_embedding"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url51]",
+  "params": {
+   "url": "https://mixed.de/vrodo-deals-vr-taugliches-notebook-fuer-83215-euro-99-cent-leihfilme-bei-amazon-psvr/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://majkaswelt.com/top-5-fashion-must-haves-2018-werbung/]",
+  "params": {
+   "url": "https://majkaswelt.com/top-5-fashion-must-haves-2018-werbung/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://erp-news.info/erp-interview-mit-um-digitale-assistenten-und-kuenstliche-intelligenz-ki/]",
+  "params": {
+   "url": "https://erp-news.info/erp-interview-mit-um-digitale-assistenten-und-kuenstliche-intelligenz-ki/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://lady50plus.de/2019/06/19/sekre-mystery-bag/]",
+  "params": {
+   "url": "https://lady50plus.de/2019/06/19/sekre-mystery-bag/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.psl.eu/actualites/luniversite-psl-quand-les-grandes-ecoles-font-universite]",
+  "params": {
+   "url": "https://www.psl.eu/actualites/luniversite-psl-quand-les-grandes-ecoles-font-universite"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.sauvonsluniversite.fr/spip.php?article8532]",
+  "params": {
+   "url": "http://www.sauvonsluniversite.fr/spip.php?article8532"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url57]",
+  "params": {
+   "url": "https://www.franceculture.fr/emissions/le-journal-des-idees/le-journal-des-idees-emission-du-mardi-14-janvier-2020"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url58]",
+  "params": {
+   "url": "https://vancouversun.com/technology/microsoft-moves-to-erase-its-carbon-footprint-from-the-atmosphere-in-climate-push/wcm/76e426d9-56de-40ad-9504-18d5101013d2"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url59]",
+  "params": {
+   "url": "https://www.lanouvellerepublique.fr/indre-et-loire/commune/saint-martin-le-beau/family-park-la-derniere-saison-a-saint-martin-le-beau"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://blog.python.org/2016/12/python-360-is-now-available.html]",
+  "params": {
+   "url": "http://blog.python.org/2016/12/python-360-is-now-available.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://creativecommons.org/about/]",
+  "params": {
+   "url": "https://creativecommons.org/about/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.creativecommons.at/faircoin-hackathon]",
+  "params": {
+   "url": "https://www.creativecommons.at/faircoin-hackathon"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url63]",
+  "params": {
+   "url": "https://en.blog.wordpress.com/2019/06/19/want-to-see-a-more-diverse-wordpress-contributor-community-so-do-we/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url64]",
+  "params": {
+   "url": "https://netzpolitik.org/2016/die-cider-connection-abmahnungen-gegen-nutzer-von-creative-commons-bildern/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.befifty.de/home/2017/7/12/unter-uns-montauk]",
+  "params": {
+   "url": "https://www.befifty.de/home/2017/7/12/unter-uns-montauk"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.soundofscience.fr/1927]",
+  "params": {
+   "url": "https://www.soundofscience.fr/1927"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://laviedesidees.fr/L-evaluation-et-les-listes-de.html]",
+  "params": {
+   "url": "https://laviedesidees.fr/L-evaluation-et-les-listes-de.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url68]",
+  "params": {
+   "url": "https://www.theguardian.com/education/2020/jan/20/thousands-of-uk-academics-treated-as-second-class-citizens"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://phys.org/news/2019-10-flint-flake-tool-partially-birch.html]",
+  "params": {
+   "url": "https://phys.org/news/2019-10-flint-flake-tool-partially-birch.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://gregoryszorc.com/blog/2020/01/13/mercurial%27s-journey-to-and-reflections-on-python-3/]",
+  "params": {
+   "url": "https://gregoryszorc.com/blog/2020/01/13/mercurial%27s-journey-to-and-reflections-on-python-3/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.pluralsight.com/tech-blog/managing-python-environments/]",
+  "params": {
+   "url": "https://www.pluralsight.com/tech-blog/managing-python-environments/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://stackoverflow.blog/2020/01/20/what-is-rust-and-why-is-it-so-popular/]",
+  "params": {
+   "url": "https://stackoverflow.blog/2020/01/20/what-is-rust-and-why-is-it-so-popular/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.dw.com/en/berlin-confronts-germanys-colonial-past-with-new-initiative/a-52060881]",
+  "params": {
+   "url": "https://www.dw.com/en/berlin-confronts-germanys-colonial-past-with-new-initiative/a-52060881"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url74]",
+  "params": {
+   "url": "https://www.theplanetarypress.com/2020/01/management-of-intact-forestlands-by-indigenous-peoples-key-to-protecting-climate/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url75]",
+  "params": {
+   "url": "https://wikimediafoundation.org/news/2020/01/15/access-to-wikipedia-restored-in-turkey-after-more-than-two-and-a-half-years/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url76]",
+  "params": {
+   "url": "https://www.reuters.com/article/us-awards-sag/parasite-scores-upset-at-sag-awards-boosting-oscar-chances-idUSKBN1ZI0EH"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url77]",
+  "params": {
+   "url": "https://www.nationalgeographic.co.uk/environment-and-conservation/2020/01/ravenous-wild-goats-ruled-island-over-century-now-its-being"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.nature.com/articles/d41586-019-02790-3]",
+  "params": {
+   "url": "https://www.nature.com/articles/d41586-019-02790-3"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.salon.com/2020/01/10/despite-everything-u-s-emissions-dipped-in-2019_partner/]",
+  "params": {
+   "url": "https://www.salon.com/2020/01/10/despite-everything-u-s-emissions-dipped-in-2019_partner/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.gofeminin.de/abnehmen/wie-kann-ich-schnell-abnehmen-s1431651.html]",
+  "params": {
+   "url": "https://www.gofeminin.de/abnehmen/wie-kann-ich-schnell-abnehmen-s1431651.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://crazy-julia.de/beauty-tipps-die-jede-braut-kennen-sollte/]",
+  "params": {
+   "url": "https://crazy-julia.de/beauty-tipps-die-jede-braut-kennen-sollte/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.politische-bildung-brandenburg.de/themen/land-und-leute/homo-brandenburgensis]",
+  "params": {
+   "url": "https://www.politische-bildung-brandenburg.de/themen/land-und-leute/homo-brandenburgensis"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url83]",
+  "params": {
+   "url": "https://skateboardmsm.de/news/the-captains-quest-2017-contest-auf-schwimmender-miniramp-am-19-august-in-dormagen.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://knowtechie.com/rocket-pass-4-in-rocket-league-brings-with-it-a-new-rally-inspired-car/]",
+  "params": {
+   "url": "https://knowtechie.com/rocket-pass-4-in-rocket-league-brings-with-it-a-new-rally-inspired-car/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://boingboing.net/2013/07/19/hating-millennials-the-preju.html]",
+  "params": {
+   "url": "https://boingboing.net/2013/07/19/hating-millennials-the-preju.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.spreeblick.com/blog/2006/07/29/aus-aus-alles-vorbei-habeck-macht-die-stahnke/]",
+  "params": {
+   "url": "http://www.spreeblick.com/blog/2006/07/29/aus-aus-alles-vorbei-habeck-macht-die-stahnke/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://github.blog/2019-03-29-leader-spotlight-erin-spiceland/]",
+  "params": {
+   "url": "https://github.blog/2019-03-29-leader-spotlight-erin-spiceland/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.sonntag-sachsen.de/emanuel-scobel-wird-thomanerchor-geschaeftsfuehrer]",
+  "params": {
+   "url": "https://www.sonntag-sachsen.de/emanuel-scobel-wird-thomanerchor-geschaeftsfuehrer"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.spiegel.de/spiegel/print/d-161500790.html]",
+  "params": {
+   "url": "https://www.spiegel.de/spiegel/print/d-161500790.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://lemire.me/blog/2019/08/02/json-parsing-simdjson-vs-json-for-modern-c/]",
+  "params": {
+   "url": "https://lemire.me/blog/2019/08/02/json-parsing-simdjson-vs-json-for-modern-c/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url91]",
+  "params": {
+   "url": "https://www.zeit.de/mobilitaet/2020-01/zugverkehr-christian-lindner-hochgeschwindigkeitsstrecke-eu-kommission"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.computerbase.de/2007-06/htc-touch-bald-bei-o2-als-xda-nova/]",
+  "params": {
+   "url": "https://www.computerbase.de/2007-06/htc-touch-bald-bei-o2-als-xda-nova/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.chineselyrics4u.com/2011/07/zhi-neng-xiang-nian-ni-jam-hsiao-jing.html]",
+  "params": {
+   "url": "http://www.chineselyrics4u.com/2011/07/zhi-neng-xiang-nian-ni-jam-hsiao-jing.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url94]",
+  "params": {
+   "url": "https://meedia.de/2016/03/08/einstieg-ins-tv-geschaeft-wie-freenet-privatkunden-fuer-antennen-tv-in-hd-qualitaet-gewinnen-will/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.telemedicus.info/article/2766-Rezension-Haerting-Internetrecht,-5.-Auflage-2014.html]",
+  "params": {
+   "url": "https://www.telemedicus.info/article/2766-Rezension-Haerting-Internetrecht,-5.-Auflage-2014.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url96]",
+  "params": {
+   "url": "https://www.cnet.de/88130484/so-koennen-internet-user-nach-dem-eugh-urteil-fuer-den-schutz-sensibler-daten-sorgen"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.vice.com/en_uk/article/d3avvm/the-amazon-is-on-fire-and-the-smoke-can-be-seen-from-space]",
+  "params": {
+   "url": "https://www.vice.com/en_uk/article/d3avvm/the-amazon-is-on-fire-and-the-smoke-can-be-seen-from-space"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.heise.de/newsticker/meldung/Lithium-aus-dem-Schredder-4451133.html]",
+  "params": {
+   "url": "https://www.heise.de/newsticker/meldung/Lithium-aus-dem-Schredder-4451133.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.chip.de/test/Beef-Maker-von-Aldi-im-Test_154632771.html]",
+  "params": {
+   "url": "https://www.chip.de/test/Beef-Maker-von-Aldi-im-Test_154632771.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://plentylife.blogspot.com/2017/05/strong-beautiful-pamela-reif-rezension.html]",
+  "params": {
+   "url": "https://plentylife.blogspot.com/2017/05/strong-beautiful-pamela-reif-rezension.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.modepilot.de/2019/05/21/geht-euch-auch-so-oder-auf-reisen-nie-ohne-meinen-duschkopf/]",
+  "params": {
+   "url": "https://www.modepilot.de/2019/05/21/geht-euch-auch-so-oder-auf-reisen-nie-ohne-meinen-duschkopf/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://iloveponysmag.com/2018/05/24/barbour-coastal/]",
+  "params": {
+   "url": "http://iloveponysmag.com/2018/05/24/barbour-coastal/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://moritz-meyer.net/blog/vreni-frost-instagram-abmahnung/]",
+  "params": {
+   "url": "https://moritz-meyer.net/blog/vreni-frost-instagram-abmahnung/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://scilogs.spektrum.de/engelbart-galaxis/die-ablehnung-der-gendersprache/]",
+  "params": {
+   "url": "https://scilogs.spektrum.de/engelbart-galaxis/die-ablehnung-der-gendersprache/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url105]",
+  "params": {
+   "url": "https://buchperlen.wordpress.com/2013/10/20/leandra-lou-der-etwas-andere-modeblog-jetzt-auch-zwischen-buchdeckeln/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://kulinariaathome.wordpress.com/2012/12/08/mandelplatzchen/]",
+  "params": {
+   "url": "http://kulinariaathome.wordpress.com/2012/12/08/mandelplatzchen/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url107]",
+  "params": {
+   "url": "https://de.creativecommons.org/index.php/2014/03/20/endlich-wird-es-spannend-die-nc-einschraenkung-nach-deutschem-recht/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url108]",
+  "params": {
+   "url": "https://www.scmp.com/comment/opinion/article/3046526/taiwanese-president-tsai-ing-wens-political-playbook-should-be"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url109]",
+  "params": {
+   "url": "https://www.faz.net/aktuell/wirtschaft/nutzerbasierte-abrechnung-musik-stars-fordern-neues-streaming-modell-16604622.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[url110]",
+  "params": {
+   "url": "https://www.ndr.de/nachrichten/info/16-Coronavirus-Update-Wir-brauchen-Abkuerzungen-bei-der-Impfstoffzulassung,podcastcoronavirus140.html"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.mercurynews.com/2023/01/16/letters-1119/]",
+  "params": {
+   "url": "https://www.mercurynews.com/2023/01/16/letters-1119/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[http://www.pcgamer.com/2012/08/09/skyrim-part-1/]",
+  "params": {
+   "url": "http://www.pcgamer.com/2012/08/09/skyrim-part-1/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.mirror.co.uk/news/world-news/mum-toddler-2-migrant-camp-35001555]",
+  "params": {
+   "url": "https://www.mirror.co.uk/news/world-news/mum-toddler-2-migrant-camp-35001555"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.organicgardener.com.au/grow-your-own-pepitas/]",
+  "params": {
+   "url": "https://www.organicgardener.com.au/grow-your-own-pepitas/"
+  }
+ },
+ {
+  "id": "test_no_repeated_segments[https://www.aol.com/lifestyle/pamela-anderson-finally-found-freedom-160000320.html]",
+  "params": {
+   "url": "https://www.aol.com/lifestyle/pamela-anderson-finally-found-freedom-160000320.html"
+  }
+ },
+ {
+  "id": "test_extract[True-False]",
+  "params": {
+   "xmloutput": true,
+   "formatting": false
+  }
+ },
+ {
+  "id": "test_extract[False-False]",
+  "params": {
+   "xmloutput": false,
+   "formatting": false
+  }
+ },
+ {
+  "id": "test_extract[False-True]",
+  "params": {
+   "xmloutput": false,
+   "formatting": true
+  }
+ },
+ {
+  "id": "test_extract_links_formatting",
+  "params": {}
+ },
+ {
+  "id": "test_pages",
+  "params": {}
+ },
+ {
+  "id": "test_author_dateline",
+  "params": {}
+ },
+ {
+  "id": "test_author_credit_prefixes",
+  "params": {}
+ }
+]

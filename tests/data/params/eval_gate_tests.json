@@ -1,0 +1,152 @@
+[
+ {
+  "id": "test_corpus_sha_is_stable_sha256_hex",
+  "params": {}
+ },
+ {
+  "id": "test_corpus_sha_reacts_to_content_and_path",
+  "params": {}
+ },
+ {
+  "id": "test_real_baseline_matches_runners",
+  "params": {}
+ },
+ {
+  "id": "test_repin_rewrites_floors_and_pins",
+  "params": {}
+ },
+ {
+  "id": "test_repin_idempotent_when_values_unchanged",
+  "params": {}
+ },
+ {
+  "id": "test_repin_tolerates_a_drop_within_epsilon",
+  "params": {}
+ },
+ {
+  "id": "test_repin_refuses_to_lower_a_floor_but_still_pins_corpus",
+  "params": {}
+ },
+ {
+  "id": "test_repin_lowers_a_floor_when_regression_allowed",
+  "params": {}
+ },
+ {
+  "id": "test_repin_writes_new_runner_floor_only_on_accepted_update",
+  "params": {}
+ },
+ {
+  "id": "test_real_meta_baseline_matches_fields",
+  "params": {}
+ },
+ {
+  "id": "test_meta_values[title--expected0]",
+  "params": {
+   "field": "title",
+   "value": "",
+   "expected": []
+  }
+ },
+ {
+  "id": "test_meta_values[title-None-expected1]",
+  "params": {
+   "field": "title",
+   "value": null,
+   "expected": []
+  }
+ },
+ {
+  "id": "test_meta_values[title- A  Title -expected2]",
+  "params": {
+   "field": "title",
+   "value": " A  Title ",
+   "expected": [
+    "a title"
+   ]
+  }
+ },
+ {
+  "id": "test_meta_values[author-Jane Doe; John Roe-expected3]",
+  "params": {
+   "field": "author",
+   "value": "Jane Doe; John Roe",
+   "expected": [
+    "jane doe",
+    "john roe"
+   ]
+  }
+ },
+ {
+  "id": "test_meta_values[author-John Roe, Jane Doe-expected4]",
+  "params": {
+   "field": "author",
+   "value": "John Roe, Jane Doe",
+   "expected": [
+    "jane doe",
+    "john roe"
+   ]
+  }
+ },
+ {
+  "id": "test_meta_values[author-value5-expected5]",
+  "params": {
+   "field": "author",
+   "value": [
+    "Jane Doe",
+    "John Roe"
+   ],
+   "expected": [
+    "jane doe",
+    "john roe"
+   ]
+  }
+ },
+ {
+  "id": "test_meta_values[author-John Roe and Jane Doe-expected6]",
+  "params": {
+   "field": "author",
+   "value": "John Roe and Jane Doe",
+   "expected": [
+    "jane doe",
+    "john roe"
+   ]
+  }
+ },
+ {
+  "id": "test_meta_values[tags-value7-expected7]",
+  "params": {
+   "field": "tags",
+   "value": [
+    "b",
+    "A",
+    ""
+   ],
+   "expected": [
+    "a",
+    "b"
+   ]
+  }
+ },
+ {
+  "id": "test_meta_values[date-2020-01-02-expected8]",
+  "params": {
+   "field": "date",
+   "value": "2020-01-02",
+   "expected": [
+    "2020-01-02"
+   ]
+  }
+ },
+ {
+  "id": "test_meta_scores_skip_empty_gold",
+  "params": {}
+ },
+ {
+  "id": "test_meta_scores_count_crash_as_miss",
+  "params": {}
+ },
+ {
+  "id": "test_repin_meta",
+  "params": {}
+ }
+]

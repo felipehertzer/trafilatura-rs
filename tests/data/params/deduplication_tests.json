@@ -1,0 +1,84 @@
+[
+ {
+  "id": "test_hashes",
+  "params": {}
+ },
+ {
+  "id": "test_simhash",
+  "params": {}
+ },
+ {
+  "id": "test_lrucache",
+  "params": {}
+ },
+ {
+  "id": "test_dedup",
+  "params": {}
+ },
+ {
+  "id": "test_dedup_reset_caches",
+  "params": {}
+ },
+ {
+  "id": "test_dedup_wrapper_div[<div>\\n<p>{p}</p>\\n</div>]",
+  "params": {
+   "body": "<div>\n<p>{p}</p>\n</div>"
+  }
+ },
+ {
+  "id": "test_dedup_wrapper_div[<div><div><div>\\n<p>{p}</p>\\n</div></div></div>]",
+  "params": {
+   "body": "<div><div><div>\n<p>{p}</p>\n</div></div></div>"
+  }
+ },
+ {
+  "id": "test_dedup_wrapper_div[<div><p>{p}</p></div>]",
+  "params": {
+   "body": "<div><p>{p}</p></div>"
+  }
+ },
+ {
+  "id": "test_lrucache_api",
+  "params": {}
+ },
+ {
+  "id": "test_simhash_validate_pins",
+  "params": {}
+ },
+ {
+  "id": "test_duplicate_test_boundaries",
+  "params": {}
+ },
+ {
+  "id": "test_stories_in_unspaced_scripts_hash_by_their_text",
+  "params": {}
+ },
+ {
+  "id": "test_sample_tokens",
+  "params": {}
+ },
+ {
+  "id": "test_fingerprint_combining_marks",
+  "params": {}
+ },
+ {
+  "id": "test_generate_bow_hash",
+  "params": {}
+ },
+ {
+  "id": "test_dedup_cache_option",
+  "params": {}
+ },
+ {
+  "id": "test_dedup_counted_once_per_extraction[<p>{a}</p>]",
+  "params": {
+   "body": "<p>{a}</p>"
+  }
+ },
+ {
+  "id": "test_dedup_counted_once_per_extraction[<p>{a}</p><p>{b}</p><p>{a}</p>]",
+  "params": {
+   "body": "<p>{a}</p><p>{b}</p><p>{a}</p>"
+  }
+ }
+]

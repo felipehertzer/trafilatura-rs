@@ -1,0 +1,318 @@
+[
+ {
+  "id": "test_rdf_feed_admission[]",
+  "params": {
+   "prefix": ""
+  }
+ },
+ {
+  "id": "test_rdf_feed_admission[\\ufeff]",
+  "params": {
+   "prefix": "﻿"
+  }
+ },
+ {
+  "id": "test_rdf_feed_admission[<!-- generator -->]",
+  "params": {
+   "prefix": "<!-- generator -->"
+  }
+ },
+ {
+  "id": "test_rdf_feed_admission[prefix3]",
+  "params": {
+   "prefix": "<!--generator generator generator generator generator generator generator generator generator generator generator generator generator generator generator generator generator generator generator generator -->"
+  }
+ },
+ {
+  "id": "test_rdf_feed_admission[<!DOCTYPE rdf:RDF>]",
+  "params": {
+   "prefix": "<!DOCTYPE rdf:RDF>"
+  }
+ },
+ {
+  "id": "test_rdf_feed_admission[<?xml version=\"1.0\" encoding=\"utf-8\"?>\\n]",
+  "params": {
+   "prefix": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+  }
+ },
+ {
+  "id": "test_feed_admission_rejects_non_feed_roots[<html></html>]",
+  "params": {
+   "source": "<html></html>"
+  }
+ },
+ {
+  "id": "test_feed_admission_rejects_non_feed_roots[<RDFnotfeed><link>https://example.org/article1</link></RDFnotfeed>]",
+  "params": {
+   "source": "<RDFnotfeed><link>https://example.org/article1</link></RDFnotfeed>"
+  }
+ },
+ {
+  "id": "test_feed_admission_rejects_non_feed_roots[<!-- unclosed <rdf:RDF>]",
+  "params": {
+   "source": "<!-- unclosed <rdf:RDF>"
+  }
+ },
+ {
+  "id": "test_atom_extraction",
+  "params": {}
+ },
+ {
+  "id": "test_atom_link_attributes[<link href='https://example.org/post' rel='alternate'/>-expected0]",
+  "params": {
+   "link": "<link href='https://example.org/post' rel='alternate'/>",
+   "expected": [
+    "https://example.org/post"
+   ]
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link\\nhref=\"https://example.org/post\"/>-expected1]",
+  "params": {
+   "link": "<link\nhref=\"https://example.org/post\"/>",
+   "expected": [
+    "https://example.org/post"
+   ]
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link href = \"https://example.org/post\"/>-expected2]",
+  "params": {
+   "link": "<link href = \"https://example.org/post\"/>",
+   "expected": [
+    "https://example.org/post"
+   ]
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link title=\"One > zero\" href=\"https://example.org/post\"/>-expected3]",
+  "params": {
+   "link": "<link title=\"One > zero\" href=\"https://example.org/post\"/>",
+   "expected": [
+    "https://example.org/post"
+   ]
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link href=\"https://example.org/post\" title=\"See href='https://example.org/other'\"/>-expected4]",
+  "params": {
+   "link": "<link href=\"https://example.org/post\" title=\"See href='https://example.org/other'\"/>",
+   "expected": [
+    "https://example.org/post"
+   ]
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link href=\"https://example.org/updates/latest\" rel=\"self\"/>-expected5]",
+  "params": {
+   "link": "<link href=\"https://example.org/updates/latest\" rel=\"self\"/>",
+   "expected": []
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link rel='self' href='https://example.org/updates/latest'/>-expected6]",
+  "params": {
+   "link": "<link rel='self' href='https://example.org/updates/latest'/>",
+   "expected": []
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link href=\"https://example.org/updates/latest\" type=\"application/atom+xml\"/>-expected7]",
+  "params": {
+   "link": "<link href=\"https://example.org/updates/latest\" type=\"application/atom+xml\"/>",
+   "expected": []
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link rel=\"related\" type=\"text/html\" href=\"https://example.org/post\"/>-expected8]",
+  "params": {
+   "link": "<link rel=\"related\" type=\"text/html\" href=\"https://example.org/post\"/>",
+   "expected": [
+    "https://example.org/post"
+   ]
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link rel=\"replies\" type=\"text/html\" href=\"https://example.org/post#comments\"/>-expected9]",
+  "params": {
+   "link": "<link rel=\"replies\" type=\"text/html\" href=\"https://example.org/post#comments\"/>",
+   "expected": []
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link rel=\"enclosure\" type=\"audio/mpeg\" href=\"https://example.org/episode.mp3\"/>-expected10]",
+  "params": {
+   "link": "<link rel=\"enclosure\" type=\"audio/mpeg\" href=\"https://example.org/episode.mp3\"/>",
+   "expected": []
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[<link rel=\"edit\" href=\"https://example.org/edit/post\"/>-expected11]",
+  "params": {
+   "link": "<link rel=\"edit\" href=\"https://example.org/edit/post\"/>",
+   "expected": []
+  }
+ },
+ {
+  "id": "test_atom_link_attributes[link12-expected12]",
+  "params": {
+   "link": "<entry><link rel=\"alternate\" type=\"text/html\" href=\"https://example.org/post-1\"/>\n<link rel=\"replies\" type=\"text/html\" href=\"https://example.org/post-1#comments\"/></entry>",
+   "expected": [
+    "https://example.org/post-1"
+   ]
+  }
+ },
+ {
+  "id": "test_atom_related_link",
+  "params": {}
+ },
+ {
+  "id": "test_rss_extraction",
+  "params": {}
+ },
+ {
+  "id": "test_json_extraction",
+  "params": {}
+ },
+ {
+  "id": "test_json_feed_invalid_items_container[null]",
+  "params": {
+   "items": "null"
+  }
+ },
+ {
+  "id": "test_json_feed_invalid_items_container[false]",
+  "params": {
+   "items": "false"
+  }
+ },
+ {
+  "id": "test_json_feed_invalid_items_container[\"invalid\"]",
+  "params": {
+   "items": "\"invalid\""
+  }
+ },
+ {
+  "id": "test_json_feed_invalid_items_container[{}]",
+  "params": {
+   "items": "{}"
+  }
+ },
+ {
+  "id": "test_json_feed_skips_invalid_entries",
+  "params": {}
+ },
+ {
+  "id": "test_feeds_helpers",
+  "params": {}
+ },
+ {
+  "id": "test_determine_feed_type_normalization",
+  "params": {}
+ },
+ {
+  "id": "test_determine_feed_rel_keywords",
+  "params": {}
+ },
+ {
+  "id": "test_determine_feed_wp_json",
+  "params": {}
+ },
+ {
+  "id": "test_try_homepage_forwards_args",
+  "params": {}
+ },
+ {
+  "id": "test_sleep_time_defaults_to_config",
+  "params": {}
+ },
+ {
+  "id": "test_cli_behavior",
+  "params": {}
+ },
+ {
+  "id": "test_feed_links_decode_terminated_references[&#38;]",
+  "params": {
+   "entity": "&#38;"
+  }
+ },
+ {
+  "id": "test_feed_links_decode_terminated_references[&#038;]",
+  "params": {
+   "entity": "&#038;"
+  }
+ },
+ {
+  "id": "test_feed_links_decode_terminated_references[&#x26;]",
+  "params": {
+   "entity": "&#x26;"
+  }
+ },
+ {
+  "id": "test_feed_links_decode_terminated_references[&amp;]",
+  "params": {
+   "entity": "&amp;"
+  }
+ },
+ {
+  "id": "test_feed_links_decode_terminated_references[&]",
+  "params": {
+   "entity": "&"
+  }
+ },
+ {
+  "id": "test_find_feed_urls_relative_links[https://example.org/blog/feed.xml--https://example.org/blog/feed.xml-https://example.org/blog/post-1]",
+  "params": {
+   "url": "https://example.org/blog/feed.xml",
+   "head": "",
+   "feed_url": "https://example.org/blog/feed.xml",
+   "expected": "https://example.org/blog/post-1"
+  }
+ },
+ {
+  "id": "test_find_feed_urls_relative_links[https://example.org/blog/-<link rel=\"alternate\" type=\"application/rss+xml\" href=\"feed.xml\"/>-https://example.org/blog/feed.xml-https://example.org/blog/post-1]",
+  "params": {
+   "url": "https://example.org/blog/",
+   "head": "<link rel=\"alternate\" type=\"application/rss+xml\" href=\"feed.xml\"/>",
+   "feed_url": "https://example.org/blog/feed.xml",
+   "expected": "https://example.org/blog/post-1"
+  }
+ },
+ {
+  "id": "test_find_feed_urls_relative_links[https://example.org/blog/-<base href=\"/blog/news/\"><link rel=\"alternate\" type=\"application/rss+xml\" href=\"feed.xml\"/>-https://example.org/blog/news/feed.xml-https://example.org/blog/news/post-1]",
+  "params": {
+   "url": "https://example.org/blog/",
+   "head": "<base href=\"/blog/news/\"><link rel=\"alternate\" type=\"application/rss+xml\" href=\"feed.xml\"/>",
+   "feed_url": "https://example.org/blog/news/feed.xml",
+   "expected": "https://example.org/blog/news/post-1"
+  }
+ },
+ {
+  "id": "test_feed_links_from_items_only[feed0-expected0]",
+  "params": {
+   "feed": "<rss version=\"2.0\"><channel><link>https://example.org/blog/</link><item><link>https://example.org/blog/post-1</link></item></channel></rss>",
+   "expected": [
+    "https://example.org/blog/post-1"
+   ]
+  }
+ },
+ {
+  "id": "test_feed_links_from_items_only[feed1-expected1]",
+  "params": {
+   "feed": "<feed xmlns=\"http://www.w3.org/2005/Atom\"><link rel=\"alternate\" href=\"https://example.org/blog/\"/><entry><link rel=\"alternate\" href=\"https://example.org/blog/post-1\"/></entry></feed>",
+   "expected": [
+    "https://example.org/blog/post-1"
+   ]
+  }
+ },
+ {
+  "id": "test_feed_links_from_items_only[feed2-expected2]",
+  "params": {
+   "feed": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<link>https://example.org/blog/</link><link>https://example.org/blog/post-1</link>",
+   "expected": [
+    "https://example.org/blog/",
+    "https://example.org/blog/post-1"
+   ]
+  }
+ }
+]

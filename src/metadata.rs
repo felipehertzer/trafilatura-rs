@@ -1,8 +1,7 @@
 //! Metadata of a page: meta tags and OpenGraph, JSON-LD, then the page itself for the title, the
 //! byline and the story's own credit; the URL, host and site name; the image.
 //!
-//! Not yet: the date, categories, tags, license and language (the callers so far read the title,
-//! author and image).
+//! Not yet: the date.
 
 use std::collections::HashSet;
 use std::sync::LazyLock;
@@ -20,7 +19,7 @@ use crate::urls;
 use crate::utils::{casefold, char_len, line_processing, trim};
 use crate::xmlout::{delete_element, unescape_html};
 use crate::xpath::XPath;
-use crate::xpaths::{AUTHOR_DISCARD_XPATHS, AUTHOR_XPATHS, TITLE_XPATHS};
+use crate::xpaths::{AUTHOR_DISCARD_XPATHS, AUTHOR_XPATHS, CATEGORIES_XPATHS, TAGS_XPATHS, TITLE_XPATHS};
 
 static META_URL: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"^https?://(?:www\.|w[0-9]+\.)?([^/]+)"));
 static JSON_MINIFY: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r#"("(?:\\.|[^"\\])*")|\s"#));
@@ -208,6 +207,9 @@ fn examine_meta(dom: &Dom, tree: Node) -> (Document, Option<String>) {
     let mut metadata = Document::default();
     opengraph(dom, tree, &mut metadata);
     let mut backups: Vec<(String, String)> = Vec::new();
+    let mut tags: Vec<String> = Vec::new();
+    // where the article:tag values are among the tags
+    let mut article_tags: Vec<usize> = Vec::new();
     for elem in head_metas(dom, tree) {
         let Some(raw) = dom.get(elem, "content") else { continue };
         let content = HTML_STRIP_TAGS.replace_all(raw, "").trim().to_owned();
@@ -223,7 +225,16 @@ fn examine_meta(dom: &Dom, tree: Node) -> (Document, Option<String>) {
                 let content = if key == "citation_author" { invert_citation_name(&content) } else { content };
                 metadata.author = normalize_authors(metadata.author.as_deref(), &content);
             }
-            Some("tags") => {}
+            Some("tags") => {
+                // keyword lists hold several tags, article:tag usually one
+                let content = normalize_tags(&content);
+                if attr == "name" {
+                    tags.extend(content.split(',').map(str::to_owned));
+                } else {
+                    article_tags.push(tags.len());
+                    tags.push(content);
+                }
+            }
             Some("backup") => {
                 if !backups.iter().any(|(existing, _)| *existing == key) {
                     backups.push((key, content));
@@ -242,6 +253,14 @@ fn examine_meta(dom: &Dom, tree: Node) -> (Document, Option<String>) {
             None => {}
         }
     }
+    // a single article:tag may hold the whole list, two parts can be a name ("Smith, John")
+    if let [position] = article_tags[..]
+        && tags[position].matches(',').count() > 1
+    {
+        let parts: Vec<String> = tags[position].split(',').map(str::to_owned).collect();
+        tags.splice(position..=position, parts);
+    }
+    metadata.tags = tags.into_iter().filter(|tag| !tag.trim().is_empty()).collect();
     let backup = BACKUP_ORDER
         .iter()
         .find_map(|name| backups.iter().find(|(key, _)| key == name))
@@ -250,12 +269,134 @@ fn examine_meta(dom: &Dom, tree: Node) -> (Document, Option<String>) {
     (metadata, backup)
 }
 
+/// Tags without the quotes around them.
+fn normalize_tags(tags: &str) -> String {
+    trim(&unescape_html(tags)).replace(['"', '\''], "")
+}
+
+static CATEGORY_FALLBACK: LazyLock<XPath> = LazyLock::new(|| {
+    XPath::compiled(".//head//meta[@property=\"article:section\" or contains(@name, \"subject\")][@content]")
+});
+static REL_LINKS: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(".//a[@rel][@href]"));
+
+/// The categories (`category`) or tags (`tag`) the page's links name: the links of the known
+/// containers whose address holds the kind, a category meta tag, then the links marked as such.
+fn extract_catstags(dom: &mut Dom, metatype: &str, tree: Node) -> Vec<String> {
+    let kind = Pattern::compiled(&format!("/{}(?:y|ies|s)?/", metatype.trim_end_matches('y')));
+    let expressions: &[XPath] = if metatype == "category" { &CATEGORIES_XPATHS } else { &TAGS_XPATHS };
+    let mut results = Vec::new();
+    for expression in expressions {
+        for elem in expression.select(dom, tree) {
+            if kind.is_match(dom.get_or_empty(elem, "href")) {
+                results.push(block_text(dom, elem));
+            }
+        }
+        if !results.is_empty() {
+            break;
+        }
+    }
+    if metatype == "category" && results.is_empty() {
+        results.extend(
+            CATEGORY_FALLBACK.select(dom, tree).iter().map(|meta| dom.get_or_empty(*meta, "content").to_owned()),
+        );
+    }
+    if results.is_empty() {
+        for elem in REL_LINKS.select(dom, tree) {
+            let rel: Vec<String> =
+                dom.get_or_empty(elem, "rel").to_lowercase().split_whitespace().map(str::to_owned).collect();
+            if rel.iter().any(|value| value == metatype)
+                && (metatype == "category" || !rel.iter().any(|value| value == "category"))
+            {
+                let text = block_text(dom, elem);
+                if !text.is_empty() {
+                    results.push(text);
+                }
+            }
+        }
+    }
+    results
+}
+
+static LICENSE: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::compiled(r"/(by-nc-nd|by-nc-sa|by-nc|by-nd|by-sa|by|zero)/([1-9]\.[0-9])"));
+static TEXT_LICENSE: LazyLock<Pattern> = LazyLock::new(|| {
+    Pattern::compiled_i(r"(cc|creative commons) (by-nc-nd|by-nc-sa|by-nc|by-nd|by-sa|by|zero) ?([1-9]\.[0-9])?")
+});
+static FOOTER_LINKS: LazyLock<XPath> = LazyLock::new(|| {
+    XPath::compiled(".//footer//a[@href]|.//div[contains(@class, \"footer\") or contains(@id, \"footer\")]//a[@href]")
+});
+
+/// A free license a link names: its address, else its text (only a Creative Commons one when `strict`).
+fn parse_license_element(dom: &mut Dom, element: Node, strict: bool) -> Option<String> {
+    let href = dom.get_or_empty(element, "href").to_owned();
+    if let Some(groups) = LICENSE.captures(&href)
+        && let (Some((start, end)), Some((version_start, version_end))) = (groups[1], groups[2])
+    {
+        return Some(format!("CC {} {}", href[start..end].to_uppercase(), &href[version_start..version_end]));
+    }
+    let text = block_text(dom, element);
+    if text.is_empty() {
+        return None;
+    }
+    if strict {
+        return TEXT_LICENSE.find(&text).map(|(start, end)| text[start..end].to_owned());
+    }
+    Some(text)
+}
+
+/// The page's license: a link marked as one, else a Creative Commons link in the footer.
+fn extract_license(dom: &mut Dom, tree: Node) -> Option<String> {
+    for element in REL_LINKS.select(dom, tree) {
+        if !dom.get_or_empty(element, "rel").to_lowercase().split_whitespace().any(|value| value == "license") {
+            continue;
+        }
+        if let Some(license) = parse_license_element(dom, element, false) {
+            return Some(license);
+        }
+    }
+    for element in FOOTER_LINKS.select(dom, tree) {
+        if let Some(license) = parse_license_element(dom, element, true) {
+            return Some(license);
+        }
+    }
+    None
+}
+
+/// The language the markup declares: `<html lang>`, the content-language meta tag, og:locale.
+fn extract_language(dom: &Dom, tree: Node) -> Option<String> {
+    let mut candidates: Vec<String> =
+        dom.iter_tags(tree, &["html"]).iter().filter_map(|elem| dom.get(*elem, "lang")).map(str::to_owned).collect();
+    let metas = dom.iter_tags(tree, &["meta"]);
+    candidates.extend(
+        metas
+            .iter()
+            .filter(|meta| dom.get_or_empty(**meta, "http-equiv").to_lowercase() == "content-language")
+            .filter_map(|meta| dom.get(*meta, "content").map(str::to_owned)),
+    );
+    candidates.extend(
+        metas
+            .iter()
+            .filter(|meta| dom.get_or_empty(**meta, "property").to_lowercase() == "og:locale")
+            .filter_map(|meta| dom.get(*meta, "content").map(str::to_owned)),
+    );
+    candidates.iter().find_map(|candidate| crate::utils::language_code(candidate))
+}
+
 static LD_SCRIPTS: LazyLock<XPath> = LazyLock::new(|| {
     XPath::compiled(".//script[@type=\"application/ld+json\" or @type=\"application/settings+json\"]")
 });
 
 /// JSON-LD metadata, over what the meta tags gave.
-fn extract_meta_json(
+/// JSON text without the spaces outside its strings.
+pub fn minify_json(text: &str) -> String {
+    JSON_MINIFY.replace_with(text, |groups| match groups[1] {
+        Some((start, end)) => text[start..end].to_owned(),
+        None => String::new(),
+    })
+}
+
+/// JSON-LD metadata, over what `metadata` holds.
+pub fn extract_meta_json(
     dom: &Dom,
     tree: Node,
     metadata: &mut Document,
@@ -269,11 +410,7 @@ fn extract_meta_json(
         if text.is_empty() {
             continue;
         }
-        let unwrapped = JSON_WRAPPER.replace_all(text, "");
-        let minified = JSON_MINIFY.replace_with(&unwrapped, |groups| match groups[1] {
-            Some((start, end)) => unwrapped[start..end].to_owned(),
-            None => String::new(),
-        });
+        let minified = minify_json(&JSON_WRAPPER.replace_all(text, ""));
         let schema = match parse_lenient_json(&minified) {
             Some(value) => normalize_json_values(value),
             None => {
@@ -663,6 +800,19 @@ fn clean_and_trim(metadata: &mut Document) {
     ] {
         *field = field.as_deref().and_then(|value| trim_value(slot, value)).filter(|value| !value.is_empty());
     }
+    metadata.language =
+        metadata.language.as_deref().and_then(|value| trim_value("language", value)).filter(|value| !value.is_empty());
+    metadata.license =
+        metadata.license.as_deref().and_then(|value| trim_value("license", value)).filter(|value| !value.is_empty());
+    for (slot, list) in [("categories", &mut metadata.categories), ("tags", &mut metadata.tags)] {
+        // regardless of case, the first spelling stays
+        let mut seen = HashSet::new();
+        *list = list
+            .iter()
+            .filter_map(|value| trim_value(slot, value))
+            .filter(|value| !value.is_empty() && seen.insert(casefold(value)))
+            .collect();
+    }
 }
 
 static TITLE_AFTER_HEADLINE: LazyLock<Pattern> =
@@ -849,6 +999,12 @@ pub fn extract_metadata_tree(
     if metadata.url.is_none() {
         metadata.url = extract_url(dom, tree, default_url);
     }
+    // the declared language; JSON-LD comes next
+    metadata.language = extract_language(dom, tree);
+    // tag links come before JSON-LD keywords, the last resort
+    if metadata.tags.is_empty() {
+        metadata.tags = extract_catstags(dom, "tag", tree);
+    }
     if metadata.author.as_deref().is_some_and(|author| !author.contains(' ')) {
         metadata.author = None;
     }
@@ -917,6 +1073,10 @@ pub fn extract_metadata_tree(
     {
         metadata.sitename = Some(url[start..end].to_owned());
     }
+    if metadata.categories.is_empty() {
+        metadata.categories = extract_catstags(dom, "category", tree);
+    }
+    metadata.license = extract_license(dom, tree);
     clean_and_trim(&mut metadata);
     if let Some(title) = metadata.title.clone() {
         let title = restore_quote_truncated_title(dom, tree, &title);
