@@ -89,9 +89,13 @@ impl Pattern {
         let flagged = if ignore_case { format!("(?i){translated}") } else { translated };
         match regex::Regex::new(&flagged) {
             Ok(plain) => Ok(Pattern::Plain(plain)),
-            Err(_) => {
-                fancy_regex::Regex::new(&flagged).map(Pattern::Fancy).map_err(|error| format!("{source}: {error}"))
-            }
+            // Python's `re` sets no limit on backtracking: a lookaround searched along a long text (a whole page)
+            // runs to its end here too, instead of stopping at fancy-regex's default limit as if nothing matched.
+            Err(_) => fancy_regex::RegexBuilder::new(&flagged)
+                .backtrack_limit(usize::MAX)
+                .build()
+                .map(Pattern::Fancy)
+                .map_err(|error| format!("{source}: {error}")),
         }
     }
 

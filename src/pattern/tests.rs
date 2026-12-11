@@ -35,3 +35,12 @@ fn word_boundaries_follow_the_word_characters() {
     assert!(Pattern::compiled(r"e\b").is_match("e\u{301}"));
     assert!(Pattern::compiled(r"\Bx\B").is_match("axb") && !Pattern::compiled(r"\Bx").is_match("x"));
 }
+
+#[test]
+fn a_lookaround_is_searched_along_a_whole_long_text() {
+    let pattern = Pattern::compiled("(?<![a-z0-9])(?:already a subscriber|sign in to read)(?![a-z0-9])");
+    let text = format!("{}already a subscriber? log in", "<div class=\"x\">some page text</div>".repeat(60_000));
+    assert!(pattern.is_match(&text));
+    assert_eq!(pattern.find_all(&text).len(), 1);
+    assert_eq!(pattern.replace_all(&text, "").len(), text.len() - "already a subscriber".len());
+}
