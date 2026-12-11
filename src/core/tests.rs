@@ -39,6 +39,28 @@ fn the_callers_prune_expression_removes_its_part() {
 }
 
 #[test]
+fn a_loaded_page_is_extracted_as_its_markup_is_and_with_the_callers_changes() {
+    let html = page(&format!(
+        "<article><h1>A story</h1><p>{PARAGRAPH}</p><p class='late' hidden>{SECOND}</p><p>{THIRD}</p></article>"
+    ));
+    let options = Options { format: Format::Python, with_metadata: true, ..Options::default() };
+    let hidden = [XPath::compiled("//*[@hidden]")];
+    let mut dom = Dom::new();
+    let tree = crate::parse::load_html(&mut dom, &html).unwrap();
+    let from_tree = bare_extraction_tree(dom, tree, &options, &hidden).unwrap().1;
+    let from_markup = bare_extraction(&html, &options, &hidden).unwrap().1;
+    assert_eq!(from_tree.text, from_markup.text);
+    assert!(!from_tree.text.unwrap().contains(SECOND));
+    // An attribute the caller takes out of the tree changes what the prune finds.
+    let mut dom = Dom::new();
+    let tree = crate::parse::load_html(&mut dom, &html).unwrap();
+    let late = XPath::compiled("//p[@class='late']").select(&dom, tree)[0];
+    dom.remove_attr(late, "hidden");
+    let shown = bare_extraction_tree(dom, tree, &options, &hidden).unwrap().1;
+    assert!(shown.text.unwrap().contains(SECOND));
+}
+
+#[test]
 fn an_empty_page_gives_nothing() {
     assert!(bare_extraction(page(""), &Options::default(), &[]).is_none());
     assert!(bare_extraction("plain text", &Options::default(), &[]).is_none());

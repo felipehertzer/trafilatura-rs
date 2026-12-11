@@ -309,6 +309,24 @@ pub fn bare_extraction_with(
     prune_xpath: &[XPath],
     stages: &mut Stages<'_>,
 ) -> Option<(Dom, Document)> {
+    let mut dom = Dom::new();
+    let tree = load_html(&mut dom, &decode_file(html.as_ref(), Some(options.max_file_size)))?;
+    extraction_on_tree(dom, tree, options, prune_xpath, stages)
+}
+
+/// `bare_extraction` of a page already loaded (`parse::load_html`): for a caller that changes the
+/// page's tree before the extraction reads it.
+pub fn bare_extraction_tree(dom: Dom, tree: Node, options: &Options, prune_xpath: &[XPath]) -> Option<(Dom, Document)> {
+    extraction_on_tree(dom, tree, options, prune_xpath, &mut Stages::default())
+}
+
+fn extraction_on_tree(
+    mut dom: Dom,
+    tree: Node,
+    options: &Options,
+    prune_xpath: &[XPath],
+    stages: &mut Stages<'_>,
+) -> Option<(Dom, Document)> {
     // each text counts once per extraction
     let counting;
     let options = if options.dedup {
@@ -317,8 +335,6 @@ pub fn bare_extraction_with(
     } else {
         options
     };
-    let mut dom = Dom::new();
-    let tree = load_html(&mut dom, &decode_file(html.as_ref(), Some(options.max_file_size)))?;
     let url = options.url.clone();
     // the quick check of the declared language, when no language model reads the text
     if let Some(lang) = &options.lang

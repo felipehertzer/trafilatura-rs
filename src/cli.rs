@@ -15,7 +15,6 @@ use std::sync::{Arc, LazyLock, Mutex, mpsc};
 
 use crate::config::Config;
 use crate::courlan::{UrlStore, get_base_url};
-use crate::deduplication::generate_bow_hash;
 use crate::downloads::{
     add_to_compressed_dict, buffered_downloads, buffered_response_downloads, filter_blacklist, is_acceptable_length,
     load_download_buffer, pause,
@@ -1088,14 +1087,12 @@ pub fn get_writable_path_with(destdir: &str, extension: &str, mut names: impl Fn
     }
 }
 
-static CLEAN_XML: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"<[^<]+?>"));
 static STRIP_EXTENSION: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"\.[a-z]{2,5}$"));
 static UNSAFE_CHARACTERS: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"[^A-Za-z0-9_.-]+"));
 
 /// A file name from a hash of the content's words (markup left out), base64 for URLs.
 pub fn generate_hash_filename(content: &str) -> String {
-    use base64::Engine;
-    base64::engine::general_purpose::URL_SAFE.encode(generate_bow_hash(&CLEAN_XML.replace_all(content, ""), 12))
+    crate::deduplication::hash_filename(content)
 }
 
 /// A readable file name from a URL (host and path, characters other than ASCII letters, digits,
