@@ -8,7 +8,7 @@
 //! same day).
 
 mod extractors;
-mod stamp;
+pub mod stamp;
 mod timestamps;
 mod validators;
 
