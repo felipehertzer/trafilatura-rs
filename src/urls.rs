@@ -65,7 +65,7 @@ impl Parts {
 }
 
 /// The schemes whose URLs have a network location.
-const USES_NETLOC: &[&str] = &[
+pub const USES_NETLOC: &[&str] = &[
     "",
     "ftp",
     "http",
