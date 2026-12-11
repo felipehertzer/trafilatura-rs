@@ -62,6 +62,33 @@ impl Stamp {
         Stamp { wall: today.and_hms_micro_opt(23, 59, 59, 999_999).expect("a valid time"), offset: None }
     }
 
+    /// The reading in ISO 8601 as Python's `isoformat` writes it: microseconds when there are
+    /// some, the offset as `+HH:MM` (with seconds when it has some).
+    pub fn isoformat(&self) -> String {
+        let mut out = format!(
+            "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}",
+            self.wall.year(),
+            self.wall.month(),
+            self.wall.day(),
+            self.wall.hour(),
+            self.wall.minute(),
+            self.wall.second()
+        );
+        let micros = self.wall.nanosecond() / 1000;
+        if micros != 0 {
+            let _ = write!(out, ".{micros:06}");
+        }
+        if let Some(offset) = self.offset {
+            let sign = if offset < 0 { '-' } else { '+' };
+            let seconds = offset.unsigned_abs();
+            let _ = write!(out, "{sign}{:02}:{:02}", seconds / 3600, seconds / 60 % 60);
+            if seconds % 60 != 0 {
+                let _ = write!(out, ":{:02}", seconds % 60);
+            }
+        }
+        out
+    }
+
     pub fn year(&self) -> i32 {
         self.wall.year()
     }

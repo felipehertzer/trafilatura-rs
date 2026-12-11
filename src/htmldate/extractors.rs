@@ -27,10 +27,12 @@ pub(super) static YMD_PATTERN: LazyLock<Pattern> = LazyLock::new(|| {
         r"(?:[^0-9]|^)(?:({YEAR_RE})[\-/.]({MONTH_RE})[\-/.]({DAY_RE})|({DAY_RE})[\-/.]({MONTH_RE})[\-/.]([0-9]{{2,4}}))(?:[^0-9]|$)"
     ))
 });
-/// Year-month (groups 1, 2) or month-year (groups 3, 4).
+/// Year-month (groups 1, 2) or month-year (groups 3, 4), not the start or the end of a full date:
+/// "2026-09" in "2026-09-27" or "09-2026" in "27-09-2026" would make a rejected day the first of
+/// its month.
 static YM_PATTERN: LazyLock<Pattern> = LazyLock::new(|| {
     Pattern::compiled(&format!(
-        r"(?:[^0-9]|^)(?:({YEAR_RE})[\-/.]({MONTH_RE})|({MONTH_RE})[\-/.]({YEAR_RE}))(?:[^0-9]|$)"
+        r"(?:[^0-9]|^)(?:({YEAR_RE})[\-/.]({MONTH_RE})(?![\-/.][0-9])|(?<![0-9][\-/.])({MONTH_RE})[\-/.]({YEAR_RE}))(?:[^0-9]|$)"
     ))
 });
 /// A word from its start: the month names decide.
@@ -256,12 +258,20 @@ pub(super) fn try_date(text: Option<&str>, settings: &Settings) -> Option<Stamp>
         && DAY_TOKEN.is_match(text)
         && has_date_cue(text, settings)
     {
-        let found = crate::dateparser::parse(text)?;
+        let found = crate::dateparser::parse_relative_to(text, Some(latest_local_time()))?;
         let time = (found.hour(), found.minute(), found.second(), found.nanosecond() / 1000);
         return Stamp::at(i64::from(found.year()), i64::from(found.month()), i64::from(found.day()), time, None)
             .filter(|date| in_range(date, &settings.min, &settings.max));
     }
     None
+}
+
+/// The end of today's latest local time: local time runs up to 14 hours ahead of UTC (Line
+/// Islands), so a publisher's same-day date in a zone ahead of the machine's clock is not in the
+/// future, and a two-digit year or a date without a year is not set back.
+fn latest_local_time() -> chrono::NaiveDateTime {
+    let today = chrono::Utc::now().date_naive();
+    today.and_hms_micro_opt(23, 59, 59, 999_999).expect("a valid time") + chrono::Duration::hours(14)
 }
 
 static TEXT_DATE_PATTERN: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"[.:,_/ -]"));

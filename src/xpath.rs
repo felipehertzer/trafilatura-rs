@@ -965,6 +965,9 @@ impl Evaluator<'_> {
                     items.push(Item::Document(root));
                     items
                 }
+                Axis::FollowingSibling | Axis::PrecedingSibling | Axis::Following | Axis::Preceding if texts => {
+                    self.ordered_axis_with_texts(context, axis)
+                }
                 Axis::FollowingSibling => elements(dom.following_siblings(node)),
                 Axis::PrecedingSibling => elements(dom.preceding_siblings(node)),
                 Axis::Following => {
@@ -999,6 +1002,14 @@ impl Evaluator<'_> {
                 }
                 Axis::Attribute => (0..dom.attrs(node).len()).map(|index| Item::Attribute(node, index)).collect(),
             },
+            Item::Text(..)
+                if matches!(
+                    axis,
+                    Axis::FollowingSibling | Axis::PrecedingSibling | Axis::Following | Axis::Preceding
+                ) =>
+            {
+                self.ordered_axis_with_texts(context, axis)
+            }
             Item::Attribute(node, _) | Item::Text(node, _) => match axis {
                 Axis::Itself => vec![context],
                 Axis::Parent => vec![Item::Element(node)],
@@ -1011,6 +1022,101 @@ impl Evaluator<'_> {
                 _ => Vec::new(),
             },
         }
+    }
+
+    /// The sibling, following or preceding items of an element or a text node, text nodes
+    /// included, in the axis's order: document order forward, nearest first backward.
+    fn ordered_axis_with_texts(&self, context: Item, axis: Axis) -> Vec<Item> {
+        let dom = self.dom;
+        let (list, skip_inside) = match axis {
+            Axis::FollowingSibling | Axis::PrecedingSibling => {
+                let parent = match context {
+                    Item::Element(node) => dom.parent(node),
+                    Item::Text(parent, _) => Some(parent),
+                    _ => None,
+                };
+                let Some(parent) = parent else { return Vec::new() };
+                (self.children_with_texts(parent), false)
+            }
+            _ => {
+                let root = match context {
+                    Item::Element(node) | Item::Text(node, _) => dom.root(node),
+                    _ => return Vec::new(),
+                };
+                (self.document_items(root), true)
+            }
+        };
+        let Some(position) = list.iter().position(|item| *item == context) else { return Vec::new() };
+        let context_node = match context {
+            Item::Element(node) => Some(node),
+            _ => None,
+        };
+        match axis {
+            Axis::FollowingSibling | Axis::Following => list[position + 1..]
+                .iter()
+                .copied()
+                // The context's own subtree is not after it.
+                .skip_while(|item| skip_inside && context_node.is_some_and(|node| self.within(*item, node)))
+                .collect(),
+            _ => {
+                let ancestors: Vec<Node> = match context {
+                    Item::Element(node) => dom.ancestors(node),
+                    Item::Text(parent, _) => {
+                        let mut ancestors = vec![parent];
+                        ancestors.extend(dom.ancestors(parent));
+                        ancestors
+                    }
+                    _ => Vec::new(),
+                };
+                list[..position]
+                    .iter()
+                    .rev()
+                    .copied()
+                    .filter(|item| !(skip_inside && matches!(item, Item::Element(node) if ancestors.contains(node))))
+                    .collect()
+            }
+        }
+    }
+
+    /// Whether an item lies inside the element's subtree (the element itself not).
+    fn within(&self, item: Item, node: Node) -> bool {
+        let dom = self.dom;
+        match item {
+            Item::Element(other) => other != node && dom.contains(node, other),
+            Item::Text(parent, None) => parent == node || dom.contains(node, parent),
+            Item::Text(_, Some(child)) => child != node && dom.contains(node, child),
+            _ => false,
+        }
+    }
+
+    /// The tree's elements and text nodes in document order: an element, its text, then each
+    /// child's items followed by the child's tail.
+    fn document_items(&self, root: Node) -> Vec<Item> {
+        let dom = self.dom;
+        let mut items = vec![Item::Element(root)];
+        if dom.text(root).is_some() {
+            items.push(Item::Text(root, None));
+        }
+        let mut stack: Vec<(Node, usize)> = vec![(root, 0)];
+        while let Some(&(node, index)) = stack.last() {
+            let children = dom.children(node);
+            if let Some(&child) = children.get(index) {
+                stack.last_mut().expect("a frame").1 += 1;
+                items.push(Item::Element(child));
+                if dom.text(child).is_some() {
+                    items.push(Item::Text(child, None));
+                }
+                stack.push((child, 0));
+            } else {
+                stack.pop();
+                if let Some(&(parent, _)) = stack.last()
+                    && dom.tail(node).is_some()
+                {
+                    items.push(Item::Text(parent, Some(node)));
+                }
+            }
+        }
+        items
     }
 
     fn children_with_texts(&self, node: Node) -> Vec<Item> {

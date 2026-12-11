@@ -79,6 +79,9 @@ pub struct DateParams {
     pub min_date: Option<String>,
     /// The date's format, as strftime writes it (`%Y-%m-%d` by default).
     pub outputformat: Option<String>,
+    /// An explicit ISO timestamp from the page's metadata or its own article's JSON-LD, kept as
+    /// written (offset and fractions of a second); the date as usual when there is none.
+    pub preserve_timestamp: bool,
 }
 
 impl DateParams {
@@ -90,6 +93,7 @@ impl DateParams {
             max_date: Some(crate::utils::today()),
             min_date: None,
             outputformat: None,
+            preserve_timestamp: false,
         }
     }
 }

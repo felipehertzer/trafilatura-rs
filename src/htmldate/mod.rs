@@ -9,6 +9,7 @@
 
 mod extractors;
 mod stamp;
+mod timestamps;
 mod validators;
 
 use std::collections::HashSet;
@@ -27,6 +28,7 @@ use validators::{
 use crate::pattern::Pattern;
 use crate::settings::DateParams;
 use crate::tree::{Dom, Node};
+use crate::xpath::XPath;
 
 /// The default output format.
 const DEFAULT_FORMAT: &str = "%Y-%m-%d";
@@ -188,11 +190,12 @@ static SLASHES_PATTERN: LazyLock<Pattern> = LazyLock::new(|| {
     compiled(format!(r"[^0-9]({DAY_RE}/{MONTH_RE}/[0129][0-9]|[0-3][0-9]\.[01][0-9]\.[0129][0-9])[^0-9]"))
 });
 static SLASHES_YEAR: LazyLock<Pattern> = LazyLock::new(|| compiled("([0-9]{2})$".into()));
+/// A year and month only, not the start of a full date (see `YM_PATTERN`).
 static YYYYMM_PATTERN: LazyLock<Pattern> =
-    LazyLock::new(|| compiled("[^0-9]([12][0-9]{3}[/.-](?:1[0-2]|0[1-9]))[^0-9]".into()));
+    LazyLock::new(|| compiled("[^0-9]([12][0-9]{3}[/.-](?:1[0-2]|0[1-9]))(?![/.-][0-9])[^0-9]".into()));
 static YYYYMM_CATCH: LazyLock<Pattern> = LazyLock::new(|| compiled(format!("({YEAR_RE})[/.-](1[0-2]|0[1-9])")));
 static MMYYYY_PATTERN: LazyLock<Pattern> =
-    LazyLock::new(|| compiled(format!("[^0-9]({MONTH_RE}[/.-][12][0-9]{{3}})[^0-9]")));
+    LazyLock::new(|| compiled(format!("[^0-9](?<![0-9][/.-])({MONTH_RE}[/.-][12][0-9]{{3}})[^0-9]")));
 static SIMPLE_PATTERN: LazyLock<Pattern> = LazyLock::new(|| compiled(format!("(?<!w3.org)[^0-9]({YEAR_RE})[^0-9]")));
 static ID_CLASS_CUES: LazyLock<Pattern> = LazyLock::new(|| compiled("[Mm]eta|time|publish|footer".into()));
 static CLASS_CUES: LazyLock<Pattern> = LazyLock::new(|| {
@@ -233,6 +236,12 @@ pub fn find_date(dom: &mut Dom, tree: Node, params: &DateParams, url: Option<&st
             canonical.as_deref()
         }
     };
+    if params.preserve_timestamp
+        && let Some(found) =
+            timestamps::extract_timestamp(dom, tree, url, settings.original, &settings.min, &settings.max)
+    {
+        return Some(found);
+    }
     if let Some(found) = extract_url_date(url, &settings) {
         return Some(found);
     }
@@ -266,6 +275,7 @@ pub fn find_date(dom: &mut Dom, tree: Node, params: &DateParams, url: Option<&st
     if let Some(found) = pattern_search(&htmlstring, &TIMESTAMP_PATTERN, &settings)
         .or_else(|| img_search(dom, search_tree, &settings))
         .or_else(|| idiosyncrasies_search(&htmlstring, &settings))
+        .or_else(|| examine_elements(dom, &headline_neighbours(dom, search_tree), &settings))
     {
         return Some(found);
     }
@@ -285,6 +295,33 @@ pub fn find_date(dom: &mut Dom, tree: Node, params: &DateParams, url: Option<&st
         reference = compare_reference(reference, segment, &settings);
     }
     check_extracted_reference(reference, &settings).or_else(|| search_page(&htmlstring, &settings))
+}
+
+/// Inline markup: a line's text inside it belongs to the element around it.
+const INLINE_TAGS: [&str; 14] =
+    ["a", "abbr", "b", "cite", "em", "i", "mark", "small", "span", "strong", "sub", "sup", "time", "u"];
+
+/// The short line right before or after one of the first ten headlines (a dateline, a byline),
+/// not script or style text: the element holding the text out of inline markup, measured whole,
+/// or the text's own element when that one also holds a headline (a header with the h1 in it).
+/// Only the first headlines: `preceding::` and `following::` walk the whole page.
+static HEADLINE_NEIGHBOURS: LazyLock<XPath> = LazyLock::new(|| {
+    let inline = INLINE_TAGS.iter().map(|tag| format!("self::{tag}")).collect::<Vec<_>>().join(" or ");
+    let block = format!("ancestor::*[not({inline})][1]");
+    let text = "::text()[normalize-space()][not(ancestor::script or ancestor::style)][1]";
+    let short = format!("[string-length(normalize-space()) < {MAX_SEGMENT_LEN}]");
+    let lines = [format!("{text}/{block}[not(.//h1)]{short}"), format!("{text}[{block}[.//h1]]/parent::*{short}")];
+    let mut paths = Vec::new();
+    for axis in ["preceding", "following"] {
+        for line in &lines {
+            paths.push(format!("(.//h1)[position() <= 10]/{axis}{line}"));
+        }
+    }
+    XPath::compiled(&paths.join("|"))
+});
+
+fn headline_neighbours(dom: &Dom, tree: Node) -> Vec<Node> {
+    HEADLINE_NEIGHBOURS.select(dom, tree)
 }
 
 /// Remove the elements with one of `tags`, their tails kept, in document order. Removing one that

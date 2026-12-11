@@ -98,3 +98,25 @@ fn sources_prune_expressions_compile() {
             .select(&dom, root);
     assert_eq!(found.len(), 1);
 }
+
+#[test]
+fn text_nodes_lie_on_the_following_preceding_and_sibling_axes() {
+    let mut dom = Dom::new();
+    let root = page(
+        &mut dom,
+        "<div id=a>before<span id=s>one</span>after</div><h1 id=h>Title<b id=b>bold</b></h1><p id=p>next</p>",
+    );
+    let first = |expr: &str| tags(&dom, &XPath::compiled(expr).select(&dom, root));
+    // nearest first backward: the tail of the span, not the text inside the headline
+    assert_eq!(first("//h1/preceding::text()[1]/parent::*"), ["div#a"]);
+    assert_eq!(first("//h1/preceding::text()[2]/parent::*"), ["span#s"]);
+    // forward: the headline's own texts are inside it, not after it
+    assert_eq!(first("//h1/following::text()[1]/parent::*"), ["p#p"]);
+    // from a text node: the span follows the div's own text, the div's tail text precedes nothing in it
+    assert_eq!(first("//div/text()[1]/following-sibling::*"), ["span#s"]);
+    assert_eq!(first("//div/text()[2]/preceding-sibling::node()[1]"), ["span#s"]);
+    assert_eq!(first("//span/following-sibling::text()/parent::*"), ["div#a"]);
+    assert_eq!(first("//b/preceding-sibling::text()/parent::*"), ["h1#h"]);
+    assert_eq!(first("//div/text()[1]/following::*[1]"), ["span#s"]);
+    assert_eq!(first("//p/text()/preceding::*[1]"), ["b#b"]);
+}

@@ -246,8 +246,8 @@ fn decimal_commas(text: &str, pattern: &FancyRegex, year_end: usize) -> String {
     out
 }
 
-/// A calendar quarter ("2021-Q1") as the month of it the current month falls on.
-fn replace_quarter(text: &str) -> Option<String> {
+/// A calendar quarter ("2021-Q1") as the month of it the current month (the base's) falls on.
+fn replace_quarter(text: &str, base: Option<NaiveDateTime>) -> Option<String> {
     static QUARTER: LazyLock<FancyRegex> = LazyLock::new(|| {
         compiled(
             r"(?i)^\s*(?:(?P<year>(?:19|20)\d\d)[-\s]?Q0?(?P<quarter>[1-4])|Q0?(?P<quarter2>[1-4])[-\s]?(?P<year2>(?:19|20)\d\d))\s*\z",
@@ -256,7 +256,8 @@ fn replace_quarter(text: &str) -> Option<String> {
     let captures = QUARTER.captures(text).ok().flatten()?;
     let year = captures.name("year").or_else(|| captures.name("year2"))?.as_str();
     let quarter: u32 = captures.name("quarter").or_else(|| captures.name("quarter2"))?.as_str().parse().ok()?;
-    let offset = (chrono::Local::now().month() - 1) % 3;
+    let month = base.map_or_else(|| chrono::Local::now().month(), |base| base.month());
+    let offset = (month - 1) % 3;
     Some(format!("{year}-{:02}", 3 * quarter - 2 + offset))
 }
 
@@ -311,17 +312,19 @@ fn replace_part_of_day(translated: &str) -> String {
 }
 
 /// The date of a translated string in the date order (dateparser's `date_parser` with the
-/// absolute parser): braces dropped, the time zone set aside.
-fn parse_translated(text: &str, date_order: &str) -> Option<NaiveDateTime> {
+/// absolute parser): braces dropped, the time zone set aside. Missing parts and the preference for
+/// past dates are read against the base, else against the clock.
+fn parse_translated(text: &str, date_order: &str, base: Option<NaiveDateTime>) -> Option<NaiveDateTime> {
     static BRACES: LazyLock<FancyRegex> = LazyLock::new(|| compiled(r"[{}()<>\[\]]+"));
     if locale::strip(text).is_empty() {
         return None;
     }
     let text = sub(&BRACES, "", text);
     let (text, zone) = timezone::pop_tz_offset(&text);
-    let now = match &zone {
-        Some(zone) => Utc::now().naive_utc() + chrono::Duration::seconds(zone.offset),
-        None => chrono::Local::now().naive_local(),
+    let now = match (base, &zone) {
+        (Some(base), _) => base,
+        (None, Some(zone)) => Utc::now().naive_utc() + chrono::Duration::seconds(zone.offset),
+        (None, None) => chrono::Local::now().naive_local(),
     };
     parser::parse_absolute(&text, date_order, now).ok()
 }
@@ -333,6 +336,7 @@ fn parse_with_locale(
     text: &str,
     alternatives: bool,
     failed: &mut HashSet<(String, String)>,
+    base: Option<NaiveDateTime>,
 ) -> Option<NaiveDateTime> {
     let date_order = locale.date_order.clone().unwrap_or_else(|| "MDY".to_owned());
     let attempt = |alternative: usize, failed: &mut HashSet<(String, String)>| -> Result<Option<NaiveDateTime>, ()> {
@@ -341,7 +345,7 @@ fn parse_with_locale(
         if !failed.is_empty() && failed.contains(&key) {
             return Ok(None);
         }
-        let found = parse_translated(&translated, &date_order);
+        let found = parse_translated(&translated, &date_order, base);
         if found.is_none() {
             failed.insert(key);
         }
@@ -399,19 +403,25 @@ fn applicable_locales(text: &str) -> impl Iterator<Item = &'static Locale> + '_ 
 
 /// The date and time dateparser reads in a string with htmldate's settings, or None.
 pub fn parse(text: &str) -> Option<NaiveDateTime> {
+    parse_relative_to(text, None)
+}
+
+/// [`parse`] with a relative base (dateparser's `RELATIVE_BASE`): the time that a date without a
+/// year, a two-digit year or a quarter is read against, instead of the clock.
+pub fn parse_relative_to(text: &str, base: Option<NaiveDateTime>) -> Option<NaiveDateTime> {
     let text = sanitize_date(text);
-    let text = replace_quarter(&text).unwrap_or(text);
+    let text = replace_quarter(&text, base).unwrap_or(text);
     let mut failed: HashSet<(String, String)> = HashSet::new();
     let mut tried: Vec<&Locale> = Vec::new();
     for locale in applicable_locales(&text) {
         tried.push(locale);
-        if let Some(found) = parse_with_locale(locale, &text, false, &mut failed) {
+        if let Some(found) = parse_with_locale(locale, &text, false, &mut failed, base) {
             return Some(found);
         }
     }
     // the other meanings of words with several, once no locale reads the string with the first
     for locale in tried {
-        if let Some(found) = parse_with_locale(locale, &text, true, &mut failed) {
+        if let Some(found) = parse_with_locale(locale, &text, true, &mut failed, base) {
             return Some(found);
         }
     }
