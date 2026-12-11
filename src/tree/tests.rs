@@ -73,7 +73,11 @@ fn strip_tags_and_elements_on_descendants() {
 #[test]
 fn an_element_is_written_back_as_html() {
     let mut dom = Dom::new();
-    let tree = crate::parse::fromstring(&mut dom, r#"<div class="a&b" title='say "hi"'>x &lt; y<br>z<script>if (a < b) {}</script>t</div>"#).unwrap();
+    let tree = crate::parse::fromstring(
+        &mut dom,
+        r#"<div class="a&b" title='say "hi"'>x &lt; y<br>z<script>if (a < b) {}</script>t</div>"#,
+    )
+    .unwrap();
     assert_eq!(
         dom.to_html(tree),
         r#"<div class="a&amp;b" title="say &quot;hi&quot;">x &lt; y<br>z<script>if (a < b) {}</script>t</div>"#
