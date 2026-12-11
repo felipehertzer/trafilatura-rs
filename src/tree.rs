@@ -427,6 +427,54 @@ impl Dom {
         data.tail = None;
     }
 
+    /// The element and what it holds as HTML, as lxml.html's `tostring` writes it (without its tail; comments
+    /// are not kept by the parser).
+    pub fn to_html(&self, tree: Node) -> String {
+        let dom = self;
+        const VOID: [&str; 14] = [
+            "area", "base", "basefont", "br", "col", "embed", "frame", "hr", "img", "input", "isindex", "link", "meta",
+            "param",
+        ];
+        let escape = |text: &str| text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        let mut out = String::new();
+        let mut stack = vec![(tree, false)];
+        while let Some((current, closing)) = stack.pop() {
+            let tag = dom.tag(current);
+            let raw = matches!(dom.parent(current).map(|parent| dom.tag(parent)), Some("script" | "style"));
+            if closing {
+                if !VOID.contains(&tag) {
+                    out.push_str("</");
+                    out.push_str(tag);
+                    out.push('>');
+                }
+                if current != tree
+                    && let Some(tail) = dom.tail(current)
+                {
+                    out.push_str(&if raw { tail.to_owned() } else { escape(tail) });
+                }
+                continue;
+            }
+            out.push('<');
+            out.push_str(tag);
+            for (name, value) in dom.attrs(current) {
+                out.push(' ');
+                out.push_str(name);
+                out.push_str("=\"");
+                out.push_str(&escape(value).replace('"', "&quot;"));
+                out.push('"');
+            }
+            out.push('>');
+            if let Some(text) = dom.text(current) {
+                out.push_str(&if matches!(tag, "script" | "style") { text.to_owned() } else { escape(text) });
+            }
+            stack.push((current, true));
+            for child in dom.children(current).iter().rev() {
+                stack.push((*child, false));
+            }
+        }
+        out
+    }
+
     /// A deep copy of the element (its tail too), the root of a new tree.
     pub fn deep_copy(&mut self, node: Node) -> Node {
         let root = self.copy_one(node);
