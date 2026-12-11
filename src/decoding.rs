@@ -188,16 +188,26 @@ pub fn detect_encoding(bytes: &[u8]) -> Vec<&'static Encoding> {
     if std::str::from_utf8(bytes).is_ok() {
         return vec![UTF_8];
     }
+    let mut guesses = named_encodings(bytes);
+    if guesses.first() != Some(&UTF_8) {
+        add_guess(&mut guesses, detected_encoding(bytes));
+    }
+    guesses
+}
+
+/// A guess added once; the GBK decoder is the GB18030 one.
+fn add_guess(guesses: &mut Vec<&'static Encoding>, encoding: &'static Encoding) {
+    let encoding = if encoding == GBK { GB18030 } else { encoding };
+    if !guesses.contains(&encoding) {
+        guesses.push(encoding);
+    }
+}
+
+/// The encodings a page names: its byte order mark's, then the charset it declares (an ASCII-compatible one).
+fn named_encodings(bytes: &[u8]) -> Vec<&'static Encoding> {
     let mut guesses: Vec<&'static Encoding> = Vec::new();
-    let add = |guesses: &mut Vec<&'static Encoding>, encoding: &'static Encoding| {
-        // the GBK decoder is the GB18030 one
-        let encoding = if encoding == GBK { GB18030 } else { encoding };
-        if !guesses.contains(&encoding) {
-            guesses.push(encoding);
-        }
-    };
     if let Some((encoding, _)) = Encoding::for_bom(bytes) {
-        add(&mut guesses, encoding);
+        add_guess(&mut guesses, encoding);
     }
     let zone = String::from_utf8_lossy(&bytes[..bytes.len().min(DECLARATION_ZONE)]);
     if let Some(groups) = DECLARED_CHARSET.captures(&zone)
@@ -206,14 +216,16 @@ pub fn detect_encoding(bytes: &[u8]) -> Vec<&'static Encoding> {
         // a page in UTF-16 cannot declare it in ASCII
         && encoding.is_ascii_compatible()
     {
-        add(&mut guesses, encoding);
-    }
-    if guesses.first() != Some(&UTF_8) {
-        let mut detector = EncodingDetector::new(Iso2022JpDetection::Deny);
-        detector.feed(bytes, true);
-        add(&mut guesses, detector.guess(None, Utf8Detection::Deny));
+        add_guess(&mut guesses, encoding);
     }
     guesses
+}
+
+/// The encoding the bytes' statistics point to (UTF-8 aside).
+fn detected_encoding(bytes: &[u8]) -> &'static Encoding {
+    let mut detector = EncodingDetector::new(Iso2022JpDetection::Deny);
+    detector.feed(bytes, true);
+    detector.guess(None, Utf8Detection::Deny)
 }
 
 /// The name of an encoding as the detection reports it: lowercase.
@@ -230,19 +242,30 @@ pub fn decode_file(bytes: &[u8], max_size: Option<usize>) -> String {
         Ok(text) => return text,
         Err(error) => error.into_bytes(),
     };
-    for encoding in detect_encoding(&content) {
-        if encoding == UTF_8 {
-            break;
+    // The guesses of `detect_encoding`, in its order; the statistics only read when what the page names does
+    // not decode it (it is the last guess).
+    let decode = |encoding: &'static Encoding| match Encoding::for_bom(&content) {
+        Some((bom_encoding, length)) if bom_encoding == encoding => {
+            encoding.decode_without_bom_handling_and_without_replacement(&content[length..])
         }
-        let decoded = match Encoding::for_bom(&content) {
-            Some((bom_encoding, length)) if bom_encoding == encoding => {
-                encoding.decode_without_bom_handling_and_without_replacement(&content[length..])
-            }
-            _ => encoding.decode_without_bom_handling_and_without_replacement(&content),
-        };
-        if let Some(text) = decoded {
+        _ => encoding.decode_without_bom_handling_and_without_replacement(&content),
+    };
+    let named = named_encodings(&content);
+    for &encoding in &named {
+        if encoding == UTF_8 {
+            return String::from_utf8_lossy(&content).into_owned();
+        }
+        if let Some(text) = decode(encoding) {
             return text.into_owned();
         }
+    }
+    let mut detected = named.clone();
+    add_guess(&mut detected, detected_encoding(&content));
+    if let Some(&encoding) = detected.get(named.len())
+        && encoding != UTF_8
+        && let Some(text) = decode(encoding)
+    {
+        return text.into_owned();
     }
     String::from_utf8_lossy(&content).into_owned()
 }

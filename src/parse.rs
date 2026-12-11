@@ -477,15 +477,14 @@ impl Builder<'_> {
         state.tags.pop();
     }
 
-    fn current_tag(&self) -> Option<String> {
-        self.state.borrow().tags.last().cloned()
+    /// Whether the current element's tag (None outside any element) passes the test.
+    fn current_is(&self, test: impl FnOnce(Option<&str>) -> bool) -> bool {
+        test(self.state.borrow().tags.last().map(String::as_str))
     }
 
     /// The current elements a start tag closes, closed.
     fn auto_close(&self, new: &str) {
-        while let Some(current) = self.current_tag()
-            && closes_current(new, &current)
-        {
+        while self.current_is(|current| current.is_some_and(|current| closes_current(new, current))) {
             self.pop();
         }
     }
@@ -521,28 +520,25 @@ impl Builder<'_> {
         if text.is_empty() {
             return;
         }
-        let blank = text.chars().all(|ch| matches!(ch, ' ' | '\t' | '\n' | '\r'));
-        let current = self.current_tag();
-        match current.as_deref() {
-            None if blank => return,
-            None => self.check_implied("p"),
-            Some("html" | "head") if !blank => {
-                self.auto_close("p");
-                self.check_implied("p");
+        let blank = text.bytes().all(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r'));
+        let (outside, in_html_or_head) = (
+            self.current_is(|current| current.is_none()),
+            self.current_is(|current| matches!(current, Some("html" | "head"))),
+        );
+        if outside {
+            if blank {
+                return;
             }
-            _ => {}
+            self.check_implied("p");
+        } else if in_html_or_head && !blank {
+            self.auto_close("p");
+            self.check_implied("p");
         }
         let Some(&element) = self.state.borrow().open.last() else { return };
         let mut dom = self.dom.borrow_mut();
         match dom.last_child(element) {
-            Some(last) => {
-                let joined = format!("{}{text}", dom.tail_or_empty(last));
-                dom.set_tail(last, Some(joined));
-            }
-            None => {
-                let joined = format!("{}{text}", dom.text_or_empty(element));
-                dom.set_text(element, Some(joined));
-            }
+            Some(last) => dom.append_tail(last, text),
+            None => dom.append_text(element, text),
         }
     }
 

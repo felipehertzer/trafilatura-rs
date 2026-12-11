@@ -6,6 +6,7 @@
 //! `drop_tree` keeps the tail in the document, `drop_tag` keeps the content.
 
 use std::fmt::Write;
+use std::sync::Arc;
 /// An element of a `Dom`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Node(u32);
@@ -17,10 +18,12 @@ impl Node {
     }
 }
 
+/// An element. Its tag and attributes are shared with its copies (copied on change): extraction copies whole
+/// trees several times, and their tags and attributes rarely change after.
 #[derive(Clone, Debug, Default)]
 struct Data {
-    tag: String,
-    attrs: Vec<(String, String)>,
+    tag: Arc<str>,
+    attrs: Arc<Vec<(String, String)>>,
     text: Option<String>,
     tail: Option<String>,
     parent: Option<Node>,
@@ -56,7 +59,7 @@ impl Dom {
     /// A new element, the root of its own tree.
     pub fn element(&mut self, tag: &str) -> Node {
         let node = Node(u32::try_from(self.nodes.len()).expect("fewer than 4G elements"));
-        self.nodes.push(Data { tag: tag.to_owned(), ..Data::default() });
+        self.nodes.push(Data { tag: Arc::from(tag), ..Data::default() });
         node
     }
 
@@ -72,15 +75,17 @@ impl Dom {
     }
 
     pub fn set_tag(&mut self, node: Node, tag: &str) {
-        tag.clone_into(&mut self.data_mut(node).tag);
+        if &*self.data(node).tag != tag {
+            self.data_mut(node).tag = Arc::from(tag);
+        }
     }
 
     pub fn is(&self, node: Node, tag: &str) -> bool {
-        self.data(node).tag == tag
+        &*self.data(node).tag == tag
     }
 
     pub fn attrs(&self, node: Node) -> &[(String, String)] {
-        &self.data(node).attrs
+        self.data(node).attrs.as_slice()
     }
 
     pub fn get(&self, node: Node, name: &str) -> Option<&str> {
@@ -97,7 +102,7 @@ impl Dom {
     }
 
     pub fn set(&mut self, node: Node, name: &str, value: &str) {
-        let attrs = &mut self.data_mut(node).attrs;
+        let attrs = Arc::make_mut(&mut self.data_mut(node).attrs);
         match attrs.iter_mut().find(|(key, _)| key == name) {
             Some((_, existing)) => value.clone_into(existing),
             None => attrs.push((name.to_owned(), value.to_owned())),
@@ -105,17 +110,16 @@ impl Dom {
     }
 
     pub fn remove_attr(&mut self, node: Node, name: &str) -> Option<String> {
-        let attrs = &mut self.data_mut(node).attrs;
-        let index = attrs.iter().position(|(key, _)| key == name)?;
-        Some(attrs.remove(index).1)
+        let index = self.data(node).attrs.iter().position(|(key, _)| key == name)?;
+        Some(Arc::make_mut(&mut self.data_mut(node).attrs).remove(index).1)
     }
 
     pub fn clear_attrs(&mut self, node: Node) {
-        self.data_mut(node).attrs.clear();
+        self.data_mut(node).attrs = Arc::default();
     }
 
     pub fn set_attrs(&mut self, node: Node, attrs: Vec<(String, String)>) {
-        self.data_mut(node).attrs = attrs;
+        self.data_mut(node).attrs = Arc::new(attrs);
     }
 
     pub fn text(&self, node: Node) -> Option<&str> {
@@ -141,6 +145,22 @@ impl Dom {
 
     pub fn set_tail(&mut self, node: Node, tail: Option<String>) {
         self.data_mut(node).tail = tail;
+    }
+
+    /// Add text at the end of the element's text (the text itself when it has none).
+    pub fn append_text(&mut self, node: Node, text: String) {
+        match &mut self.data_mut(node).text {
+            Some(existing) => existing.push_str(&text),
+            empty => *empty = Some(text),
+        }
+    }
+
+    /// Add text at the end of the element's tail (the tail itself when it has none).
+    pub fn append_tail(&mut self, node: Node, text: String) {
+        match &mut self.data_mut(node).tail {
+            Some(existing) => existing.push_str(&text),
+            empty => *empty = Some(text),
+        }
     }
 
     pub fn parent(&self, node: Node) -> Option<Node> {
@@ -422,7 +442,7 @@ impl Dom {
         }
         let data = self.data_mut(node);
         data.children.clear();
-        data.attrs.clear();
+        data.attrs = Arc::default();
         data.text = None;
         data.tail = None;
     }
@@ -480,7 +500,10 @@ impl Dom {
         let root = self.copy_one(node);
         let mut stack = vec![(node, root)];
         while let Some((source, copy)) = stack.pop() {
-            for child in self.children(source).to_vec() {
+            let count = self.children(source).len();
+            self.data_mut(copy).children.reserve_exact(count);
+            for index in 0..count {
+                let child = self.children(source)[index];
                 let child_copy = self.copy_one(child);
                 self.data_mut(child_copy).parent = Some(copy);
                 self.data_mut(copy).children.push(child_copy);

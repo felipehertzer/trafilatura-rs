@@ -108,7 +108,14 @@ pub fn casefold(text: &str) -> String {
 
 /// The words of `text` joined by single spaces.
 pub fn trim(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    let mut trimmed = String::with_capacity(text.len());
+    for word in text.split_whitespace() {
+        if !trimmed.is_empty() {
+            trimmed.push(' ');
+        }
+        trimmed.push_str(word);
+    }
+    trimmed
 }
 
 /// The lines of `text`, split at any Unicode line break (`\r\n` counting as one).

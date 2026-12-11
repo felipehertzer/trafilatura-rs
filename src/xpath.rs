@@ -6,6 +6,7 @@
 //! A tree's root element has a document node above it: `//x` and `/x` start there, from wherever
 //! the expression is evaluated, as in any XPath engine.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fmt;
 
@@ -706,8 +707,9 @@ impl XPath {
 
 struct Evaluator<'a> {
     dom: &'a Dom,
-    /// Document order of the elements met, by tree root: filled on first use.
-    order: HashMap<Node, HashMap<Node, usize>>,
+    /// Document order of the elements met, by tree root (filled on first use): an element's position, by its
+    /// number in the `Dom`.
+    order: HashMap<Node, Vec<u32>>,
 }
 
 /// A string as an XPath number: optional spaces, an optional minus, digits with an optional
@@ -739,7 +741,131 @@ fn is_xml_space(ch: char) -> bool {
     matches!(ch, ' ' | '\t' | '\n' | '\r')
 }
 
-impl Evaluator<'_> {
+impl<'a> Evaluator<'a> {
+    /// The string value of an expression; a literal and an element's attribute (`@name`) are read in place.
+    fn string_of<'x>(&mut self, expr: &'x Expr, context: Item, position: usize, size: usize) -> Cow<'x, str>
+    where
+        'a: 'x,
+    {
+        match expr {
+            Expr::Literal(text) => Cow::Borrowed(text),
+            Expr::Path { absolute: false, steps } => match (attribute_name(steps), context) {
+                (Some(name), Item::Element(node)) => Cow::Borrowed(self.dom.get(node, name).unwrap_or("")),
+                (Some(_), _) => Cow::Borrowed(""),
+                (None, _) => {
+                    let value = self.eval(expr, context, position, size);
+                    Cow::Owned(self.string(value))
+                }
+            },
+            _ => {
+                let value = self.eval(expr, context, position, size);
+                Cow::Owned(self.string(value))
+            }
+        }
+    }
+
+    /// The string value of a function's argument; the context node's when the argument is not given.
+    fn argument_string<'x>(
+        &mut self,
+        arguments: &'x [Expr],
+        index: usize,
+        context: Item,
+        position: usize,
+        size: usize,
+    ) -> Cow<'x, str>
+    where
+        'a: 'x,
+    {
+        match arguments.get(index) {
+            Some(argument) => self.string_of(argument, context, position, size),
+            None => Cow::Owned(self.string_value(context)),
+        }
+    }
+
+    /// The boolean value of an expression that cannot be a number, worked out without building its value where
+    /// its shape allows: the tests extraction expressions make on every candidate node.
+    fn truth(&mut self, expr: &Expr, context: Item, position: usize, size: usize) -> bool {
+        match expr {
+            Expr::Or(left, right) => {
+                self.truth(left, context, position, size) || self.truth(right, context, position, size)
+            }
+            Expr::And(left, right) => {
+                self.truth(left, context, position, size) && self.truth(right, context, position, size)
+            }
+            Expr::Call(Function::Contains, arguments) if arguments.len() == 2 => {
+                let text = self.string_of(&arguments[0], context, position, size);
+                let part = self.string_of(&arguments[1], context, position, size);
+                text.contains(&*part)
+            }
+            Expr::Call(Function::StartsWith, arguments) if arguments.len() == 2 => {
+                let text = self.string_of(&arguments[0], context, position, size);
+                let prefix = self.string_of(&arguments[1], context, position, size);
+                text.starts_with(&*prefix)
+            }
+            Expr::Call(Function::Not, arguments) if arguments.len() == 1 && !is_numeric(&arguments[0]) => {
+                !self.truth(&arguments[0], context, position, size)
+            }
+            Expr::Call(Function::Boolean, arguments) if arguments.len() == 1 && !is_numeric(&arguments[0]) => {
+                self.truth(&arguments[0], context, position, size)
+            }
+            Expr::Call(Function::True, _) => true,
+            Expr::Call(Function::False, _) => false,
+            Expr::Path { absolute: false, steps } if steps.len() == 1 && steps[0].predicates.is_empty() => {
+                let step = &steps[0];
+                match (step.axis, &step.test, context) {
+                    (Axis::Itself, NodeTest::Name(name), Item::Element(node)) => self.dom.tag(node) == name,
+                    (Axis::Itself, NodeTest::Name(_), _) => false,
+                    (Axis::Attribute, NodeTest::Name(name), Item::Element(node)) => self.dom.get(node, name).is_some(),
+                    (Axis::Attribute, NodeTest::Any, Item::Element(node)) => !self.dom.attrs(node).is_empty(),
+                    (Axis::Attribute, NodeTest::Name(_) | NodeTest::Any, _) => false,
+                    (Axis::Child, NodeTest::Name(name), Item::Element(node)) => {
+                        self.dom.children(node).iter().any(|child| self.dom.tag(*child) == name)
+                    }
+                    _ => {
+                        let value = self.eval(expr, context, position, size);
+                        self.boolean(value)
+                    }
+                }
+            }
+            Expr::Compare(left, op @ (Op::Eq | Op::Ne), right) => {
+                match (self.simple_string(left, context), self.simple_string(right, context)) {
+                    // A node-set with no node compares false, whatever the operator.
+                    (Some(left), Some(right)) => match (left, right) {
+                        (Some(left), Some(right)) => (left == right) == (*op == Op::Eq),
+                        _ => false,
+                    },
+                    _ => {
+                        let value = self.eval(expr, context, position, size);
+                        self.boolean(value)
+                    }
+                }
+            }
+            _ => {
+                let value = self.eval(expr, context, position, size);
+                self.boolean(value)
+            }
+        }
+    }
+
+    /// A literal's text, or an element's attribute (`@name`: None when the element has none, an empty node-set);
+    /// None for any other expression.
+    fn simple_string<'x>(&self, expr: &'x Expr, context: Item) -> Option<Option<&'x str>>
+    where
+        'a: 'x,
+    {
+        match expr {
+            Expr::Literal(text) => Some(Some(text)),
+            Expr::Path { absolute: false, steps } => {
+                let name = attribute_name(steps)?;
+                Some(match context {
+                    Item::Element(node) => self.dom.get(node, name),
+                    _ => None,
+                })
+            }
+            _ => None,
+        }
+    }
+
     fn eval(&mut self, expr: &Expr, context: Item, position: usize, size: usize) -> Value {
         match expr {
             Expr::Or(left, right) => {
@@ -867,12 +993,17 @@ impl Evaluator<'_> {
     /// The items for which `predicate` holds, positions counted in the list's order.
     fn filter(&mut self, items: Vec<Item>, predicate: &Expr) -> Vec<Item> {
         let size = items.len();
+        let numeric = is_numeric(predicate);
         let mut kept = Vec::with_capacity(size);
         for (index, item) in items.into_iter().enumerate() {
-            let value = self.eval(predicate, item, index + 1, size);
-            let holds = match value {
-                Value::Number(number) => number == (index + 1) as f64,
-                other => self.boolean(other),
+            // A number is a position; any other value is a truth.
+            let holds = if numeric {
+                match self.eval(predicate, item, index + 1, size) {
+                    Value::Number(number) => number == (index + 1) as f64,
+                    other => self.boolean(other),
+                }
+            } else {
+                self.truth(predicate, item, index + 1, size)
             };
             if holds {
                 kept.push(item);
@@ -925,17 +1056,17 @@ impl Evaluator<'_> {
                     }
                 }
                 Axis::Descendant => {
-                    let mut descendants = dom.iter(node);
-                    descendants.remove(0);
+                    let all = dom.iter(node);
+                    let descendants = &all[1..];
                     if !texts {
-                        return elements(descendants);
+                        return descendants.iter().copied().map(Item::Element).collect();
                     }
                     // Tails sit after their element's subtree: the step puts these in document order.
                     let mut items = Vec::new();
                     if dom.text(node).is_some() {
                         items.push(Item::Text(node, None));
                     }
-                    for descendant in descendants {
+                    for &descendant in descendants {
                         items.push(Item::Element(descendant));
                         if dom.text(descendant).is_some() {
                             items.push(Item::Text(descendant, None));
@@ -1138,11 +1269,16 @@ impl Evaluator<'_> {
     fn order_of(&mut self, node: Node) -> usize {
         let root = self.dom.root(node);
         let dom = self.dom;
-        let positions = self
-            .order
-            .entry(root)
-            .or_insert_with(|| dom.iter(root).into_iter().enumerate().map(|(index, node)| (node, index)).collect());
-        positions[&node]
+        let positions = self.order.entry(root).or_insert_with(|| {
+            let nodes = dom.iter(root);
+            let size = nodes.iter().map(|node| node.id() as usize + 1).max().unwrap_or(0);
+            let mut positions = vec![u32::MAX; size];
+            for (index, node) in nodes.into_iter().enumerate() {
+                positions[node.id() as usize] = index as u32;
+            }
+            positions
+        });
+        positions[node.id() as usize] as usize
     }
 
     /// A sort key: the tree, then the position, then where in the element the item sits.
@@ -1154,7 +1290,10 @@ impl Evaluator<'_> {
             Item::Text(node, None) => (self.root_index(node), self.order_of(node) + 1, 2, 0),
             Item::Text(_, Some(child)) => {
                 // After the child's whole subtree: just before the next element in document order.
-                let last = *self.dom.iter(child).last().expect("the child itself");
+                let mut last = child;
+                while let Some(&deepest) = self.dom.children(last).last() {
+                    last = deepest;
+                }
                 (self.root_index(child), self.order_of(last) + 1, 3, 0)
             }
         }
@@ -1314,20 +1453,24 @@ impl Evaluator<'_> {
                 Value::String(out)
             }
             Function::StartsWith => {
-                let (text, prefix) = (string_argument(self, 0), string_argument(self, 1));
-                Value::Boolean(text.starts_with(&prefix))
+                let text = self.argument_string(arguments, 0, context, position, size);
+                let prefix = self.argument_string(arguments, 1, context, position, size);
+                Value::Boolean(text.starts_with(&*prefix))
             }
             Function::Contains => {
-                let (text, part) = (string_argument(self, 0), string_argument(self, 1));
-                Value::Boolean(text.contains(&part))
+                let text = self.argument_string(arguments, 0, context, position, size);
+                let part = self.argument_string(arguments, 1, context, position, size);
+                Value::Boolean(text.contains(&*part))
             }
             Function::SubstringBefore => {
-                let (text, part) = (string_argument(self, 0), string_argument(self, 1));
-                Value::String(text.find(&part).map(|at| text[..at].to_owned()).unwrap_or_default())
+                let text = self.argument_string(arguments, 0, context, position, size);
+                let part = self.argument_string(arguments, 1, context, position, size);
+                Value::String(text.find(&*part).map(|at| text[..at].to_owned()).unwrap_or_default())
             }
             Function::SubstringAfter => {
-                let (text, part) = (string_argument(self, 0), string_argument(self, 1));
-                Value::String(text.find(&part).map(|at| text[at + part.len()..].to_owned()).unwrap_or_default())
+                let text = self.argument_string(arguments, 0, context, position, size);
+                let part = self.argument_string(arguments, 1, context, position, size);
+                Value::String(text.find(&*part).map(|at| text[at + part.len()..].to_owned()).unwrap_or_default())
             }
             Function::Substring => {
                 let text: Vec<char> = string_argument(self, 0).chars().collect();
@@ -1352,15 +1495,17 @@ impl Evaluator<'_> {
                     .collect();
                 Value::String(out)
             }
-            Function::StringLength => Value::Number(string_argument(self, 0).chars().count() as f64),
+            Function::StringLength => {
+                Value::Number(self.argument_string(arguments, 0, context, position, size).chars().count() as f64)
+            }
             Function::NormalizeSpace => {
-                let text = string_argument(self, 0);
+                let text = self.argument_string(arguments, 0, context, position, size);
                 Value::String(text.split(is_xml_space).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" "))
             }
             Function::Translate => {
-                let text = string_argument(self, 0);
-                let from: Vec<char> = string_argument(self, 1).chars().collect();
-                let to: Vec<char> = string_argument(self, 2).chars().collect();
+                let text = self.argument_string(arguments, 0, context, position, size);
+                let from: Vec<char> = self.argument_string(arguments, 1, context, position, size).chars().collect();
+                let to: Vec<char> = self.argument_string(arguments, 2, context, position, size).chars().collect();
                 let out: String = text
                     .chars()
                     .filter_map(|ch| match from.iter().position(|other| *other == ch) {
@@ -1404,7 +1549,7 @@ impl Evaluator<'_> {
                 Value::Number((self.number(value) + 0.5).floor())
             }
             Function::ReTest(pattern) => {
-                let text = string_argument(self, 0);
+                let text = self.argument_string(arguments, 0, context, position, size);
                 match pattern {
                     Some(pattern) => Value::Boolean(pattern.is_match(&text)),
                     None => {
@@ -1417,6 +1562,36 @@ impl Evaluator<'_> {
                 }
             }
         }
+    }
+}
+
+/// The attribute name of a relative path that is one attribute step (`@name`), with no predicate.
+fn attribute_name(steps: &[Step]) -> Option<&str> {
+    match steps {
+        [Step { axis: Axis::Attribute, test: NodeTest::Name(name), predicates }] if predicates.is_empty() => Some(name),
+        _ => None,
+    }
+}
+
+/// Whether an expression can give a number (a predicate's number is a position): numbers, arithmetic, and the
+/// functions that count or compute.
+fn is_numeric(expr: &Expr) -> bool {
+    match expr {
+        Expr::Number(_) | Expr::Arithmetic(..) | Expr::Negate(_) => true,
+        Expr::Call(function, _) => matches!(
+            function,
+            Function::Last
+                | Function::Position
+                | Function::Count
+                | Function::StringLength
+                | Function::Number
+                | Function::Sum
+                | Function::Floor
+                | Function::Ceiling
+                | Function::Round
+        ),
+        Expr::Filter { primary, .. } => is_numeric(primary),
+        _ => false,
     }
 }
 
