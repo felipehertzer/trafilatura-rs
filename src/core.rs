@@ -3,7 +3,6 @@
 //! rescue and the recall escalation, each stage engaging only when the one before under-delivered.
 
 use std::collections::HashSet;
-use std::fmt::Write;
 use std::sync::LazyLock;
 
 use crate::baseline::{baseline_tree, html2txt_tree};
@@ -18,7 +17,7 @@ use crate::pattern::Pattern;
 use crate::settings::{Document, ESCALATION_MAX_LENGTH, Focus, Format, Options};
 use crate::tree::{Dom, Node};
 use crate::utils::{
-    LANGID, casefold, char_len, check_html_lang, document_base_url, is_printable, language_classifier, language_filter,
+    LANGID, casefold, char_len, check_html_lang, document_base_url, language_classifier, language_filter,
     normalize_unicode, py_isalpha, py_isspace,
 };
 use crate::xmlout::{
@@ -494,7 +493,9 @@ pub fn determine_returnstring(dom: &mut Dom, document: &mut Document, options: &
                     .filter_map(|attribute| metadata_value(document, attribute).map(|value| (attribute, value)))
                     .map(|(attribute, value)| match value {
                         MetaValue::Text(text) => format!("{attribute}: {}\n", yaml_scalar(&text)),
-                        MetaValue::List(items) => format!("{attribute}: {}\n", python_list(&items)),
+                        // a JSON array is a valid flow sequence, the repr of a Python list is not
+                        // when a value holds a backslash or both kinds of quotes
+                        MetaValue::List(items) => format!("{attribute}: {}\n", json_list(&items)),
                     })
                     .collect();
                 header = format!("---\n{fields}---\n");
@@ -555,41 +556,10 @@ pub fn yaml_scalar(value: &str) -> String {
     if plain { value.to_owned() } else { json_string(value) }
 }
 
-/// A list as a flow sequence: `['a', 'b']`.
-fn python_list(items: &[String]) -> String {
-    let quoted: Vec<String> = items.iter().map(|item| python_repr(item)).collect();
+/// A list as a flow sequence, written as JSON: `["a", "b"]`.
+fn json_list(items: &[String]) -> String {
+    let quoted: Vec<String> = items.iter().map(|item| json_string(item)).collect();
     format!("[{}]", quoted.join(", "))
-}
-
-/// A string written as a quoted literal: single quotes unless it holds one and no double quote.
-pub fn python_repr(text: &str) -> String {
-    let quote = if text.contains('\'') && !text.contains('"') { '"' } else { '\'' };
-    let mut out = String::new();
-    out.push(quote);
-    for ch in text.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            ch if ch == quote => {
-                out.push('\\');
-                out.push(ch);
-            }
-            ch if is_printable(ch) => out.push(ch),
-            ch if (ch as u32) < 0x100 => {
-                let _ = write!(out, "\\x{:02x}", ch as u32);
-            }
-            ch if (ch as u32) < 0x10000 => {
-                let _ = write!(out, "\\u{:04x}", ch as u32);
-            }
-            ch => {
-                let _ = write!(out, "\\U{:08x}", ch as u32);
-            }
-        }
-    }
-    out.push(quote);
-    out
 }
 
 #[cfg(test)]

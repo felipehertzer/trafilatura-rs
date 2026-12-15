@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use std::sync::LazyLock;
 
+use crate::parse::is_invalid_xml_char;
 use crate::pattern::Pattern;
 use crate::settings::{Document, Format, INLINE_CARRIED, INLINE_CONSUMING, INLINE_FORMATTABLE, Options};
 use crate::tree::{Dom, LiveIter, Node};
@@ -122,7 +123,13 @@ pub fn unescape_text(text: &str) -> String {
     for (start, end) in ENTITY.find_all(text) {
         let reference = &text[start + 1..end];
         let decoded = if let Some(digits) = reference.strip_prefix('#') {
-            Some(numeric_reference(digits.trim_end_matches(';')))
+            // a reference to a character no XML tree can hold (&#12;) is left out
+            Some(
+                numeric_reference(digits.trim_end_matches(';'))
+                    .chars()
+                    .filter(|ch| !is_invalid_xml_char(*ch))
+                    .collect(),
+            )
         } else {
             named_entity(reference)
         };
@@ -1440,7 +1447,12 @@ fn tei_handle_complex_head(dom: &mut Dom, element: Node) -> Node {
     let new_element = dom.element("ab");
     let attrs = dom.attrs(element).to_vec();
     dom.set_attrs(new_element, attrs);
-    let text = dom.text(element).map(|text| text.trim().to_owned());
+    // a <p> child starts a new line below, the space before an inline child separates two words
+    let starts_with_p = dom.first_child(element).is_some_and(|first| dom.is(first, "p"));
+    let text = dom
+        .text(element)
+        .map(|text| if starts_with_p { text.trim() } else { text.trim_start() }.to_owned())
+        .filter(|text| !text.is_empty());
     dom.set_text(new_element, text);
     for child in dom.children(element).to_vec() {
         if dom.is(child, "p") {

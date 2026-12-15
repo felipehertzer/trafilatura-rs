@@ -204,6 +204,7 @@ const AD_CLASS: &[&str] = &[
     "(?:^| )ad-",
     "dfp[Aa]d",
     "(?:^| )adv(?:$| )",
+    r"(?:^|\s)(?:js-)?(?:ad-?block|adchecker)(?:-notice|-screen)?(?:\s|$)",
     "outbrain",
     "taboola",
     "criteo",
@@ -212,7 +213,7 @@ const AD_CLASS: &[&str] = &[
 ];
 const FOOTER_CLASS: &[&str] = &["footer", "Footer"];
 const AUTHOR_CLASS: &[&str] = &["byline", "Byline"];
-const SHARE_CLASS: &[&str] = &["share-", "sociable", "embedded", "embed"];
+const SHARE_CLASS: &[&str] = &["share-", "sociable", "embedded", "embed", "udio-?[Pp]layer"];
 const TAGS_CLASS: &[&str] = &["tag-list"];
 const CONSENT_CLASS: &[&str] = &["consent", "modal-content", "permission"];
 const RELATED_CLASS: &[&str] = &["elated", "next-", "-stories", "most-popular", "more-on"];
@@ -230,8 +231,10 @@ const UI_META_CLASS: &[&str] = &[
     "viewport",
     "overlay",
 ];
-const MISC_CLASS: &[&str] = &["options", "expand", "obfuscated", "blurred"];
-const LEGACY_SITE_CLASS: &[&str] = &["mol-factbox", "yin", "zlylin", "nfoline"];
+const MISC_CLASS: &[&str] =
+    &["options", "expand", "obfuscated", "blurred", r"(?:^|\s)(?:siu-)?preferred-source(?:\s|$)"];
+const MEDIA_CLASS: &[&str] = &["video-js", "[Nn]ow[-_][Pp]laying|NowPlaying"];
+const LEGACY_SITE_CLASS: &[&str] = &["mol-factbox", r"\byin", "zlylin", "nfoline", "[_-]dayin"];
 
 const CHROME_EXTRA: &[&str] = &["sidebar", "banner", "bread-?crumb"];
 
@@ -289,6 +292,7 @@ pub static OVERALL_DISCARD_XPATH: LazyLock<Vec<XPath>> = LazyLock::new(|| {
         RELATED_CLASS,
         UI_META_CLASS,
         MISC_CLASS,
+        MEDIA_CLASS,
         LEGACY_SITE_CLASS,
     ]);
     vec![

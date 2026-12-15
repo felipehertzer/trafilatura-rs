@@ -632,3 +632,30 @@ fn graphic_src_converted_to_url() {
     let doc = xml(&mut dom, &result);
     assert!(validate_tei(&dom, doc));
 }
+
+#[test]
+fn space_before_inline_element_in_head() {
+    // a heading turned into <ab> keeps the space between its text and an inline child
+    let html = r#"<html><body><article>
+    <h2>The <em>best</em> option</h2>
+    <p>A first paragraph that is long enough to be kept as the main text of the article.</p>
+    <h2>Read the <a href="https://example.org/guide">guide</a></h2>
+    <p>A second paragraph that is long enough to be kept as the main text of the article.</p>
+    </article></body></html>"#;
+    let result = common::extract(html, |args| {
+        args.output_format = Format::XmlTei;
+        args.include_formatting = Some(true);
+        args.include_links = true;
+    })
+    .unwrap();
+    assert!(result.contains(r##"<ab rend="h2" type="header">The <hi rend="#i">best</hi> option</ab>"##), "{result}");
+    assert!(
+        result.contains(
+            r#"<ab rend="h2" type="header">Read the <ref target="https://example.org/guide">guide</ref></ab>"#
+        ),
+        "{result}"
+    );
+    let mut dom = Dom::new();
+    let doc = xml(&mut dom, &result);
+    assert!(validate_tei(&dom, doc));
+}

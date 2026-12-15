@@ -8,7 +8,9 @@ use crate::deduplication::duplicate_test;
 use crate::pattern::Pattern;
 use crate::settings::{CUT_EMPTY_ELEMS, Focus, Options};
 use crate::tree::{Dom, Node};
-use crate::utils::{RE_FILTER, RELATED_LABEL, casefold, char_len, image_src, safe_relative_url, textfilter, trim};
+use crate::utils::{
+    RE_FILTER, RELATED_LABEL, casefold, char_len, image_src, py_isspace, safe_relative_url, textfilter, trim,
+};
 use crate::xmlout::{delete_element, separates_inline};
 use crate::xpath::XPath;
 use crate::xpaths::{CHROME_CLASS, CHROME_ID};
@@ -959,7 +961,9 @@ fn convert_link(dom: &mut Dom, elem: Node, base_url: Option<&str>) {
     dom.set_tag(elem, "ref");
     let target = dom.get(elem, "href").map(str::to_owned);
     dom.clear_attrs(elem);
-    if let Some(target) = target.filter(|target| !target.is_empty()) {
+    // javascript: targets are not URLs, keep the link text only
+    let script = |target: &str| target.trim_start_matches(py_isspace).to_lowercase().starts_with("javascript:");
+    if let Some(target) = target.filter(|target| !target.is_empty() && !script(target)) {
         let resolved = match base_url.filter(|base| !base.is_empty()) {
             Some(base) => Some(safe_relative_url(base, &target)).filter(|joined| !joined.is_empty()).unwrap_or(target),
             None => target,

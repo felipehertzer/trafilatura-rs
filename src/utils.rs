@@ -12,7 +12,8 @@ use crate::tree::{Dom, Node};
 /// Elements whose spaces and newlines are kept as they are.
 pub const SPACING_PROTECTED: &[&str] = &["code", "pre"];
 /// Elements whose text keeps a space at its edges.
-pub const FORMATTING_PROTECTED: &[&str] = &["cell", "head", "hi", "item", "p", "quote", "ref", "td"];
+/// "ab" is a heading in TEI output.
+pub const FORMATTING_PROTECTED: &[&str] = &["ab", "cell", "head", "hi", "item", "p", "quote", "ref", "td"];
 
 /// Zero-width non-joiner and joiner: needed for Persian, Urdu and Indic spelling and emoji
 /// sequences, although they print nothing.
@@ -283,22 +284,13 @@ pub fn document_base_url(dom: &Dom, tree: Node, url: Option<&str>) -> Option<Str
     url.map(str::to_owned)
 }
 
-/// The two-letter runs of a declared language, as the language check splits it.
-static LANGUAGE_RUN: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled("([a-z]{2})"));
-
-/// Whether a value declares the language: its lower-cased text split at its two-letter runs,
-/// one of the parts or runs is it.
+/// Whether a value declares the language: one of its primary language subtags ("de_DE, en_US"
+/// declares de and en, not the regions) is it.
 fn declares_language(value: &str, target: &str) -> bool {
-    let value = value.to_lowercase();
-    let mut parts = Vec::new();
-    let mut last = 0;
-    for (start, end) in LANGUAGE_RUN.find_all(&value) {
-        parts.push(&value[last..start]);
-        parts.push(&value[start..end]);
-        last = end;
-    }
-    parts.push(&value[last..]);
-    parts.contains(&target)
+    value
+        .to_lowercase()
+        .split(|ch: char| py_isspace(ch) || ch == ',' || ch == ';')
+        .any(|part| part.split(['-', '_']).next() == Some(target))
 }
 
 /// Whether the page's meta elements leave the target language possible: the content language

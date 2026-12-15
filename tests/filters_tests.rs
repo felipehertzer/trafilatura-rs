@@ -135,6 +135,21 @@ fn test_filters() {
 }
 
 #[test]
+fn test_html_lang_ignores_region_subtags() {
+    // region subtags are not languages: fr-CA is French, not Catalan
+    for (declaration, target, expected) in [
+        (r#"<meta http-equiv="content-language" content="fr-CA">"#, "fr", true),
+        (r#"<meta http-equiv="content-language" content="fr-CA">"#, "ca", false),
+        (r#"<meta property="og:locale" content="pt_BR">"#, "br", false),
+        (r#"<meta http-equiv="content-language" content="zh-TW, en">"#, "tw", false),
+        (r#"<meta http-equiv="content-language" content="zh-TW, en">"#, "en", true),
+    ] {
+        let page = format!("<html><head>{declaration}</head><body></body></html>");
+        assert_eq!(html_lang(&page, target, false), expected, "{declaration} {target}");
+    }
+}
+
+#[test]
 #[cfg(not(feature = "langid"))]
 fn test_detectable_languages_without_detector() {
     assert!(detectable_languages().is_none());
