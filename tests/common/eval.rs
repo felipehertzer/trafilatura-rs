@@ -1,8 +1,11 @@
 //! The evaluation of the extraction (the fork's tests/eval_common.py and tests/eval_gate.py): the
 //! annotated corpus, its scoring by substring matching, the F1 floors the gate holds with a
-//! digest of the corpus, and the metadata floors.
+//! digest of the corpus, the metadata floors, and the F1 per language as a report.
+//!
+//! The pages in `tests/data/eval` are gzipped: a file ending in `.gz` is read decompressed.
 
 use std::collections::BTreeMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
@@ -22,6 +25,8 @@ pub const META_FIELDS: [&str; 5] = ["title", "author", "date", "tags", "categori
 pub const EPSILON: f64 = 0.0005;
 /// The scores' names, in `ConfusionMatrix::scores` order.
 pub const METRICS: [&str; 4] = ["precision", "recall", "accuracy", "f1"];
+/// Languages with fewer pages are pooled as "other" in the per-language report.
+pub const MIN_LANG_PAGES: usize = 10;
 
 /// The extractions gated: without and with the fallback extractors.
 pub const RUNNERS: [&str; 2] = ["fast", "fallback"];
@@ -53,6 +58,45 @@ pub fn norm(text: &str) -> String {
     WHITESPACE.replace_all(text, " ").trim_matches(trafilatura::utils::py_isspace).to_owned()
 }
 
+/// The form of `extract()`'s output: NFC, the characters that do not print left out except the
+/// zero-width joiners.
+pub fn canonical(text: &str) -> String {
+    trafilatura::utils::normalize_unicode(&trafilatura::utils::remove_control_characters(text))
+}
+
+/// Whether a value is empty as Python's truth test sees it: no date to check.
+fn falsy(value: &Value) -> bool {
+    match value {
+        Value::Null => true,
+        Value::Bool(flag) => !flag,
+        Value::Number(number) => number.as_f64() == Some(0.0),
+        Value::String(text) => text.is_empty(),
+        Value::Array(items) => items.is_empty(),
+        Value::Object(items) => items.is_empty(),
+    }
+}
+
+/// A date written YYYY-MM-DD that exists in the calendar, from year 1 as Python's dates.
+fn valid_date(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    let shape = bytes.len() == 10
+        && bytes.iter().enumerate().all(|(index, byte)| match index {
+            4 | 7 => *byte == b'-',
+            _ => byte.is_ascii_digit(),
+        });
+    let number = |range: std::ops::Range<usize>| text[range].parse::<u32>().unwrap_or(0);
+    shape
+        && number(0..4) >= 1
+        && chrono::NaiveDate::from_ymd_opt(number(0..4) as i32, number(5..7), number(8..10)).is_some()
+}
+
+/// A language code as the corpus takes it: two or three small letters (ISO 639).
+fn valid_lang(value: Option<&Value>) -> bool {
+    value
+        .and_then(Value::as_str)
+        .is_some_and(|lang| (2..=3).contains(&lang.len()) && lang.bytes().all(|byte| byte.is_ascii_lowercase()))
+}
+
 fn chunks<'a>(item: &'a Value, key: &str) -> Vec<&'a str> {
     item.get(key)
         .and_then(Value::as_array)
@@ -60,14 +104,20 @@ fn chunks<'a>(item: &'a Value, key: &str) -> Vec<&'a str> {
         .unwrap_or_default()
 }
 
-/// A corpus edit that does not hold, said loudly.
-pub fn validate(evaldata: &Value) -> Result<(), String> {
+/// A corpus edit that does not hold, said loudly; `require_lang` for the own corpus, whose pages
+/// all carry their language.
+pub fn validate(evaldata: &Value, require_lang: bool) -> Result<(), String> {
     let Some(items) = evaldata.as_object().filter(|items| !items.is_empty()) else {
         return Err("unrecognized corpus format: expected a non-empty dict of annotations".to_owned());
     };
     for (url, item) in items {
         if item.get("file").and_then(Value::as_str).is_none_or(str::is_empty) {
             return Err(format!("{url}: missing or empty 'file'"));
+        }
+        let lang = item.get("lang");
+        if (lang.is_some() || require_lang) && !valid_lang(lang) {
+            let found = lang.map_or_else(|| "None".to_owned(), Value::to_string);
+            return Err(format!("{url}: 'lang' must be an ISO 639 code such as 'de', found {found}"));
         }
         for key in ["with", "without"] {
             let Some(list) = item.get(key).and_then(Value::as_array) else {
@@ -78,6 +128,10 @@ pub fn validate(evaldata: &Value) -> Result<(), String> {
                 || texts.iter().any(|text| text.trim_matches(trafilatura::utils::py_isspace).is_empty())
             {
                 return Err(format!("{url}: '{key}' must be a list of non-empty strings"));
+            }
+            // a chunk the output never holds (a soft hyphen, a decomposed accent) never matches
+            if let Some(bad) = texts.iter().find(|text| canonical(text) != **text) {
+                return Err(format!("{url}: '{key}' chunk {bad:?} is not in extract() output form"));
             }
             if !(1..=MAX_CHUNKS).contains(&texts.len()) {
                 return Err(format!("{url}: '{key}' must hold 1 to {MAX_CHUNKS} chunks, found {}", texts.len()));
@@ -95,6 +149,21 @@ pub fn validate(evaldata: &Value) -> Result<(), String> {
                 return Err(format!("{url}: '{shown}' in 'without' also occurs inside 'with'"));
             }
         }
+        for key in ["title", "author", "tags", "categories"] {
+            let values = match item.get(key) {
+                Some(Value::Array(values)) => values.iter().collect(),
+                Some(value) => vec![value],
+                None => Vec::new(),
+            };
+            if let Some(bad) = values.iter().filter_map(|value| value.as_str()).find(|text| canonical(text) != *text) {
+                return Err(format!("{url}: '{key}' {bad:?} is not in extract() output form"));
+            }
+        }
+        if let Some(gold) = item.get("date").filter(|gold| !falsy(gold))
+            && !gold.as_str().is_some_and(valid_date)
+        {
+            return Err(format!("{url}: 'date' {gold} is not a valid YYYY-MM-DD date"));
+        }
     }
     Ok(())
 }
@@ -105,7 +174,18 @@ pub fn resolve(here: &Path, filename: &str) -> Option<PathBuf> {
 }
 
 pub fn read_document(here: &Path, filename: &str) -> Option<Vec<u8>> {
-    std::fs::read(resolve(here, filename)?).ok()
+    read(&resolve(here, filename)?).ok()
+}
+
+/// A corpus file, gunzipped if its name ends in `.gz`.
+fn read(path: &Path) -> std::io::Result<Vec<u8>> {
+    let bytes = std::fs::read(path)?;
+    if !path.to_string_lossy().ends_with(".gz") {
+        return Ok(bytes);
+    }
+    let mut data = Vec::new();
+    flate2::read::MultiGzDecoder::new(bytes.as_slice()).read_to_end(&mut data)?;
+    Ok(data)
 }
 
 /// Each document of the corpus read once, by URL in order: the copy found (its path under
@@ -116,19 +196,19 @@ pub fn read_corpus(here: &Path, evaldata: &Map<String, Value>) -> Result<BTreeMa
         let file = item.get("file").and_then(Value::as_str).unwrap_or_default();
         let Some(path) = resolve(here, file) else { return Err(format!("{url}: HTML file not found: {file}")) };
         let relative = path.strip_prefix(here).unwrap_or(&path).to_string_lossy().replace('\\', "/");
-        let bytes = std::fs::read(&path).map_err(|error| format!("{url}: {error}"))?;
+        let bytes = read(&path).map_err(|error| format!("{url}: {error}"))?;
         docs.insert(url.clone(), (relative, bytes));
     }
     Ok(docs)
 }
 
-/// True and false positives, false and true negatives of a result, by whitespace-normalized
-/// substrings; no result misses everything.
+/// True and false positives, false and true negatives of a result, by substrings of the output in
+/// canonical form with its whitespace normalized; no result misses everything.
 pub fn count_item(item: &Value, result: Option<&str>) -> (usize, usize, usize, usize) {
     let (withs, withouts) = (chunks(item, "with"), chunks(item, "without"));
     let (tp, fp) = match result {
         Some(result) => {
-            let result = norm(result);
+            let result = norm(&canonical(result));
             (
                 withs.iter().filter(|with| result.contains(&norm(with))).count(),
                 withouts.iter().filter(|without| result.contains(&norm(without))).count(),
@@ -259,29 +339,78 @@ pub fn corpus_pins(
     pins
 }
 
-/// Each runner's counts over the corpus.
+/// Each runner's counts.
+pub type Matrices = Vec<(&'static str, ConfusionMatrix)>;
+
+fn empty_matrices() -> Matrices {
+    RUNNERS.iter().map(|name| (*name, ConfusionMatrix::default())).collect()
+}
+
+/// The report group of each URL: its language, or "other" for a language with fewer than
+/// `min_pages` pages, too few for a stable F1.
+pub fn language_groups(evaldata: &Map<String, Value>, min_pages: usize) -> BTreeMap<String, String> {
+    let lang = |item: &Value| item["lang"].as_str().unwrap_or_default().to_owned();
+    let mut pages: BTreeMap<String, usize> = BTreeMap::new();
+    for item in evaldata.values() {
+        *pages.entry(lang(item)).or_default() += 1;
+    }
+    evaldata
+        .iter()
+        .map(|(url, item)| {
+            let lang = lang(item);
+            let group = if pages[&lang] >= min_pages { lang } else { "other".to_owned() };
+            (url.clone(), group)
+        })
+        .collect()
+}
+
+/// Each runner's counts over the corpus, and over each language group.
 pub fn score(
     evaldata: &Map<String, Value>,
     docs: &BTreeMap<String, (String, Vec<u8>)>,
-) -> Vec<(&'static str, ConfusionMatrix)> {
-    let mut matrices: Vec<(&'static str, ConfusionMatrix)> =
-        RUNNERS.iter().map(|name| (*name, ConfusionMatrix::default())).collect();
+) -> (Matrices, BTreeMap<String, Matrices>) {
+    let mut matrices = empty_matrices();
+    let mut by_lang: BTreeMap<String, Matrices> = BTreeMap::new();
+    let groups = language_groups(evaldata, MIN_LANG_PAGES);
     let mut reported = Vec::new();
     for (url, item) in evaldata {
         let (relative, htmlbinary) = &docs[url];
-        for (name, matrix) in &mut matrices {
+        let group = by_lang.entry(groups[url].clone()).or_insert_with(empty_matrices);
+        for ((name, matrix), (_, group_matrix)) in matrices.iter_mut().zip(group.iter_mut()) {
             let (_, counts, error) = run_and_count(|html| run_runner(name, html), htmlbinary, item);
             if let Some(error) = error {
                 report_first_error(&mut reported, name, relative, &error);
             }
             matrix.add(counts);
+            group_matrix.add(counts);
         }
     }
-    matrices
+    (matrices, by_lang)
 }
 
-/// A value in comparable form: small letters and single spaces, authors and lists as sorted
-/// items.
+/// One line per language group, the largest first and "other" last.
+pub fn language_report(
+    evaldata: &Map<String, Value>,
+    by_lang: &BTreeMap<String, Matrices>,
+    min_pages: usize,
+) -> Vec<String> {
+    let mut pages: BTreeMap<String, usize> = BTreeMap::new();
+    for group in language_groups(evaldata, min_pages).into_values() {
+        *pages.entry(group).or_default() += 1;
+    }
+    let count = |lang: &str| pages.get(lang).copied().unwrap_or_default();
+    let mut order: Vec<&String> = by_lang.keys().collect();
+    order.sort_by_key(|lang| (*lang == "other", std::cmp::Reverse(count(lang)), (*lang).clone()));
+    let mut lines = vec![format!("per language, report only ({}):", RUNNERS.join(" / "))];
+    for lang in order {
+        let f1s: Vec<String> = by_lang[lang].iter().map(|(_, matrix)| format!("{:.4}", measured_f1(matrix))).collect();
+        lines.push(format!("{lang:>9}: {} ({} pages)", f1s.join(" / "), count(lang)));
+    }
+    lines
+}
+
+/// A value in comparable form: canonical, small letters and single spaces, authors and lists as
+/// sorted items.
 pub fn meta_values(field: &str, value: &Value) -> Vec<String> {
     let texts: Vec<String> = match value {
         Value::Null => return Vec::new(),
@@ -297,8 +426,11 @@ pub fn meta_values(field: &str, value: &Value) -> Vec<String> {
     } else {
         texts
     };
-    let mut values: Vec<String> =
-        texts.iter().map(|text| caseless::default_case_fold_str(&norm(text))).filter(|text| !text.is_empty()).collect();
+    let mut values: Vec<String> = texts
+        .iter()
+        .map(|text| caseless::default_case_fold_str(&norm(&canonical(text))))
+        .filter(|text| !text.is_empty())
+        .collect();
     values.sort();
     values
 }
@@ -441,7 +573,7 @@ pub fn repin(
 /// failure that stopped it before scoring, if any.
 pub fn gate(here: &Path, update: bool, allow_regression: bool) -> Result<i32, String> {
     let evaldata = load_evaldata(here).map_err(|error| error.to_string())?;
-    validate(&Value::Object(evaldata.clone()))?;
+    validate(&Value::Object(evaldata.clone()), true)?;
     let baseline_path = here.join(BASELINE_FILE);
     let meta_path = here.join(META_BASELINE_FILE);
     let mut baseline = load_baseline(&baseline_path).map_err(|error| error.to_string())?;
@@ -466,7 +598,7 @@ pub fn gate(here: &Path, update: bool, allow_regression: bool) -> Result<i32, St
             return Err("metadata fields and pinned floors disagree: re-pin".to_owned());
         }
     }
-    let matrices = score(&evaldata, &docs);
+    let (matrices, by_lang) = score(&evaldata, &docs);
     let meta = meta_scores(&evaldata, &docs);
     if update {
         let code = repin(&mut baseline, &matrices, &pins, allow_regression, &baseline_path);
@@ -484,5 +616,6 @@ pub fn gate(here: &Path, update: bool, allow_regression: bool) -> Result<i32, St
         regression |= regressed(*value, floor);
         println!("{field:>10}: {value:.4} (floor {floor:.4})");
     }
+    println!("{}", language_report(&evaldata, &by_lang, MIN_LANG_PAGES).join("\n"));
     Ok(i32::from(regression))
 }

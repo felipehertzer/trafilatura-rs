@@ -2,16 +2,22 @@
 //!
 //! The assertions of `test_extract` and `test_pages` are the fork's, one for one. Python-only
 //! mechanics and what stands for them here:
-//! - a page that is not UTF-8 is decoded as the extraction decodes bytes (the fork's test guesses
-//!   with charset_normalizer; both cached pages concerned are ISO-8859-1).
 //! - `assert "..."` on a bare string in `test_extract` always holds; it stays as a comment.
 //! - `metadata is not None` after `extract_metadata`: a document always comes back here.
+//! - the cases parametrized by page and mode (`test_no_repeated_segments_eval`,
+//!   `test_chunk_order_eval`): one test per check going through every case, the failures listed
+//!   together; a strict xfail case is one of `KNOWN_REPEATED_EVAL` or `KNOWN_INVERTED_EVAL`,
+//!   which must still fail, and a strict xfail test (`test_short_post_against_sidebar`) a
+//!   `should_panic` test.
+//! - `functools.cache` on the outputs: each mode's outputs computed once, on four threads.
 
 mod common;
 
-use std::collections::HashMap;
-use std::sync::LazyLock;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::path::Path;
+use std::sync::{LazyLock, OnceLock};
 
+use common::eval::{HERE, canonical, load_evaldata, norm, read_document, run_runner};
 use common::{cases, field};
 use serde_json::{Value, json};
 use trafilatura::pattern::Pattern;
@@ -22,19 +28,16 @@ use trafilatura::{MetadataOptions, extract_metadata};
 
 const FILE: &str = "realworld_tests";
 
-/// The cached page of a URL, as text.
-fn page(url: &str) -> String {
+/// The fork's load_mock_page_meta: the cached page of a URL, its raw bytes; the extraction
+/// detects the encoding.
+fn page(url: &str) -> Vec<u8> {
     let name = MOCK_PAGES.iter().find(|(known, _)| *known == url).map(|(_, name)| *name).expect("a mock page");
-    let bytes = std::fs::read(format!("{}/tests/data/cache/{name}", env!("CARGO_MANIFEST_DIR"))).expect("the page");
-    match String::from_utf8(bytes) {
-        Ok(text) => text,
-        Err(error) => trafilatura::decoding::decode_file(error.as_bytes(), None),
-    }
+    read_document(Path::new(HERE), name).expect("the page")
 }
 
 /// The fork's load_mock_page: the extraction of the cached page, as XML or text.
 fn load_with(url: &str, xmloutput: bool, formatting: bool, links: bool) -> String {
-    common::extract(&page(url), |args| {
+    common::extract_bytes(&page(url), |args| {
         args.url = Some(url.to_owned());
         args.record_id = Some("0000".to_owned());
         args.fast = false;
@@ -77,37 +80,149 @@ fn ngrams(text: &str) -> HashMap<Vec<String>, usize> {
 }
 
 /// The page's text without scripts and styles, its spaces collapsed, in NFC as the output is.
-fn source_text(html: &str) -> String {
+fn source_text(html: &[u8]) -> String {
     let mut dom = Dom::new();
-    let tree = trafilatura::parse::load_html(&mut dom, html).expect("a page");
+    let tree =
+        trafilatura::parse::load_html(&mut dom, &trafilatura::decoding::decode_file(html, None)).expect("a page");
     dom.strip_elements(tree, |tag| tag == "script" || tag == "style", false);
     normalize_unicode(&trim(&dom.itertext(tree).join(" ")))
 }
 
-#[test]
-fn test_no_repeated_segments() {
-    for (id, params) in cases(FILE, "test_no_repeated_segments") {
-        let url = params["url"].as_str().unwrap();
-        let html = page(url);
-        let source = ngrams(&source_text(&html));
-        for markdown in [false, true] {
-            let output = common::extract(&html, |args| {
-                args.url = Some(url.to_owned());
-                if markdown {
-                    args.output_format = Format::Markdown;
-                    args.include_formatting = Some(true);
-                    args.include_links = true;
-                }
+/// N-grams output more often than they appear in the source n-grams, three at most.
+fn repeated(output: &str, source: &HashMap<Vec<String>, usize>) -> Vec<String> {
+    let mut grams: Vec<String> = ngrams(output)
+        .into_iter()
+        .filter(|(gram, count)| source.get(gram).is_some_and(|seen| 0 < *seen && seen < count))
+        .map(|(gram, _)| gram.join(" "))
+        .collect();
+    grams.sort();
+    grams.truncate(3);
+    grams
+}
+
+/// The `with` chunks of each evaluation page, by file.
+static EVAL_CHUNKS: LazyLock<BTreeMap<String, Vec<String>>> = LazyLock::new(|| {
+    load_evaldata(Path::new(HERE))
+        .expect("the annotations")
+        .values()
+        .map(|item| {
+            let chunks = item["with"].as_array().unwrap().iter().map(|chunk| chunk.as_str().unwrap().to_owned());
+            (item["file"].as_str().unwrap().to_owned(), chunks.collect())
+        })
+        .collect()
+});
+/// The evaluation pages and the cached pages above.
+static EVAL_PAGES: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
+    EVAL_CHUNKS.keys().cloned().chain(MOCK_PAGES.iter().map(|(_, name)| (*name).to_owned())).collect()
+});
+/// Markdown keeps the extraction's defaults, its comments cause the known failures below.
+const EVAL_MODES: [&str; 3] = ["markdown", "fast", "fallback"];
+const KNOWN_REPEATED_EVAL: [&str; 2] =
+    ["chefkoch.de.mandarinen.html.gz", "piratenpartei-hessen.de.nachbarschaftshilfe.html.gz"];
+const KNOWN_INVERTED_EVAL: [&str; 1] = ["houzz.de-Projekte.html.gz"];
+
+fn eval_extract(mode: &str, html: &[u8]) -> Option<String> {
+    match mode {
+        "markdown" => common::extract_bytes(html, |args| {
+            args.output_format = Format::Markdown;
+            args.include_formatting = Some(true);
+            args.include_links = true;
+        }),
+        runner => run_runner(runner, html),
+    }
+}
+
+/// `work` on every evaluation page, on four threads, by file.
+fn by_page(work: impl Fn(&[u8]) -> String + Sync) -> BTreeMap<String, String> {
+    let pages: Vec<&String> = EVAL_PAGES.iter().collect();
+    let chunk = pages.len().div_ceil(4);
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = pages
+            .chunks(chunk)
+            .map(|files| {
+                let work = &work;
+                scope.spawn(move || {
+                    files
+                        .iter()
+                        .map(|file| {
+                            let html = read_document(Path::new(HERE), file).expect("the page");
+                            ((*file).clone(), work(&html))
+                        })
+                        .collect::<Vec<_>>()
+                })
             })
-            .unwrap_or_default();
-            let repeated: Vec<String> = ngrams(&output)
-                .into_iter()
-                .filter(|(gram, count)| source.get(gram).is_some_and(|seen| 0 < *seen && seen < count))
-                .map(|(gram, _)| gram.join(" "))
-                .collect();
-            assert!(repeated.is_empty(), "{id} (markdown: {markdown}): {:?}", &repeated[..repeated.len().min(3)]);
+            .collect();
+        workers.into_iter().flat_map(|worker| worker.join().unwrap()).collect()
+    })
+}
+
+fn eval_source(filename: &str) -> &'static str {
+    static SOURCES: OnceLock<BTreeMap<String, String>> = OnceLock::new();
+    &SOURCES.get_or_init(|| by_page(source_text))[filename]
+}
+
+fn eval_output(filename: &str, mode: &str) -> &'static str {
+    static OUTPUTS: [OnceLock<BTreeMap<String, String>>; 3] = [OnceLock::new(), OnceLock::new(), OnceLock::new()];
+    let index = EVAL_MODES.iter().position(|known| *known == mode).expect("a mode");
+    &OUTPUTS[index].get_or_init(|| by_page(|html| eval_extract(mode, html).unwrap_or_default()))[filename]
+}
+
+/// Chunks found once in source and output, listed in output order if it differs from the source
+/// order.
+fn inverted(chunks: &[String], source: &str, output: &str) -> Vec<String> {
+    let (source, output) = (norm(&canonical(source)), norm(&canonical(output)));
+    let mut found: Vec<(usize, usize, String)> = chunks
+        .iter()
+        .map(|chunk| norm(chunk))
+        .filter(|chunk| source.matches(chunk.as_str()).count() == 1 && output.matches(chunk.as_str()).count() == 1)
+        .map(|chunk| (source.find(&chunk).unwrap(), output.find(&chunk).unwrap(), chunk))
+        .collect();
+    found.sort();
+    let mut in_output = found.clone();
+    in_output.sort_by_key(|(_, position, _)| *position);
+    if in_output == found {
+        return Vec::new();
+    }
+    in_output.into_iter().map(|(_, _, chunk)| chunk.chars().take(40).collect()).collect()
+}
+
+/// Each case's failure, a known case's success as an XPASS, all listed.
+fn check_eval(files: &BTreeSet<String>, known: &[&str], check: impl Fn(&str, &str) -> Vec<String>) {
+    let mut failures = Vec::new();
+    for mode in EVAL_MODES {
+        for filename in files {
+            let found = check(filename, mode);
+            let expected = mode == "markdown" && known.contains(&filename.as_str());
+            match (expected, found.is_empty()) {
+                (false, false) => failures.push(format!("[{filename}-{mode}]: {found:?}")),
+                (true, true) => failures.push(format!("[{filename}-{mode}]: XPASS, a known failure no longer fails")),
+                _ => {}
+            }
         }
     }
+    assert!(failures.is_empty(), "{} failing cases:\n{}", failures.len(), failures.join("\n"));
+}
+
+#[test]
+fn test_known_eval_failures_exist() {
+    assert!(KNOWN_REPEATED_EVAL.iter().chain(&KNOWN_INVERTED_EVAL).all(|file| EVAL_CHUNKS.contains_key(*file)));
+}
+
+#[test]
+fn test_no_repeated_segments_eval() {
+    // text segments must not be output more often than they appear in the source (GH#951)
+    check_eval(&EVAL_PAGES, &KNOWN_REPEATED_EVAL, |filename, mode| {
+        repeated(eval_output(filename, mode), &ngrams(eval_source(filename)))
+    });
+}
+
+#[test]
+fn test_chunk_order_eval() {
+    // annotated main-content chunks keep their page order in the output
+    let files: BTreeSet<String> = EVAL_CHUNKS.keys().cloned().collect();
+    check_eval(&files, &KNOWN_INVERTED_EVAL, |filename, mode| {
+        inverted(&EVAL_CHUNKS[filename], eval_source(filename), eval_output(filename, mode))
+    });
 }
 
 #[test]
@@ -125,6 +240,15 @@ fn test_extract_links_formatting() {
     assert!(result.contains("In [Skyrim](https://www.pcgamer.com/best-skyrim-mods/), a mage"), "{result}");
     // the source has a trailing space inside the em tag; it must stay outside the markers (valid CommonMark)
     assert!(result.contains("*Legends* don't destroy *houses*,"), "{result}");
+}
+
+#[test]
+#[should_panic(expected = "A jẹ́ pé àsìkò kò dúró de ẹnìkan.")]
+fn test_short_post_against_sidebar() {
+    // strict xfail in the fork: the fallback prefers a longer popular-posts snippet over the short post
+    let result = load("https://alakoweyoruba.blogspot.com/2019/08/odun-tuntun-wole.html", false, false);
+    assert!(result.contains("A jẹ́ pé àsìkò kò dúró de ẹnìkan."), "A jẹ́ pé àsìkò kò dúró de ẹnìkan.");
+    assert!(!result.contains("ọ̀bìrìkìtì ni ilé-aiyé nṣe"), "ọ̀bìrìkìtì ni ilé-aiyé nṣe");
 }
 
 #[test]
@@ -452,6 +576,7 @@ const MOCK_PAGES: &[(&str, &str)] = &[
         "https://www.aol.com/lifestyle/pamela-anderson-finally-found-freedom-160000320.html",
         "aol.com.pamela-anderson.html",
     ),
+    ("https://alakoweyoruba.blogspot.com/2019/08/odun-tuntun-wole.html", "alakoweyoruba.blogspot.com.odun-tuntun.html"),
 ];
 
 fn extract_cases(xmloutput: bool, formatting: bool) {

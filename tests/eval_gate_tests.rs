@@ -5,8 +5,9 @@
 //! `eval_gate_update` (`eval_gate_update_allowing_regression`) re-pins the corpus and the floors.
 //!
 //! Python-only mechanics and what stands for them here: the patched `BASELINE_PATH` and
-//! `META_BASELINE_PATH`: the path given; `extract_metadata` patched to raise: a metadata function
-//! that panics; the exception's class in the report: `panic`.
+//! `META_BASELINE_PATH`: the path given; the patched `MIN_LANG_PAGES`: the bound given;
+//! `extract_metadata` patched to raise: a metadata function that panics; the exception's class
+//! in the report: `panic`.
 
 mod common;
 
@@ -14,8 +15,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use common::eval::{
-    ConfusionMatrix, HERE, META_FIELDS, RUNNERS, corpus_sha, gate, load_baseline, meta_scores, meta_scores_with,
-    meta_values, repin, repin_meta,
+    ConfusionMatrix, HERE, META_FIELDS, RUNNERS, corpus_sha, gate, language_groups, language_report, load_baseline,
+    meta_scores, meta_scores_with, meta_values, repin, repin_meta,
 };
 use serde_json::{Map, Value, json};
 
@@ -156,6 +157,22 @@ fn test_repin_writes_new_runner_floor_only_on_accepted_update() {
 }
 
 #[test]
+fn test_language_report_pools_small_languages() {
+    let evaldata = json!({"u1": {"lang": "de"}, "u2": {"lang": "de"}, "u3": {"lang": "fr"}, "u4": {"lang": "pl"}});
+    let evaldata = evaldata.as_object().unwrap().clone();
+    let groups = language_groups(&evaldata, 2);
+    let expected: BTreeMap<String, String> = [("u1", "de"), ("u2", "de"), ("u3", "other"), ("u4", "other")]
+        .map(|(url, group)| (url.into(), group.into()))
+        .into();
+    assert_eq!(groups, expected);
+    let by_lang = BTreeMap::from([("other".to_owned(), fake_matrices()), ("de".to_owned(), fake_matrices())]);
+    assert_eq!(
+        language_report(&evaldata, &by_lang, 2)[1..],
+        ["       de: 0.7500 / 0.8000 (2 pages)", "    other: 0.7500 / 0.8000 (2 pages)"]
+    );
+}
+
+#[test]
 fn test_real_meta_baseline_matches_fields() {
     let baseline = load_baseline(&Path::new(HERE).join("eval_meta_baseline.json")).unwrap();
     let floors: std::collections::BTreeSet<&str> =
@@ -169,6 +186,7 @@ fn test_meta_values() {
         ("title", json!(""), vec![]),
         ("title", Value::Null, vec![]),
         ("title", json!(" A  Title "), vec!["a title"]),
+        ("title", json!("Cafe\u{301}"), vec!["caf\u{e9}"]),
         ("author", json!("Jane Doe; John Roe"), vec!["jane doe", "john roe"]),
         ("author", json!("John Roe, Jane Doe"), vec!["jane doe", "john roe"]),
         ("author", json!(["Jane Doe", "John Roe"]), vec!["jane doe", "john roe"]),
