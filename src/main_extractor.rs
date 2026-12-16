@@ -836,6 +836,8 @@ static WILD_BALANCED: LazyLock<XPath> = LazyLock::new(|| {
     ))
 });
 static WILD_PRECISION: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(WILD_BASE));
+/// Marks the copies of the elements the main pass unwrapped.
+const UNWRAPPED: &str = "unwrapped";
 
 /// Look for the wild elements left out, in and outside the frame, to recover missing text.
 pub fn recover_wild_text(
@@ -881,12 +883,27 @@ pub fn recover_wild_text_with_cap(
     };
     let marks = if no_frame { article_end_marks(dom, tree, &order) } else { Vec::new() };
     let mut recovered: Vec<Recovered> = Vec::new();
-    // texts and tails the main pass took after copying them, before the pruning merges tails into them
+    // the main pass's pruning unwraps spans and links, leaving their text, children and tail to their
+    // neighbours: unwrap the copies the same way, so the texts compared below sit where the main pass
+    // put them. A pruned element keeps its text and tail, an unwrapped one keeps nothing
+    let filled = |dom: &Dom, node: Node| {
+        !dom.is_empty(node)
+            || dom.text(node).is_some_and(|text| !text.is_empty())
+            || dom.tail(node).is_some_and(|tail| !tail.is_empty())
+    };
     for &(source, twin) in pairs {
+        if dom.parent(source).is_none() && !filled(dom, source) && dom.parent(twin).is_some() && filled(dom, twin) {
+            dom.set_tag(twin, UNWRAPPED);
+        }
+    }
+    dom.strip_tags(tree, |tag| tag == UNWRAPPED);
+    // an element moved into the output and deleted there again, like a trailing title, is out of it
+    let in_output: Vec<bool> = pairs.iter().map(|&(source, _)| dom.root(source) == result_body).collect();
+    // texts and tails the main pass took after copying them, before the pruning merges tails into them
+    for (&(source, twin), &moved) in pairs.iter().zip(&in_output) {
         if dom.text(twin).is_some_and(|text| !text.is_empty()) && dom.text(source).is_none_or(str::is_empty) {
             dom.set_text(twin, None);
         }
-        let moved = dom.root(source) == result_body;
         if dom.tail(twin).is_some_and(|tail| !tail.is_empty())
             && (moved || (dom.is(source, "done") && dom.tail(source).is_none()))
         {
@@ -901,8 +918,7 @@ pub fn recover_wild_text_with_cap(
     let search_tree = prune_unwanted_sections(dom, tree, &potential, options, options.fast, 0);
     // the sources marked done or moved into the output, and the containers left empty, removed
     // bottom-up so that nested containers empty out in turn
-    for &(source, twin) in pairs.iter().rev() {
-        let moved = dom.root(source) == result_body;
+    for (&(source, twin), &moved) in pairs.iter().zip(&in_output).rev() {
         let emptied = parents.contains(&twin) && dom.is_empty(twin) && dom.text(twin).is_none_or(str::is_empty);
         if dom.is(source, "done") || moved || emptied {
             // emitted tails were cleared above, the removed block separated the texts around it

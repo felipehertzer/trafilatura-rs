@@ -2844,6 +2844,46 @@ fn recover_wild_text_default_tags() {
 }
 
 #[test]
+fn recover_wild_text_unwrapped_span() {
+    // the text of a span the main pass unwrapped is recovered unless the main pass took it
+    let sentence = "A numbered entry kept in a span, long enough to be a sentence of its own.";
+    for taken in [false, true] {
+        let mut dom = Dom::new();
+        let page =
+            html_tree(&mut dom, &format!("<body><div><p>Short intro.</p><p><span>{sentence}</span></p></div></body>"));
+        let backup = dom.deep_copy(page);
+        let order = dom.iter(page);
+        // the main pass's pruning unwraps spans, their text goes to the paragraph
+        dom.strip_tags(page, |tag| tag == "span");
+        if taken {
+            let second = dom.iter_tags(page, &["p"])[1];
+            dom.set_text(second, None);
+        }
+        let pairs: Vec<(Node, Node)> = order.into_iter().zip(dom.iter(backup)).collect();
+        let body = dom.element("body");
+        let result = trafilatura::main_extractor::recover_wild_text(&mut dom, backup, body, &options(), None, &pairs);
+        assert_eq!(dom.itertext(result).concat().matches(sentence).count(), usize::from(!taken), "taken: {taken}");
+    }
+}
+
+#[test]
+fn recover_wild_text_moved_out_again() {
+    // an element moved into the output and deleted there again, like a trailing title, was not taken
+    let sentence = "A paragraph the main pass moved into the output and deleted there again.";
+    let mut dom = Dom::new();
+    let page = html_tree(&mut dom, &format!("<body><div><p>Short intro.</p><p>{sentence}</p></div></body>"));
+    let backup = dom.deep_copy(page);
+    let order = dom.iter(page);
+    let body = dom.element("body");
+    let moved = dom.iter_tags(page, &["p"])[1];
+    dom.append(body, moved);
+    dom.remove(moved);
+    let pairs: Vec<(Node, Node)> = order.into_iter().zip(dom.iter(backup)).collect();
+    let result = trafilatura::main_extractor::recover_wild_text(&mut dom, backup, body, &options(), None, &pairs);
+    assert_eq!(dom.itertext(result).concat().matches(sentence).count(), 1);
+}
+
+#[test]
 fn recover_wild_text_list_after_colon() {
     let intro = "The personal information we collect about you may be used to:";
     let items: String = ["provide services as requested", "conduct data analysis"]
