@@ -916,6 +916,75 @@ pub fn process_parent(
     }
 }
 
+/// A position as Python's `int()` reads a JSON value: a whole number, a float cut to its whole
+/// part, a true or false, a string of digits; None for anything else.
+fn position(value: Option<&Value>) -> Option<i128> {
+    match value? {
+        Value::Bool(flag) => Some(i128::from(*flag)),
+        Value::Number(number) => number
+            .as_i64()
+            .map(i128::from)
+            .or_else(|| number.as_u64().map(i128::from))
+            .or_else(|| number.as_f64().filter(|float| float.is_finite()).map(|float| float.trunc() as i128)),
+        Value::String(text) => crate::utils::python_int(text).map(i128::from),
+        _ => None,
+    }
+}
+
+/// The names and links of the first BreadcrumbList, also in @graph or under breadcrumb, in
+/// position order; None if there is none.
+pub fn extract_json_breadcrumbs(schema: &Value) -> Option<Vec<(String, Option<String>)>> {
+    for parent in as_list(Some(schema)) {
+        let Value::Object(object) = parent else { continue };
+        if !is_schema_org_context(object.get("@context")) {
+            continue;
+        }
+        let mut nodes = vec![parent];
+        nodes.extend(as_list(object.get("@graph")));
+        for node in nodes {
+            let Value::Object(node_object) = node else { continue };
+            for crumbs in [Some(node), node_object.get("breadcrumb")] {
+                let Some(Value::Object(crumbs)) = crumbs else { continue };
+                if !as_list(crumbs.get("@type")).iter().any(|kind| kind.as_str() == Some("BreadcrumbList")) {
+                    continue;
+                }
+                let mut entries: Vec<&serde_json::Map<String, Value>> =
+                    as_list(crumbs.get("itemListElement")).into_iter().filter_map(Value::as_object).collect();
+                // sorted by position only when every entry has one
+                if let Some(positions) =
+                    entries.iter().map(|entry| position(entry.get("position"))).collect::<Option<Vec<i128>>>()
+                {
+                    let mut keyed: Vec<_> = positions.into_iter().zip(entries).collect();
+                    keyed.sort_by_key(|(position, _)| *position);
+                    entries = keyed.into_iter().map(|(_, entry)| entry).collect();
+                }
+                let mut results = Vec::new();
+                for entry in entries {
+                    let item = entry.get("item");
+                    let name = Some(entry.get("name"))
+                        .filter(|name| truthy(*name))
+                        .flatten()
+                        .or_else(|| item.and_then(Value::as_object).and_then(|item| item.get("name")));
+                    let link = match item {
+                        Some(Value::Object(item)) => {
+                            Some(item.get("@id")).filter(|id| truthy(*id)).flatten().or_else(|| item.get("url"))
+                        }
+                        other => other,
+                    };
+                    if let Some(Value::String(name)) = name
+                        && !name.is_empty()
+                    {
+                        let link = link.and_then(Value::as_str).filter(|link| !link.is_empty()).map(str::to_owned);
+                        results.push((name.clone(), link));
+                    }
+                }
+                return Some(results);
+            }
+        }
+    }
+    None
+}
+
 fn is_schema_org_context(context: Option<&Value>) -> bool {
     match context {
         Some(Value::String(text)) => JSON_SCHEMA_ORG.is_match(text),

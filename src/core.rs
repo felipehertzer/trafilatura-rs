@@ -102,8 +102,14 @@ fn prepare_tree(dom: &mut Dom, tree: Node, options: &Options, url: Option<&str>)
 }
 
 /// Stages 1 and 2: the main extractor, then the comparison with the other extractors unless fast.
-fn extract_and_compare(dom: &mut Dom, cleaned_tree: Node, tree: Node, options: &Options) -> (Node, String) {
-    let (body, text) = extract_content(dom, cleaned_tree, options);
+fn extract_and_compare(
+    dom: &mut Dom,
+    cleaned_tree: Node,
+    tree: Node,
+    options: &Options,
+    content: &mut Rescue<'_>,
+) -> (Node, String) {
+    let (body, text) = content(dom, cleaned_tree, options);
     if options.fast {
         return (body, text);
     }
@@ -113,7 +119,7 @@ fn extract_and_compare(dom: &mut Dom, cleaned_tree: Node, tree: Node, options: &
 /// Stage 4's retry: stages 1 and 2 again in recall mode, without the baseline or another escalation.
 fn recall_retry(dom: &mut Dom, tree: Node, options: &Options, url: Option<&str>) -> (Node, String) {
     let cleaned = prepare_tree(dom, tree, options, url);
-    extract_and_compare(dom, cleaned, tree, options)
+    extract_and_compare(dom, cleaned, tree, options, &mut (Box::new(extract_content) as Rescue<'_>))
 }
 
 /// A stage of the escalation that gives a body and its text.
@@ -123,9 +129,11 @@ pub type PageText<'a> = Box<dyn FnMut(&mut Dom, Node) -> String + 'a>;
 /// The recall retry, given the page URL.
 pub type Retry<'a> = Box<dyn FnMut(&mut Dom, Node, &Options, Option<&str>) -> (Node, String) + 'a>;
 
-/// The stages of the recall escalation, which a caller may replace to watch or steer them: the
-/// text of the whole page, the jusText rescue and the recall retry (its options in recall mode).
+/// The stages of the extraction, which a caller may replace to watch or steer them: the main
+/// extractor, and in the recall escalation the text of the whole page, the jusText rescue and the
+/// recall retry (its options in recall mode, its own main extractor).
 pub struct Stages<'a> {
+    pub content: Rescue<'a>,
     pub page_text: PageText<'a>,
     pub justext: Rescue<'a>,
     pub retry: Retry<'a>,
@@ -134,6 +142,7 @@ pub struct Stages<'a> {
 impl Default for Stages<'_> {
     fn default() -> Self {
         Stages {
+            content: Box::new(extract_content),
             page_text: Box::new(|dom, tree| html2txt_tree(dom, tree, true)),
             justext: Box::new(justext_rescue),
             retry: Box::new(recall_retry),
@@ -197,7 +206,7 @@ pub fn trafilatura_sequence_with(
         cleaned_tree = prune_unwanted_nodes(dom, cleaned_tree, &REMOVE_COMMENTS_XPATH, false, 0, false);
     }
 
-    let (mut body, mut text) = extract_and_compare(dom, cleaned_tree, tree, options);
+    let (mut body, mut text) = extract_and_compare(dom, cleaned_tree, tree, options, &mut stages.content);
 
     // 3. the baseline on the raw tree, taken only when it has more text
     if char_len(&text) < options.min_extracted_size && options.focus != Focus::Precision {
@@ -342,7 +351,7 @@ fn extraction_on_tree(
     {
         return None;
     }
-    let mut document = if options.with_metadata {
+    let mut document = if options.with_metadata() {
         let document =
             extract_metadata_tree(&mut dom, tree, url.as_deref(), &options.date_params, &options.author_blacklist);
         // cut short if the given or extracted URL is blacklisted
@@ -391,7 +400,7 @@ fn extraction_on_tree(
         if language_filter(&text, &comments, lang, &mut document) {
             return None;
         }
-    } else if options.with_metadata && LANGID {
+    } else if options.with_metadata() && LANGID {
         document.language = language_classifier(&text, &comments);
     }
     if options.format == Format::Python {
@@ -454,7 +463,7 @@ fn internal_extraction(
     assert!(options.format != Format::Python, "'python' format only usable in bare_extraction() function");
     let (mut dom, mut document) = bare_extraction_with(html, options, prune_xpath, stages)?;
     // the text formats only give the ID and fingerprint in their metadata header
-    if !options.format.is_text() || options.with_metadata {
+    if !options.format.is_text() || options.with_metadata() {
         document.id = record_id.map(str::to_owned);
         if let Some(raw_text) = &document.raw_text {
             let title = document.title.as_deref().unwrap_or("None");
@@ -483,11 +492,11 @@ pub fn determine_returnstring(dom: &mut Dom, document: &mut Document, options: &
             control_xml_output(dom, document, options)
         }
         Format::Csv => xml_to_csv(dom, document, options.formatting),
-        Format::Json => build_json_output(dom, document, options.with_metadata),
-        Format::Html => build_html_output(dom, document, options.with_metadata),
+        Format::Json => build_json_output(dom, document, options.with_metadata()),
+        Format::Html => build_html_output(dom, document, options.with_metadata()),
         _ => {
             let mut header = String::new();
-            if options.with_metadata {
+            if options.with_metadata() {
                 let fields: String = META_ATTRIBUTES
                     .iter()
                     .filter_map(|attribute| metadata_value(document, attribute).map(|value| (attribute, value)))

@@ -124,6 +124,8 @@ fn handle_forms(dom: &mut Dom, tree: Node) {
 }
 
 const ALTERNATE_CONTENT: &[&str] = &["noscript", "fencedframe"];
+/// Non-content elements (scripts, styles, head, noscript) never hold swallowed article prose.
+const ALWAYS_CLEANED: &[&str] = &["head", "noscript", "script", "style"];
 const UNDO_MAX_WORDS: usize = 50;
 
 static HIDDEN_CONTINUATION: LazyLock<XPath> = LazyLock::new(|| {
@@ -290,6 +292,13 @@ pub fn tree_cleaning(dom: &mut Dom, tree: Node, options: &Options) -> Node {
         }
     }
     dom.strip_tags(tree, |tag| stripping.contains(tag));
+
+    // non-content elements go before the backup below, so that an undo cannot restore scripts or styles
+    let non_content: Vec<&str> = ALWAYS_CLEANED.iter().copied().filter(|tag| cleaning.contains(tag)).collect();
+    if !non_content.is_empty() {
+        dom.strip_elements(tree, |tag| non_content.contains(&tag), false);
+        cleaning.retain(|tag| !non_content.contains(tag));
+    }
 
     // Undo the deletions if they remove every paragraph and leave almost no text (a page swallowed
     // by an unclosed <aside> or <button>).
@@ -856,23 +865,44 @@ pub fn process_node(dom: &mut Dom, elem: Node, options: &Options) -> Option<Node
 
 // ---- conversions ----
 
+/// The start number of an ordered list if it is valid and not the default 1.
+fn list_start(dom: &Dom, elem: Node) -> Option<String> {
+    // reversed lists count down, which the outputs cannot render
+    if dom.get(elem, "rend") != Some("ol") || dom.has(elem, "reversed") {
+        return None;
+    }
+    let start = crate::utils::python_int(dom.get(elem, "start")?)?;
+    // CommonMark takes 0 to 999999999 as list numbers, wrapped and nested items can be numbered too
+    let items = dom.iter_tags(elem, &["item"]).len() as i64;
+    let last = start.checked_add((items - 1).max(0))?;
+    (start != 1 && start >= 0 && last < 1_000_000_000).then(|| start.to_string())
+}
+
+/// `ul`, `ol` and `dl` as lists of items, and the start number of a list checked.
 fn convert_lists(dom: &mut Dom, elem: Node) {
-    let tag = dom.tag(elem).to_owned();
-    dom.set(elem, "rend", &tag);
-    dom.set_tag(elem, "list");
-    let mut counter = 1;
-    for sub in dom.iter_tags(elem, &["dd", "dt", "li"]) {
-        if sub == elem {
-            continue;
-        }
-        let tag = dom.tag(sub).to_owned();
-        if matches!(tag.as_str(), "dd" | "dt") {
-            dom.set(sub, "rend", &format!("{tag}-{counter}"));
-            if tag == "dd" {
-                counter += 1;
+    if !dom.is(elem, "list") {
+        let tag = dom.tag(elem).to_owned();
+        dom.set(elem, "rend", &tag);
+        dom.set_tag(elem, "list");
+        let mut counter = 1;
+        for sub in dom.iter_tags(elem, &["dd", "dt", "li"]) {
+            if sub == elem {
+                continue;
             }
+            let tag = dom.tag(sub).to_owned();
+            if matches!(tag.as_str(), "dd" | "dt") {
+                dom.set(sub, "rend", &format!("{tag}-{counter}"));
+                if tag == "dd" {
+                    counter += 1;
+                }
+            }
+            dom.set_tag(sub, "item");
         }
-        dom.set_tag(sub, "item");
+    }
+    let start = list_start(dom, elem);
+    dom.remove_attr(elem, "start");
+    if let Some(start) = start {
+        dom.set(elem, "start", &start);
     }
 }
 
@@ -923,7 +953,7 @@ fn convert_details(dom: &mut Dom, elem: Node) {
 
 fn convert(dom: &mut Dom, elem: Node) {
     match dom.tag(elem) {
-        "dl" | "ol" | "ul" => convert_lists(dom, elem),
+        "dl" | "list" | "ol" | "ul" => convert_lists(dom, elem),
         "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => convert_headings(dom, elem),
         "br" | "hr" => dom.set_tag(elem, "lb"),
         "blockquote" | "pre" => convert_quotes(dom, elem),
@@ -938,6 +968,7 @@ fn convert(dom: &mut Dom, elem: Node) {
 
 const CONVERTED: &[&str] = &[
     "dl",
+    "list",
     "ol",
     "ul",
     "h1",
@@ -970,6 +1001,55 @@ fn convert_link(dom: &mut Dom, elem: Node, base_url: Option<&str>) {
         };
         dom.set(elem, "target", &resolved);
     }
+}
+
+/// A table holding line numbers and code replaced by a code element.
+fn convert_line_numbered_code(dom: &mut Dom, table: Node) {
+    let Some(parent) = dom.parent(table) else { return };
+    let child_rows = |dom: &Dom, node: Node| -> Vec<Node> {
+        dom.children(node).iter().copied().filter(|child| dom.is(*child, "tr")).collect()
+    };
+    let mut rows = child_rows(dom, table);
+    for tbody in dom.children(table).iter().copied().filter(|child| dom.is(*child, "tbody")) {
+        rows.extend(child_rows(dom, tbody));
+    }
+    let cells: Vec<Node> = match rows.as_slice() {
+        [row] => dom.children(*row).iter().copied().filter(|cell| dom.is(*cell, "td")).collect(),
+        _ => Vec::new(),
+    };
+    let [numbers, code_cell] = cells[..] else { return };
+    // the first cell only holds consecutive line numbers, one per code line
+    let joined = dom.itertext(numbers).join(" ");
+    let numbers: Vec<&str> = joined.split(py_isspace).filter(|part| !part.is_empty()).collect();
+    let Some(first) = numbers.first().filter(|first| first.bytes().all(|byte| byte.is_ascii_digit())) else { return };
+    let Ok(first) = first.parse::<u128>() else { return };
+    if !numbers
+        .iter()
+        .enumerate()
+        .all(|(index, number)| first.checked_add(index as u128).map(|n| n.to_string()).as_deref() == Some(*number))
+    {
+        return;
+    }
+    let lines: Vec<String> = match dom.iter_tags(code_cell, &["pre"]).into_iter().find(|pre| *pre != code_cell) {
+        Some(pre) => dom.text_content(pre).trim_matches('\n').split('\n').map(str::to_owned).collect(),
+        None => dom
+            .iter_tags(code_cell, &["div", "p"])
+            .into_iter()
+            .filter(|line| *line != code_cell)
+            .filter(|line| dom.iter_tags(*line, &["div", "p"]).iter().all(|inner| inner == line))
+            .map(|line| dom.text_content(line))
+            .collect(),
+    };
+    if lines.len() != numbers.len() {
+        return;
+    }
+    let code = dom.element("code");
+    dom.set_text(code, Some(lines.join("\n")));
+    let tail = dom.tail(table).filter(|tail| !tail.trim_matches(py_isspace).is_empty()).map(str::to_owned);
+    dom.set_tail(code, tail);
+    let index = dom.index(table).expect("a child");
+    dom.remove(table);
+    dom.insert(parent, index, code);
 }
 
 /// Simplify the markup and convert the HTML tags the extraction reads to its own.
@@ -1028,6 +1108,11 @@ pub fn convert_tags(dom: &mut Dom, tree: Node, options: &Options, url: Option<&s
         dom.strip_tags(tree, |tag| REND_TAGS.iter().any(|(rend_tag, _)| *rend_tag == tag));
     }
     dom.strip_tags(tree, |tag| tag == "q");
+    // code highlighters (Pygments linenos=table, Crayon/Urvanov) lay out code as a one-row table:
+    // line numbers in the first cell, code in the second
+    for table in dom.iter_tags(tree, &["table"]) {
+        convert_line_numbered_code(dom, table);
+    }
     for elem in dom.iter(tree) {
         if CONVERTED.contains(&dom.tag(elem)) {
             convert(dom, elem);

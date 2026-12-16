@@ -22,10 +22,10 @@ use trafilatura::metadata::{
     check_authors, document_from_values, extract_metainfo, extract_title, extract_url, normalize_tags,
 };
 use trafilatura::parse::fromstring;
-use trafilatura::settings::{DateParams, Document, Format};
+use trafilatura::settings::{DateParams, Document, Format, Options};
 use trafilatura::tree::Dom;
 use trafilatura::xpath::XPath;
-use trafilatura::{Args, MetadataOptions, extract_metadata};
+use trafilatura::{Args, MetadataOptions, bare_extraction, extract_metadata};
 
 const FILE: &str = "metadata_tests";
 
@@ -110,8 +110,8 @@ fn test_author_blacklist() {
     assert_eq!(check_authors("a;B;c;d", &blacklist).as_deref(), Some("c; d"));
     // regression: author_blacklist alone must enable with_metadata
     let args = Args { author_blacklist: ["X".to_owned()].into_iter().collect(), ..Args::default() };
-    assert!(args.options().with_metadata);
-    assert!(!Args::default().options().with_metadata);
+    assert!(args.options().with_metadata());
+    assert!(!Args::default().options().with_metadata());
 }
 
 #[test]
@@ -318,6 +318,87 @@ fn test_date_config() {
 }
 
 #[test]
+fn test_date_only_max_date_keeps_the_time() {
+    // a date-only max_date covers its whole day, so a time later that day is not cut off
+    for (max_date, published, expected) in [
+        ("2026-12-01", "2026-12-01T18:00:00", "2026-12-01 18:00:00"),
+        ("2026-12-01", "2026-12-01T23:30:00", "2026-12-01 23:30:00"),
+        ("2026-12-01", "2026-11-30T12:00:00+00:00", "2026-11-30 12:00:00+0000"),
+        ("2026-12-01T20:00:00", "2026-12-01T18:00:00", "2026-12-01 18:00:00"),
+    ] {
+        let head = format!(
+            r#"<script type="application/ld+json">{{"@type": "NewsArticle", "datePublished": "{published}"}}</script>"#
+        );
+        let config = DateParams {
+            max_date: Some(max_date.to_owned()),
+            outputformat: Some("%Y-%m-%d %H:%M:%S%z".to_owned()),
+            ..DateParams::new(true)
+        };
+        let metadata = metadata_dated(&head_page(&head), config);
+        assert_eq!((metadata.date.as_deref(), metadata.filedate.as_deref()), (Some(expected), Some(max_date)));
+    }
+}
+
+#[test]
+fn test_extractor_date_params_fresh_max_date() {
+    // the options leave max_date unset, so that each extraction takes the current day (#1209); the
+    // fork patches the clock at the options' creation, which reads no clock here
+    let page = format!(
+        "<html><head><title>Title</title><meta property=\"article:published_time\" content=\"2025-03-10\"/></head>\
+         <body><p>{}</p></body></html>",
+        "Some text for the article body. ".repeat(15)
+    );
+    let options = Options { with_metadata: true, ..Options::default() };
+    assert_eq!(options.date_params.max_date, None);
+    let (_, doc) = bare_extraction(&page, &options, &[]).unwrap();
+    assert_eq!(doc.date.as_deref(), Some("2025-03-10"));
+    assert_eq!(doc.filedate, Some(trafilatura::utils::today()));
+    let explicit = Options {
+        with_metadata: true,
+        date_params: DateParams { max_date: Some("2024-06-01".to_owned()), ..DateParams::new(true) },
+        ..Options::default()
+    };
+    let (_, ctrl) = bare_extraction(&page, &explicit, &[]).unwrap();
+    assert_eq!(ctrl.date, None);
+    assert_eq!(ctrl.filedate.as_deref(), Some("2024-06-01"));
+}
+
+#[test]
+fn test_extractor_with_metadata_mutated_options() {
+    // options set after the options' creation make with_metadata() true and take effect (#1209)
+    let page = format!(
+        "<html><head><meta name=\"author\" content=\"Jane Doe\"/></head>\
+         <body><article><p>{}</p></article></body></html>",
+        "Some text for the article body. ".repeat(15)
+    );
+    let url = "https://example.org/page";
+    for attr in ["with_metadata", "only_with_metadata", "url_blacklist", "author_blacklist", "format"] {
+        let mut options = Options::default();
+        assert!(!options.with_metadata(), "{attr}");
+        match attr {
+            "with_metadata" => options.with_metadata = true,
+            "only_with_metadata" => options.only_with_metadata = true,
+            "url_blacklist" => options.url_blacklist = HashSet::from([url.to_owned()]),
+            "author_blacklist" => options.author_blacklist = HashSet::from(["Jane Doe".to_owned()]),
+            _ => options.format = Format::XmlTei,
+        }
+        assert!(options.with_metadata(), "{attr}");
+        let options = options.for_url(url);
+        if attr == "format" {
+            let tei = trafilatura::extract(&page, &options, &[], None).unwrap();
+            assert!(tei.contains("<teiHeader>"), "{tei}");
+            continue;
+        }
+        let doc = bare_extraction(&page, &options, &[]).map(|(_, doc)| doc);
+        match attr {
+            "author_blacklist" => assert_eq!(doc.unwrap().author, None),
+            "with_metadata" => assert_eq!(doc.unwrap().author.as_deref(), Some("Jane Doe")),
+            _ => assert!(doc.is_none(), "{attr}"),
+        }
+    }
+}
+
+#[test]
 fn test_extract_title_fallbacks() {
     let title = |page: &str| {
         let mut dom = Dom::new();
@@ -510,5 +591,207 @@ fn test_byline_not_read_from_post_container() {
     for (id, params) in cases(FILE, "test_byline_not_read_from_post_container") {
         let page = format!("<html><body>{}</body></html>", string(&params["post"]));
         assert_eq!(metadata(&page).author, text(&params["expected"]), "{id}");
+    }
+}
+
+#[test]
+fn test_early_head_closure_metadata() {
+    // head metadata after elements that close <head> early is still recovered without promoting body
+    // microdata (#1205)
+    for early in ["", r#"<img src="/pixel.gif">"#, "<span>x</span>"] {
+        let doc = format!(
+            "<html><head>{early}<title>Article title</title>\
+             <meta name=\"description\" content=\"Article description\">\
+             <link rel=\"canonical\" href=\"https://example.org/article\">\
+             </head><body><p>Body text</p></body></html>"
+        );
+        let meta = metadata(&doc);
+        assert_eq!(meta.title.as_deref(), Some("Article title"), "{early}");
+        assert_eq!(meta.description.as_deref(), Some("Article description"), "{early}");
+        assert_eq!(meta.url.as_deref(), Some("https://example.org/article"), "{early}");
+        let alt_doc = format!(
+            "<html><head>{early}<meta property=\"og:title\" content=\"OG title\">\
+             <link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org/alt\">\
+             </head><body><meta itemprop=\"author\" content=\"Fake Author\">\
+             <link rel=\"canonical\" itemprop=\"url\" href=\"https://example.org/itemprop\">\
+             <a class=\"author\">Jenny Smith</a></body></html>"
+        );
+        let alt_meta = metadata(&alt_doc);
+        assert_eq!(alt_meta.title.as_deref(), Some("OG title"), "{early}");
+        assert_eq!(alt_meta.url.as_deref(), Some("https://example.org/alt"), "{early}");
+        assert_eq!(alt_meta.author.as_deref(), Some("Jenny Smith"), "{early}");
+    }
+}
+
+#[test]
+fn test_early_head_closure_body_text() {
+    // restoring stranded metadata keeps tail text and leaves the other links in <body> (#1205)
+    let doc = "<html><body><title>First title</title>Lead sentence in body.<p>First paragraph.</p>\
+               <meta name=\"description\" content=\"Article description\">Second sentence after meta.\
+               <base href=\"https://example.org/base/\">Third sentence after base.\
+               <link rel=\"stylesheet\" href=\"https://example.org/style.css\">Fourth sentence after stylesheet.\
+               </body></html>";
+    let meta = metadata(doc);
+    assert_eq!(meta.title.as_deref(), Some("First title"));
+    assert_eq!(meta.description.as_deref(), Some("Article description"));
+    assert_eq!(meta.url.as_deref(), Some("https://example.org/base/"));
+    let text = trafilatura::html2txt(doc, true);
+    assert!(!text.contains("First title"), "{text}");
+    for sentence in [
+        "Lead sentence in body.",
+        "First paragraph.",
+        "Second sentence after meta.",
+        "Third sentence after base.",
+        "Fourth sentence after stylesheet.",
+    ] {
+        assert!(text.contains(sentence), "{sentence}: {text}");
+    }
+}
+
+/// A BreadcrumbList of (name, link) pairs, None for no link.
+fn breadcrumbs(crumbs: &[(&str, Option<&str>)]) -> Value {
+    let items: Vec<Value> = crumbs
+        .iter()
+        .enumerate()
+        .map(|(index, (name, link))| {
+            let mut item = json!({"@type": "ListItem", "position": index + 1, "name": name});
+            if let Some(link) = link {
+                item["item"] = json!(link);
+            }
+            item
+        })
+        .collect();
+    json!({"@type": "BreadcrumbList", "itemListElement": items})
+}
+
+fn ld_script(schema: &Value) -> String {
+    let mut object = serde_json::Map::new();
+    object.insert("@context".to_owned(), json!("https://schema.org"));
+    object.extend(schema.as_object().unwrap().clone());
+    format!(r#"<script type="application/ld+json">{}</script>"#, common::dumps(&Value::Object(object)))
+}
+
+#[test]
+fn test_breadcrumb_categories() {
+    // JSON-LD breadcrumbs as the last source of categories, see #1182
+    let news = breadcrumbs(&[
+        ("Home", Some("https://www.example.org/")),
+        ("News", Some("https://www.example.org/news/")),
+        ("A title", None),
+    ]);
+    let world = breadcrumbs(&[("World", Some("/world/")), ("Europe", Some("/world/europe/")), ("Article", None)]);
+    let mut reversed = world.clone();
+    reversed["itemListElement"].as_array_mut().unwrap().reverse();
+    let mut cases: Vec<(String, String, Vec<&str>)> = vec![
+        (ld_script(&news), String::new(), vec!["News"]),
+        // in position order
+        (ld_script(&world), String::new(), vec!["World", "Europe"]),
+        (ld_script(&reversed), String::new(), vec!["World", "Europe"]),
+        // no home entries, site name, hostname or title
+        (
+            ld_script(&breadcrumbs(&[
+                ("Home", Some("/start/")),
+                ("Example News", Some("/en/")),
+                ("example.org", Some("/org/")),
+                ("News", Some("/news/")),
+            ])),
+            String::new(),
+            vec!["News"],
+        ),
+        (
+            ld_script(&breadcrumbs(&[("A title", Some("/a-title/")), ("News", Some("/news/"))])),
+            String::new(),
+            vec!["News"],
+        ),
+    ];
+    for home in ["Home page", "Inicio", "Portada", "Главная страница"] {
+        cases.push((
+            ld_script(&breadcrumbs(&[(home, Some("/start/")), ("News", Some("/news/"))])),
+            String::new(),
+            vec!["News"],
+        ));
+    }
+    cases.extend([
+        // no links to the root path or to the page itself
+        (
+            ld_script(&breadcrumbs(&[
+                ("Start", Some("https://www.example.org")),
+                ("News", Some("/news/")),
+                ("Article", Some("/news/a-title")),
+            ])),
+            String::new(),
+            vec!["News"],
+        ),
+        // the last entry stays when it has a link and is not part of the title
+        (
+            ld_script(&breadcrumbs(&[("News", Some("/news/")), ("title", Some("/news/title/"))])),
+            String::new(),
+            vec!["News"],
+        ),
+        (
+            ld_script(&breadcrumbs(&[("News", Some("/news/")), ("Politics", Some("/news/politics/"))])),
+            String::new(),
+            vec!["News", "Politics"],
+        ),
+        // the item may be an object
+        (
+            ld_script(
+                &json!({"@type": "BreadcrumbList", "itemListElement": [{"item": {"@id": "/news/", "name": "News"}}]}),
+            ),
+            String::new(),
+            vec!["News"],
+        ),
+        // nested lists, the first one counts
+        (
+            ld_script(&json!({"@graph": [{"@type": "WebPage", "breadcrumb": {"@id": "#breadcrumb"}}, news]})),
+            String::new(),
+            vec!["News"],
+        ),
+        (
+            ld_script(&json!({"@type": "WebPage", "breadcrumb": news})),
+            ld_script(&breadcrumbs(&[("Sport", Some("/sport/"))])),
+            vec!["News"],
+        ),
+        // empty or malformed lists
+        (ld_script(&breadcrumbs(&[])), String::new(), vec![]),
+        (ld_script(&json!({"@type": "BreadcrumbList", "itemListElement": "Home > News"})), String::new(), vec![]),
+        (
+            ld_script(&json!({"@type": "BreadcrumbList", "itemListElement": ["Home", {"position": 2, "name": 3}]})),
+            String::new(),
+            vec![],
+        ),
+        (
+            ld_script(&breadcrumbs(&[
+                ("News", Some("/news/")),
+                ("Bad", Some("http://[::1")),
+                ("Sport", Some("/sport/")),
+            ])),
+            String::new(),
+            vec!["News", "Sport"],
+        ),
+        // only schema.org lists, the next script is tried after a malformed or unrelated one
+        (format!(r#"<script type="application/ld+json">{}</script>"#, common::dumps(&news)), String::new(), vec![]),
+        (
+            format!(
+                r#"<script type="application/ld+json">{{"BreadcrumbList": </script>{}{}"#,
+                ld_script(&json!({"@type": "WebPage", "name": "BreadcrumbList"})),
+                ld_script(&news)
+            ),
+            String::new(),
+            vec!["News"],
+        ),
+        // articleSection and category links come first
+        (
+            format!("{}{}", ld_script(&json!({"@type": "Article", "articleSection": "Sport"})), ld_script(&news)),
+            String::new(),
+            vec!["Sport"],
+        ),
+        (ld_script(&news), r#"<a href="/c/sport" rel="category">Sport</a>"#.to_owned(), vec!["Sport"]),
+    ]);
+    for (head, body, categories) in cases {
+        let page = format!(
+            r#"<html><head><title>A title</title><link rel="canonical" href="https://www.example.org/news/a-title"><meta property="og:site_name" content="Example News">{head}</head><body>{body}</body></html>"#
+        );
+        assert_eq!(metadata(&page).categories, categories, "{head} {body}");
     }
 }

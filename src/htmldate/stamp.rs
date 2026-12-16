@@ -252,6 +252,17 @@ pub fn read_iso(text: &str) -> Option<Stamp> {
     Stamp::at(year, month, day, time, offset)
 }
 
+/// The end (23:59:59.999999) of the day a date alone names, as Python's `date.fromisoformat`
+/// reads it: `2026-12-01`, `20261201`, `2026-W48-2`; None for a text with a time or no date.
+pub fn end_of_iso_day(text: &str) -> Option<Stamp> {
+    let bytes = text.as_bytes();
+    if !(7..=10).contains(&bytes.len()) || date_end(bytes)? < bytes.len() {
+        return None;
+    }
+    let (year, month, day) = read_iso_date(bytes, bytes.len())?;
+    Stamp::at(i64::from(year), i64::from(month), i64::from(day), (23, 59, 59, 999_999), None)
+}
+
 fn days_in_month(year: i64, month: i64) -> i64 {
     match month {
         2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,

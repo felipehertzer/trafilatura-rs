@@ -295,15 +295,23 @@ pub fn determine_headers(config: &Config, url: Option<&str>) -> Headers {
 
 // ---- the network ----
 
-/// Whether an address is public (IPv4-mapped IPv6 addresses taken as IPv4).
+/// Whether an address is public (IPv4-mapped and NAT64 IPv6 addresses taken as IPv4).
 pub fn is_global(address: IpAddr) -> bool {
     match address {
         IpAddr::V4(v4) => is_global_v4(v4),
-        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped().or_else(|| nat64_ipv4(v6)) {
             Some(v4) => is_global_v4(v4),
             None => is_global_v6(v6),
         },
     }
+}
+
+/// The IPv4 destination of a NAT64 address: the last 32 bits under the well-known prefix
+/// 64:ff9b::/96 (RFC 6052).
+fn nat64_ipv4(address: Ipv6Addr) -> Option<Ipv4Addr> {
+    let octets = address.octets();
+    (octets[..12] == [0, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0])
+        .then(|| Ipv4Addr::new(octets[12], octets[13], octets[14], octets[15]))
 }
 
 fn in_v4(address: Ipv4Addr, network: [u8; 4], prefix: u32) -> bool {

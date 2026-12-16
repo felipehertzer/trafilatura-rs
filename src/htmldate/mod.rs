@@ -19,7 +19,7 @@ use extractors::{
     DAY_RE, MAX_SEGMENT_LEN, MONTH_RE, TIME_TZ_RE, YEAR_RE, YMD_PATTERN, extract_url_date, group, head,
     idiosyncrasies_search, img_search, json_search, pattern_search, regex_parse, trim_text, try_date, try_date_expr,
 };
-pub use stamp::{Stamp, read_iso};
+pub use stamp::{Stamp, end_of_iso_day, read_iso};
 use validators::{
     check_extracted_reference, correct_year, filter_ymd_candidate, in_range, is_valid_ymd, plausible_year_filter,
     update_reference, validate_and_convert,

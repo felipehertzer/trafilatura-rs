@@ -73,7 +73,7 @@ pub struct DateParams {
     pub original_date: bool,
     /// Search the whole page when the usual places hold no date.
     pub extensive_search: bool,
-    /// The latest date taken, `YYYY-MM-DD`.
+    /// The latest date taken, `YYYY-MM-DD`; None for the day of each extraction.
     pub max_date: Option<String>,
     /// The earliest date taken, `YYYY-MM-DD`.
     pub min_date: Option<String>,
@@ -85,12 +85,12 @@ pub struct DateParams {
 }
 
 impl DateParams {
-    /// The defaults: the original date, up to today.
+    /// The defaults: the original date, up to the day of the extraction.
     pub fn new(extensive: bool) -> DateParams {
         DateParams {
             original_date: true,
             extensive_search: extensive,
-            max_date: Some(crate::utils::today()),
+            max_date: None,
             min_date: None,
             outputformat: None,
             preserve_timestamp: false,
@@ -133,6 +133,7 @@ pub struct Options {
     pub source: Option<String>,
     /// The page's URL; once the page is loaded, the URL its links resolve against.
     pub url: Option<String>,
+    /// Metadata asked for; `with_metadata()` says whether the options extract it.
     pub with_metadata: bool,
     /// Only documents with a date, a title and a URL.
     pub only_with_metadata: bool,
@@ -194,6 +195,16 @@ impl Options {
 }
 
 impl Options {
+    /// Whether the extraction reads the metadata: asked for, or needed by the other options
+    /// (metadata required, blacklists, TEI output), as they are now.
+    pub fn with_metadata(&self) -> bool {
+        self.with_metadata
+            || self.only_with_metadata
+            || !self.url_blacklist.is_empty()
+            || !self.author_blacklist.is_empty()
+            || self.format == Format::XmlTei
+    }
+
     /// The options for a page at `url`: its URL set, and the source following it unless the
     /// caller gave one of its own.
     pub fn for_url(&self, url: &str) -> Options {
@@ -294,11 +305,7 @@ impl Args {
         options.tei_validation = self.tei_validation;
         options.author_blacklist = self.author_blacklist.clone();
         options.url_blacklist = self.url_blacklist.clone();
-        options.with_metadata = self.with_metadata
-            || self.only_with_metadata
-            || !self.url_blacklist.is_empty()
-            || !self.author_blacklist.is_empty()
-            || self.output_format == Format::XmlTei;
+        options.with_metadata = self.with_metadata;
         if let Some(params) = &self.date_extraction_params {
             options.date_params = params.clone();
         }
@@ -428,12 +435,22 @@ pub const MANUALLY_STRIPPED: &[&str] = &[
 const COOKIE_CONSENT: &str = "cookie[-_]?(?:banner|bar|consent|law|notice|policy|description)|notice[-_]{0,2}cookie\
 |consent[-_]?(?:banner|manager|sdk)|borlabs|cookiebot|cmplz|onetrust|moove[-_]?gdpr";
 
+fn cookie_consent_expression() -> String {
+    format!(
+        ".//*[(@class and re:test(@class, '{COOKIE_CONSENT}', 'i')) or (@id and re:test(@id, '{COOKIE_CONSENT}', 'i'))]"
+    )
+}
+
+/// Cookie and consent banners, which readability's copy of the page goes without.
+pub static COOKIE_CONSENT_XPATH: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(&cookie_consent_expression()));
+
 /// What baseline(), html2txt() and the jusText walker leave out: asides, footers, scripts,
 /// styles, SVG, templates and cookie or consent banners.
 pub static BASIC_CLEAN_XPATH: LazyLock<XPath> = LazyLock::new(|| {
     XPath::compiled(&format!(
         ".//aside|.//div[contains(@class|@id, 'footer')]|.//fencedframe|.//footer|.//script|.//style|.//svg|.//template\
-         |.//*[(@class and re:test(@class, '{COOKIE_CONSENT}', 'i')) or (@id and re:test(@id, '{COOKIE_CONSENT}', 'i'))]"
+         |{}",
+        cookie_consent_expression()
     ))
 });
 

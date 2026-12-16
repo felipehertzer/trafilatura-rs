@@ -267,10 +267,17 @@ fn test_fetch() {
 fn test_ssrf_protection() {
     let network = Network::canned();
     network.replace(Http::new());
-    // loopback, private, link-local and IPv4-mapped private addresses are not public
-    for (address, global) in
-        [("127.0.0.1", false), ("::ffff:10.0.0.1", false), ("::1", false), ("10.0.0.1", false), ("93.184.216.34", true)]
-    {
+    // loopback, private, link-local, IPv4-mapped and NAT64 private addresses are not public
+    for (address, global) in [
+        ("127.0.0.1", false),
+        ("::ffff:10.0.0.1", false),
+        ("::1", false),
+        ("10.0.0.1", false),
+        ("93.184.216.34", true),
+        ("64:ff9b::a00:1", false),
+        ("64:ff9b::7f00:1", false),
+        ("64:ff9b::5db8:d822", true),
+    ] {
         assert_eq!(is_global(address.parse().unwrap()), global, "{address}");
     }
     let server =

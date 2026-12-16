@@ -7,10 +7,10 @@ use std::sync::LazyLock;
 
 use crate::baseline::{block_text, parse_lenient_json};
 use crate::decoding::decode_file;
-use crate::htmldate::find_date;
+use crate::htmldate::{end_of_iso_day, find_date};
 use crate::json_metadata::{
-    AUTHOR_LEGAL_FORMS, HTML_STRIP_TAGS, NAME_PARTICLES, extract_json, extract_json_parse_error, is_lower,
-    normalize_authors, normalize_json, normalize_json_values, title_case,
+    AUTHOR_LEGAL_FORMS, HTML_STRIP_TAGS, NAME_PARTICLES, extract_json, extract_json_breadcrumbs,
+    extract_json_parse_error, is_lower, normalize_authors, normalize_json, normalize_json_values, title_case,
 };
 use crate::parse::load_html;
 use crate::pattern::Pattern;
@@ -387,6 +387,82 @@ fn extract_language(dom: &Dom, tree: Node) -> Option<String> {
 static LD_SCRIPTS: LazyLock<XPath> = LazyLock::new(|| {
     XPath::compiled(".//script[@type=\"application/ld+json\" or @type=\"application/settings+json\"]")
 });
+
+/// The JSON-LD scripts the breadcrumbs are read from.
+static LD_JSON_SCRIPTS: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(".//script[@type=\"application/ld+json\"]"));
+
+/// The names of breadcrumb entries leading to the home page.
+const HOME_ENTRIES: &[&str] = &[
+    "accueil",
+    "ana sayfa",
+    "anasayfa",
+    "home",
+    "home page",
+    "homepage",
+    "inicio",
+    "pagina iniziale",
+    "portada",
+    "startseite",
+    "strona główna",
+    "главная",
+    "главная страница",
+];
+
+/// Categories from the first JSON-LD BreadcrumbList, without the home page, the site and the page
+/// itself.
+fn extract_breadcrumbs(dom: &Dom, tree: Node, metadata: &Document) -> Vec<String> {
+    let mut crumbs = None;
+    for script in LD_JSON_SCRIPTS.select(dom, tree) {
+        let text = dom.text_or_empty(script);
+        if !text.contains("BreadcrumbList") {
+            continue;
+        }
+        let Some(schema) = parse_lenient_json(&JSON_WRAPPER.replace_all(text, "")) else { continue };
+        crumbs = extract_json_breadcrumbs(&normalize_json_values(schema));
+        if crumbs.is_some() {
+            break;
+        }
+    }
+    let Some(crumbs) = crumbs.filter(|crumbs| !crumbs.is_empty()) else { return Vec::new() };
+    let title = casefold(metadata.title.as_deref().unwrap_or_default());
+    let mut skipped: HashSet<String> = HOME_ENTRIES.iter().map(|entry| (*entry).to_owned()).collect();
+    skipped.insert(title.clone());
+    for name in [&metadata.sitename, &metadata.hostname].into_iter().flatten().filter(|name| !name.is_empty()) {
+        skipped.insert(casefold(name));
+    }
+    let base = metadata.url.as_deref().unwrap_or_default();
+    let page = base.trim_end_matches('/');
+    let count = crumbs.len();
+    let mut results = Vec::new();
+    for (index, (name, link)) in crumbs.into_iter().enumerate() {
+        // a malformed link (an unclosed IPv6 bracket) is left out, as Python's URL functions refuse it
+        let url = match &link {
+            None => None,
+            Some(link) if base.is_empty() => Some(link.clone()),
+            Some(link) => {
+                if urls::split(base).is_none() || urls::split(link).is_none() {
+                    continue;
+                }
+                Some(urls::join(base, link))
+            }
+        };
+        let own = match url.as_deref() {
+            None => false,
+            Some(url) => {
+                let Some(parts) = urls::split(url) else { continue };
+                parts.path.is_empty() || parts.path == "/" || url.trim_end_matches('/') == page
+            }
+        };
+        // links to the root path or to the page; the last entry without a link or in the title is
+        // the page itself
+        let folded = casefold(&name);
+        if own || skipped.contains(&folded) || (index + 1 == count && (url.is_none() || title.contains(&folded))) {
+            continue;
+        }
+        results.push(name);
+    }
+    results
+}
 
 /// JSON-LD metadata, over what the meta tags gave.
 /// JSON text without the spaces outside its strings.
@@ -1139,7 +1215,14 @@ pub fn extract_metadata_tree(
     if let Some(url) = &metadata.url {
         metadata.hostname = urls::extract_domain(url);
     }
-    metadata.date = find_date(dom, tree, date_params, metadata.url.as_deref());
+    // today unless the caller gave a day, looked up at each extraction; a date alone covers its
+    // whole day, as htmldate's own default does
+    let max_date = date_params.max_date.clone().unwrap_or_else(crate::utils::today);
+    let search = DateParams {
+        max_date: Some(end_of_iso_day(&max_date).map_or_else(|| max_date.clone(), |end| end.isoformat())),
+        ..date_params.clone()
+    };
+    metadata.date = find_date(dom, tree, &search, metadata.url.as_deref());
     if metadata.sitename.as_deref().is_some_and(|name| {
         let lowered = name.to_lowercase();
         lowered.starts_with("http://") || lowered.starts_with("https://") || lowered.starts_with("www.")
@@ -1163,11 +1246,15 @@ pub fn extract_metadata_tree(
     {
         metadata.sitename = Some(url[start..end].to_owned());
     }
+    // categories, the JSON-LD breadcrumbs last
     if metadata.categories.is_empty() {
         metadata.categories = extract_catstags(dom, "category", tree);
+        if metadata.categories.is_empty() {
+            metadata.categories = extract_breadcrumbs(dom, tree, &metadata);
+        }
     }
     metadata.license = extract_license(dom, tree);
-    metadata.filedate = date_params.max_date.clone();
+    metadata.filedate = Some(max_date);
     clean_and_trim(&mut metadata);
     if let Some(title) = metadata.title.clone() {
         let title = restore_quote_truncated_title(dom, tree, &title);

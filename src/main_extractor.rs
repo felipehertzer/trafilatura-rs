@@ -17,8 +17,8 @@ use crate::settings::{
 };
 use crate::tree::{Dom, LiveIter, Node};
 use crate::utils::{
-    FORMATTING_PROTECTED, SPACING_PROTECTED, char_len, image_src, safe_relative_url, sanitize_tree, text_chars_test,
-    trim,
+    FORMATTING_PROTECTED, SPACING_PROTECTED, char_len, image_src, py_isspace, safe_relative_url, sanitize_tree,
+    text_chars_test, trim,
 };
 use crate::xmlout::{delete_element, separates_inline, strip_block_whitespace};
 use crate::xpath::XPath;
@@ -190,10 +190,15 @@ fn define_newelem(dom: &mut Dom, processed: Option<Node>, orig: Node, keep_child
 pub fn handle_lists(dom: &mut Dom, element: Node, options: &Options) -> Option<Node> {
     let tag = dom.tag(element).to_owned();
     let processed = dom.element(&tag);
+    let mut start: i64 = dom.get(element, "start").and_then(|start| start.parse().ok()).unwrap_or(1);
     if text_chars_test(dom.text(element)) {
         let item = dom.sub_element(processed, "item");
         let text = dom.text(element).map(str::to_owned);
         dom.set_text(item, text);
+        // an explicit start keeps the source numbers of the real items, a default list shifts them
+        if start > 1 {
+            start -= 1;
+        }
     }
     let mut iter = LiveIter::descendants(dom, element, &["item"]);
     while let Some(child) = iter.next(dom) {
@@ -230,6 +235,9 @@ pub fn handle_lists(dom: &mut Dom, element: Node, options: &Options) -> Option<N
     mark_done(dom, element);
     if is_text_element(dom, Some(processed)) {
         update_elem_rendition(dom, element, processed);
+        if start != 1 {
+            dom.set(processed, "start", &start.to_string());
+        }
         return Some(processed);
     }
     None
@@ -293,7 +301,7 @@ pub fn handle_quotes(dom: &mut Dom, element: Node, options: &Options) -> Option<
     let processed = dom.element(&tag);
     update_elem_rendition(dom, element, processed);
     process_nested_elements(dom, element, processed, options);
-    if is_text_element(dom, Some(processed)) {
+    if is_text_element(dom, Some(processed)) || !dom.iter_tags(processed, &["graphic"]).is_empty() {
         dom.strip_tags(processed, |tag| tag == "quote");
         return Some(processed);
     }
@@ -454,6 +462,8 @@ pub fn handle_textelem(
                 let paragraph = dom.element("p");
                 let tail = dom.tail(this).map(str::to_owned);
                 dom.set_text(paragraph, tail);
+                // taken from the source, so that the recovery does not emit it again
+                dom.set_tail(element, None);
                 Some(paragraph)
             } else {
                 None
@@ -834,9 +844,9 @@ pub fn recover_wild_text(
     result_body: Node,
     options: &Options,
     potential_tags: Option<&HashSet<String>>,
-    consumed: &HashSet<Node>,
+    pairs: &[(Node, Node)],
 ) -> Node {
-    recover_wild_text_with_cap(dom, tree, result_body, options, potential_tags, consumed, DEDUPE_SCAN_CAP)
+    recover_wild_text_with_cap(dom, tree, result_body, options, potential_tags, pairs, DEDUPE_SCAN_CAP)
 }
 
 /// `recover_wild_text`, the substring check against the text kept so far skipped once that
@@ -847,7 +857,7 @@ pub fn recover_wild_text_with_cap(
     result_body: Node,
     options: &Options,
     potential_tags: Option<&HashSet<String>>,
-    consumed: &HashSet<Node>,
+    pairs: &[(Node, Node)],
     scan_cap: usize,
 ) -> Node {
     let mut potential: HashSet<String> = match potential_tags {
@@ -871,7 +881,38 @@ pub fn recover_wild_text_with_cap(
     };
     let marks = if no_frame { article_end_marks(dom, tree, &order) } else { Vec::new() };
     let mut recovered: Vec<Recovered> = Vec::new();
+    // texts and tails the main pass took after copying them, before the pruning merges tails into them
+    for &(source, twin) in pairs {
+        if dom.text(twin).is_some_and(|text| !text.is_empty()) && dom.text(source).is_none_or(str::is_empty) {
+            dom.set_text(twin, None);
+        }
+        let moved = dom.root(source) == result_body;
+        if dom.tail(twin).is_some_and(|tail| !tail.is_empty())
+            && (moved || (dom.is(source, "done") && dom.tail(source).is_none()))
+        {
+            dom.set_tail(twin, None);
+        }
+    }
+    let parents: HashSet<Node> = pairs
+        .iter()
+        .map(|(_, twin)| *twin)
+        .filter(|twin| !dom.is_empty(*twin) && dom.parent(*twin).is_some())
+        .collect();
     let search_tree = prune_unwanted_sections(dom, tree, &potential, options, options.fast, 0);
+    // the sources marked done or moved into the output, and the containers left empty, removed
+    // bottom-up so that nested containers empty out in turn
+    for &(source, twin) in pairs.iter().rev() {
+        let moved = dom.root(source) == result_body;
+        let emptied = parents.contains(&twin) && dom.is_empty(twin) && dom.text(twin).is_none_or(str::is_empty);
+        if dom.is(source, "done") || moved || emptied {
+            // emitted tails were cleared above, the removed block separated the texts around it
+            if let Some(tail) = dom.tail(twin).filter(|tail| tail.chars().next().is_some_and(|ch| !py_isspace(ch))) {
+                let spaced = format!(" {tail}");
+                dom.set_tail(twin, Some(spaced));
+            }
+            delete_element(dom, twin, true);
+        }
+    }
     let subelems = search.select(dom, search_tree);
     let elem_texts: Vec<String> = dom.children(result_body).iter().map(|el| elem_text(dom, *el)).collect();
     let mut existing: String =
@@ -879,7 +920,7 @@ pub fn recover_wild_text_with_cap(
     let mut existing_elems: HashSet<String> = elem_texts.into_iter().collect();
     let mut handled: HashSet<Node> = HashSet::new();
     for subelem in subelems {
-        if consumed.contains(&subelem) || dom.ancestors(subelem).iter().any(|ancestor| handled.contains(ancestor)) {
+        if dom.ancestors(subelem).iter().any(|ancestor| handled.contains(ancestor)) {
             continue;
         }
         if in_page_chrome(dom, subelem) {
@@ -1125,7 +1166,14 @@ pub fn extract(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String, H
                 dom.set_text(paragraph, tail);
                 if process_node(dom, paragraph, options).is_some() {
                     dom.append(result_body, paragraph);
+                    dom.set_tail(elem, None);
                 }
+            } else if let Some(processed) = processed
+                && dom.tail(processed).is_some()
+                && dom.root(elem) != result_body
+            {
+                // a tail carried by a copy is taken from the source too
+                dom.set_tail(elem, None);
             }
         }
         while let Some(last) = dom.last_child(result_body).filter(|last| NOT_AT_THE_END.contains(&dom.tag(*last))) {
@@ -1134,6 +1182,7 @@ pub fn extract(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String, H
         if dom.children(result_body).iter().filter(|elem| !dom.is(**elem, "graphic")).count() > 1 {
             if let Some(lead) = lead {
                 dom.insert(result_body, start, lead);
+                dom.set_text(subtree, None);
             }
             break;
         }
@@ -1149,10 +1198,8 @@ pub fn extract_content(dom: &mut Dom, cleaned_tree: Node, options: &Options) -> 
     let order = dom.iter(cleaned_tree);
     let (mut result_body, mut text, potential) = extract(dom, cleaned_tree, options);
     if dom.is_empty(result_body) || char_len(&text) < options.min_extracted_size {
-        let twins = dom.iter(backup);
-        let consumed: HashSet<Node> =
-            order.iter().zip(twins).filter(|(elem, _)| dom.is(**elem, "done")).map(|(_, twin)| twin).collect();
-        result_body = recover_wild_text(dom, backup, result_body, options, Some(&potential), &consumed);
+        let pairs: Vec<(Node, Node)> = order.iter().copied().zip(dom.iter(backup)).collect();
+        result_body = recover_wild_text(dom, backup, result_body, options, Some(&potential), &pairs);
         text = dom.itertext(result_body).join(" ").trim().to_owned();
         let deferred: Vec<Node> = dom
             .children(result_body)

@@ -3,8 +3,6 @@
 //!
 //! Each parametrized Python test is one Rust test per block (or per parameter that splits the
 //! cases evenly), looping over the same product of parameters and reporting every failing case.
-//! The strict xfail cases of `KNOWN_DUPLICATES` must still repeat words: a case that stops
-//! repeating them fails, as an XPASS fails under `strict=True`.
 
 mod common;
 
@@ -64,9 +62,19 @@ const WRAPPERS: &[(&str, &str)] = &[
     ("bare", "{}"),
     ("nested", r#"<div class="page"><div class="col"><main><div class="content">{}</div></main></div></div>"#),
     ("article", "<main id='content'><article>{}</article><p>@ @ @</p></main>"),
+    ("comments", ""),
 ];
 
-const CONFIGS: &[&str] = &["markdown", "recall", "precision"];
+/// The comments wrapper: an article, then a comment list holding the block.
+static COMMENTS: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "<main id='content'><article><p>{}</p></article>\
+         <div id='comments'><ol class='commentlist'><li class='comment'>{{}}</li></ol></div></main>",
+        "@ ".repeat(30)
+    )
+});
+
+const CONFIGS: &[&str] = &["markdown", "recall", "precision", "fast", "fast_recall"];
 
 /// The keyword arguments of a configuration.
 fn config(name: &str) -> impl FnOnce(&mut Args) + '_ {
@@ -80,6 +88,10 @@ fn config(name: &str) -> impl FnOnce(&mut Args) + '_ {
         "recall" => args.favor_recall = true,
         "precision" => args.favor_precision = true,
         "fast" => args.fast = true,
+        "fast_recall" => {
+            args.fast = true;
+            args.favor_recall = true;
+        }
         "" => {}
         other => panic!("unknown configuration {other}"),
     }
@@ -96,38 +108,6 @@ const EMPTY: &[Key] = &[
     ("nested_li", "a", true, "bare", "precision"),
     ("nested_li", "a", true, "nested", "precision"),
 ];
-
-const MOVED: &str = "moved block re-emitted by recall recovery";
-const NESTED_CODE: &str = "code nested in an inline re-emitted by recovery";
-
-static KNOWN_DUPLICATES: LazyLock<HashMap<Key, &'static str>> = LazyLock::new(|| {
-    let mut known = HashMap::new();
-    for block in ["span_p_holds_p", "span_p_then_p"] {
-        for (inline, _) in INLINE {
-            if !matches!(*inline, "a" | "a_code") {
-                known.insert((block, *inline, true, "nested", "recall"), MOVED);
-            }
-        }
-    }
-    for inline in ["b", "em", "img", "span", "sup"] {
-        known.insert(("figure_then_p", inline, true, "nested", "recall"), MOVED);
-    }
-    for (block, inline, wrapper) in [
-        ("div", "b_code", "nested"),
-        ("div", "b_code", "article"),
-        ("span_p", "a_code", "article"),
-        ("span_p", "b_code", "nested"),
-        ("span_p", "b_code", "article"),
-        ("span_p_holds_p", "a_code", "article"),
-        ("span_p_holds_p", "b_code", "article"),
-        ("span_p_then_p", "a_code", "article"),
-        ("span_p_then_p", "b_code", "article"),
-    ] {
-        known.insert((block, inline, true, wrapper, "markdown"), NESTED_CODE);
-    }
-    known.insert(("blockquote", "a_code", true, "article", "precision"), "dropped blockquote, its tail emitted twice");
-    known
-});
 
 static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"w\d+x").unwrap());
 
@@ -174,7 +154,8 @@ fn page(block: &str, inline: &str, wrapper: &str, short: bool) -> String {
     if !short {
         body = format!("{}{body}{}", *FILLER, *FILLER);
     }
-    number(&lookup(WRAPPERS, wrapper).replace("{}", &body))
+    let wrapper = if wrapper == "comments" { COMMENTS.as_str() } else { lookup(WRAPPERS, wrapper) };
+    number(&wrapper.replace("{}", &body))
 }
 
 /// `test_no_repeated_words` for every case of a block.
@@ -199,17 +180,8 @@ fn no_repeated_words(block: &'static str) {
                             }
                         }
                     };
-                    match (KNOWN_DUPLICATES.get(&key), outcome) {
-                        (None, Ok(())) => {}
-                        (None, Err(error)) => failures.push(format!("{key:?}: {error}")),
-                        // strict xfail: only repeated words may fail it
-                        (Some(_), Err(error)) if error.starts_with("repeated") => {}
-                        (Some(reason), Err(error)) => {
-                            failures.push(format!("{key:?} ({reason}): failed otherwise: {error}"))
-                        }
-                        (Some(reason), Ok(())) => {
-                            failures.push(format!("{key:?} ({reason}): XPASS, no longer repeats"))
-                        }
+                    if let Err(error) = outcome {
+                        failures.push(format!("{key:?}: {error}"));
                     }
                 }
             }
@@ -265,19 +237,7 @@ fn over_pruned_page_not_repeated() {
     for config_name in ["markdown", "precision"] {
         for wrapper in ["nested", "article"] {
             for block in ["p_in_li", "blockquote_in_li", "table_in_li"] {
-                let mut token = 0;
-                let mut sidebar = String::from("<div class='sidebar'>");
-                for _ in 0..12 {
-                    let words: Vec<String> = (0..40)
-                        .map(|_| {
-                            token += 1;
-                            format!("s{}x", token - 1)
-                        })
-                        .collect();
-                    let _ = write!(sidebar, "<p>{}</p>", words.join(" "));
-                }
-                sidebar.push_str("</div>");
-                let html = page(block, "br", wrapper, true).replace("</body>", &format!("{sidebar}</body>"));
+                let html = page(block, "br", wrapper, true).replace("</body>", &format!("{}</body>", *SIDEBAR));
                 let result = common::extract(&html, config(config_name));
                 match result.as_deref() {
                     None | Some("") => failures.push(format!("{block} {wrapper} {config_name}: no result")),
@@ -356,3 +316,215 @@ fn short_article_comment_list_not_repeated() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+/// Recovery keeps formatting, missing outside text and distinct source occurrences.
+#[test]
+fn recovered_inline_content_kept_once() {
+    for (run, expected) in [
+        (
+            "Mira builds <b><code>sampleAlpha</code></b> inside <b><code>sampleBeta</code></b> today.",
+            "Mira builds **`sampleAlpha`** inside **`sampleBeta`** today.",
+        ),
+        (
+            "Useful <a href='/guide'><code>guideMarker</code></a> inside prose remains linked.",
+            "Useful [`guideMarker`](/guide) inside prose remains linked.",
+        ),
+        (
+            "Mira builds <b><code>sampleAlpha</code></b> inside <b><code>sampleAlpha</code></b> today.",
+            "Mira builds **`sampleAlpha`** inside **`sampleAlpha`** today.",
+        ),
+    ] {
+        let html = number(&format!(
+            "<main id='content'><article><div>{run}</div></article><p>Outside marker stays.</p></main>"
+        ));
+        for fast in [false, true] {
+            let result = common::extract(&html, |args| {
+                config("markdown")(args);
+                args.fast = fast;
+            });
+            assert_eq!(result, Some(format!("{expected}\n\nOutside marker stays.")), "{run} fast={fast}");
+        }
+    }
+}
+
+/// A recovered container leaves out the text the main pass already took and keeps the rest.
+#[test]
+fn recovered_container_not_repeated() {
+    let containers = [
+        (
+            "Install the package with <code>pip install foo</code> and then run <code>foo --help</code> to start.\
+             <p>The <code>--verbose</code> flag prints every step.</p>",
+            vec![
+                "Install the package with",
+                "pip install foo and then run foo --help to start.",
+                "The --verbose flag prints every step.",
+            ],
+        ),
+        (
+            "<span>Opening hours: Monday to Friday<br/>Saturday until noon<br/>Closed on Sundays.</span>\
+             <p>Call us for appointments<br/>or write an email.</p>",
+            vec![
+                "Opening hours: Monday to Friday",
+                "Saturday until noon",
+                "Closed on Sundays.",
+                "Call us for appointments",
+                "or write an email.",
+            ],
+        ),
+    ];
+    for (content, lines) in containers {
+        for tail in ["", "Parking is free for customers."] {
+            let html = number(&format!("<main><div class='content'>{content}{tail}</div></main>"));
+            let result = common::extract(&html, config("recall")).unwrap_or_default();
+            let mut expected_lines = lines.clone();
+            expected_lines.push(tail);
+            assert_eq!(
+                counter(result.split_whitespace()),
+                counter(expected_lines.join(" ").split_whitespace()),
+                "{content} {tail:?}: {result}"
+            );
+        }
+    }
+}
+
+/// An image block outside the frame is not recovered when the image is already in the output.
+#[test]
+fn recovered_image_not_repeated() {
+    let img = r#"<img src="/a.png" alt="alpha chart"/>"#;
+    let html = number(&format!("<article><p>Short intro text here.</p><p>{img}</p></article><p>{img}</p>"));
+    for favor_recall in [false, true] {
+        let result = common::extract(&html, |args| {
+            args.output_format = Format::Markdown;
+            args.include_images = true;
+            args.favor_recall = favor_recall;
+        })
+        .unwrap_or_default();
+        assert_eq!(result.matches("a.png").count(), 1, "favor_recall={favor_recall}: {result}");
+    }
+}
+
+static LOOSE_TEXT: LazyLock<String> = LazyLock::new(|| {
+    (0..8).map(|i| format!("Loose sentence {i} goes on with new words.")).collect::<Vec<_>>().join(" ")
+});
+
+static WORDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\w+").unwrap());
+
+/// The count of each word (`\w+`) of a text.
+fn word_counts(text: &str) -> HashMap<String, usize> {
+    counter(WORDS.find_iter(text).map(|found| found.as_str()))
+}
+
+fn counter<'a>(items: impl Iterator<Item = &'a str>) -> HashMap<String, usize> {
+    let mut counts = HashMap::new();
+    for item in items {
+        *counts.entry(item.to_owned()).or_insert(0) += 1;
+    }
+    counts
+}
+
+/// A recovered container leaves out a frame the main pass emitted whole and keeps the words around
+/// it apart.
+#[test]
+fn recovered_container_around_consumed_frame() {
+    let article = "<article><blockquote><img src='/pic.jpg' alt='pic'/></blockquote><p>Short body.</p><p>Some <code>x()</code> here</p></article>";
+    let html = number(&format!("<main><div>Lead text.{article}{}</div></main>", *LOOSE_TEXT));
+    let result = common::extract(&html, |args| {
+        args.output_format = Format::Markdown;
+        args.fast = true;
+        args.favor_recall = true;
+        args.include_images = true;
+    })
+    .unwrap_or_default();
+    assert_eq!(result.matches("pic.jpg").count(), 1, "{result}");
+    assert!(result.contains("Lead text. Loose sentence 0"), "{result}");
+}
+
+/// A container text equal to an unrelated emitted string is not taken for a copy of it.
+#[test]
+fn recovered_container_keeps_text_matching_other_output() {
+    let html =
+        number(&format!("<main><div>Yes<article><code>Yes</code><p>Body.</p></article> {}</div></main>", *LOOSE_TEXT));
+    let result = common::extract(&html, |args| {
+        args.fast = true;
+        args.favor_recall = true;
+    })
+    .unwrap_or_default();
+    assert_eq!(word_counts(&result).get("Yes"), Some(&2), "{result}");
+}
+
+/// A tail passed on to a removed sibling during recovery is kept, the emitted text is not repeated.
+#[test]
+fn recovered_container_keeps_moved_tail() {
+    let article = "<article><code>x</code><p>Body <b>bold</b>.</p> Tail marker.</article>";
+    for before in [false, true] {
+        let content = if before { format!("{}{article}", *LOOSE_TEXT) } else { format!("{article}{}", *LOOSE_TEXT) };
+        let html = number(&format!("<main><div>{content}</div></main>"));
+        let result = common::extract(&html, |args| {
+            args.fast = true;
+            args.favor_recall = true;
+            args.include_formatting = Some(true);
+        })
+        .unwrap_or_default();
+        let words = word_counts(&result);
+        assert_eq!(words.get("marker"), Some(&1), "before={before}: {result}");
+        assert_eq!(words.get("Body"), Some(&1), "before={before}: {result}");
+    }
+}
+
+/// The tail of a block the main pass moved into the output is not recovered again.
+#[test]
+fn recovered_container_drops_moved_block_tail() {
+    let article = "<article><p>Short intro.</p><div>Div text that stays as it is.</div>Tail after the block.</article>";
+    let html = number(&format!("<main><div>{}{article}</div></main>", *LOOSE_TEXT));
+    let result = common::extract(&html, config("recall")).unwrap_or_default();
+    assert_eq!(word_counts(&result).get("Tail"), Some(&1), "{result}");
+}
+
+/// A quoted post in a thread list, followed by a reply with only a heading, is not recovered twice.
+#[test]
+fn recovered_forum_post_kept_once() {
+    let html = number(
+        "<div><ol><li><div><div class='content'><div><blockquote>\
+         Hello, can anyone advise me on this? I need help with the setup.<br/>\
+         It would be great if you could point me to a free tool. Thanks\
+         </blockquote></div></div></div></li><li><div><h2>Re:</h2></div></li></ol></div>",
+    );
+    for fast in [false, true] {
+        let result = common::extract(&html, |args| {
+            args.fast = fast;
+            args.favor_recall = true;
+        })
+        .unwrap_or_default();
+        assert_eq!(result.matches("point me to a free tool").count(), 1, "fast={fast}: {result}");
+        assert_eq!(result.matches("I need help with the setup").count(), 1, "fast={fast}: {result}");
+    }
+}
+
+/// The text the main pass took still counts when recovery decides to prune boilerplate.
+#[test]
+fn recovery_prunes_with_consumed_text() {
+    let links: String = (0..8).map(|j| format!("<li><a href='/{j}'>Link {j}</a></li>")).collect();
+    let widgets: String = (0..6).map(|i| format!("<li><h2>Widget {i}</h2><ul>{links}</ul></li>")).collect();
+    let html = number(&format!(
+        "<div id='content'><div class='post'><h2>Title of the post</h2>\
+         <p>First short line of the post, with a few more words.</p><p>Second short line of the post.</p>\
+         <p>Third line.</p></div></div><div id='sidebar'><ul>{widgets}</ul><p>Sidebar note on this site.</p></div>"
+    ));
+    for fast in [false, true] {
+        let result = common::extract(&html, |args| {
+            args.fast = fast;
+            args.favor_precision = true;
+        })
+        .unwrap_or_default();
+        assert!(result.contains("Third line."), "fast={fast}: {result}");
+        assert!(!result.contains("Sidebar note"), "fast={fast}: {result}");
+    }
+}
+
+static SIDEBAR: LazyLock<String> = LazyLock::new(|| {
+    let paragraphs: String = (0..480)
+        .step_by(40)
+        .map(|start| format!("<p>{}</p>", (start..start + 40).map(|n| format!("s{n}x")).collect::<Vec<_>>().join(" ")))
+        .collect();
+    format!("<div class='sidebar'>{paragraphs}</div>")
+});

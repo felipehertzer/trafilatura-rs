@@ -1167,6 +1167,55 @@ fn extract_snippet() {
 }
 
 #[test]
+fn merge_with_parent_keeps_children() {
+    // merged elements hand their children and tails to the parent (issue #966)
+    let code = "<pre><code>def f():<br>    return 1<br>print(f())</code></pre>";
+    for format in [Format::Xml, Format::XmlTei] {
+        let out = extract_doc(&format!("{code}<p>text after the block</p>"), true, |args| {
+            args.output_format = format;
+            args.include_formatting = Some(true);
+        })
+        .unwrap();
+        assert!(out.contains("def f():<lb/>    return 1<lb/>print(f())</code>"), "{format:?}: {out}");
+        assert!(out.contains("text after the block"), "{format:?}: {out}");
+    }
+    let figure = "<figure>Caption words<table><tr><td>cell one</td><td>cell two</td></tr></table></figure>";
+    let out = extract_doc(&format!("{figure}<p>text after the block</p>"), false, |args| {
+        args.output_format = Format::XmlTei;
+        args.include_formatting = Some(true);
+        args.include_tables = true;
+        args.fast = true;
+        args.favor_recall = true;
+        args.config = None;
+    })
+    .unwrap();
+    for fragment in ["cell one", "cell two", "text after the block"] {
+        assert!(out.contains(fragment), "{fragment}: {out}");
+    }
+}
+
+#[test]
+fn check_tei_merged_element_in_paragraph() {
+    // a merged element inside a paragraph leaves no blocks in it (issue #966)
+    for (body, text) in [
+        ("<p>Skip to content <header><list><item>Contact Us</item></list></header></p>", "Skip to content Contact Us"),
+        ("<p>A <header>head <lb/>x</header> tail</p>", "A head x tail"),
+    ] {
+        let mut dom = Dom::new();
+        let tei =
+            xmlread::fromstring(&mut dom, &format!("<TEI><text><body><div>{body}</div></body></text></TEI>"), false)
+                .unwrap();
+        let cleaned = trafilatura::xmlout::check_tei(&mut dom, tei, None);
+        let para = dom.iter_tags(cleaned, &["p"])[0];
+        assert!(dom.iter_tags(para, &["list", "item", "header"]).is_empty(), "{}", dom.to_xml(para));
+        assert_eq!(trim(&dom.itertext(para).concat()), text);
+        if body.contains("lb") {
+            assert!(!dom.iter_tags(para, &["lb"]).is_empty());
+        }
+    }
+}
+
+#[test]
 fn linebreak_before_inline_kept_in_xml() {
     for format in [Format::Xml, Format::XmlTei] {
         let out = extract_doc("<p>Rutgers University<br>\n<strong>Linda</strong></p>", false, |args| {
@@ -2608,8 +2657,12 @@ fn extractor_parity() {
     for args in [blacklists, settings] {
         let built = format!("{:?}", args.options());
         assert_eq!(built, format!("{:?}", args.options()));
-        let with_metadata = Options { with_metadata: true, ..args.options() };
-        assert_eq!(format!("{with_metadata:?}"), built, "the metadata is on in both cases");
+        assert!(args.options().with_metadata(), "the metadata is on in both cases");
+        // as in the fork, extract_with_metadata() only where the metadata is not required anyway
+        if !args.only_with_metadata {
+            let with_metadata = Options { with_metadata: true, ..args.options() };
+            assert_eq!(format!("{with_metadata:?}"), built);
+        }
     }
 }
 
@@ -2738,7 +2791,7 @@ fn recover_wild_text_default_tags() {
         "<body><div>some wild text outside the main frame, long enough to be recovered</div></body>",
     );
     let body = dom.element("body");
-    let _ = trafilatura::main_extractor::recover_wild_text(&mut dom, tree, body, &options, None, &Default::default());
+    let _ = trafilatura::main_extractor::recover_wild_text(&mut dom, tree, body, &options, None, &[]);
 }
 
 #[test]
@@ -2755,8 +2808,7 @@ fn recover_wild_text_list_after_colon() {
         let mut dom = Dom::new();
         let tree = html_tree(&mut dom, &page);
         let body = dom.element("body");
-        let result =
-            trafilatura::main_extractor::recover_wild_text(&mut dom, tree, body, options, None, &Default::default());
+        let result = trafilatura::main_extractor::recover_wild_text(&mut dom, tree, body, options, None, &[]);
         dom.itertext(result).concat()
     };
     let text = recovered(&options());
@@ -3885,15 +3937,8 @@ fn recover_wild_text_dedup_scan_cap() {
             &format!("<html><body><div>{filler}</div><div>{container}</div><div>{substring_dup}</div></body></html>"),
         );
         let body = dom.element("body");
-        let result = trafilatura::main_extractor::recover_wild_text_with_cap(
-            &mut dom,
-            tree,
-            body,
-            &options,
-            None,
-            &Default::default(),
-            cap,
-        );
+        let result =
+            trafilatura::main_extractor::recover_wild_text_with_cap(&mut dom, tree, body, &options, None, &[], cap);
         dom.children(result).iter().map(|elem| trim(&dom.itertext(*elem).concat())).collect::<Vec<String>>()
     };
     assert!(!run(filler.len() + container.len() + 100).iter().any(|text| text == substring_dup));
@@ -4035,6 +4080,7 @@ fn recall_escalation_rejected_justext() {
         for fast in [false, true] {
             let (pages, rescues, retries) = (Cell::new(0), Cell::new(0), Cell::new(0));
             let mut stages = trafilatura::core::Stages {
+                content: Box::new(trafilatura::main_extractor::extract_content),
                 page_text: Box::new(|dom, tree| {
                     pages.set(pages.get() + 1);
                     trafilatura::baseline::html2txt_tree(dom, tree, true)
@@ -4605,6 +4651,39 @@ fn markdown_preformatted_not_quoted() {
 }
 
 #[test]
+fn xml_preformatted_keeps_layout() {
+    // a <pre> that is not code keeps its line breaks and indentation in the XML and TEI outputs (#1206)
+    let cases = [
+        (
+            "<pre>Roses are red,\n  violets are blue.</pre>",
+            "<quote rend=\"pre\">Roses are red,\n  violets are blue.</quote>",
+        ),
+        (
+            "<pre>Roses are <b>red</b>,\n  violets are blue.</pre>",
+            "<quote rend=\"pre\">Roses are <hi rend=\"#b\">red</hi>,\n  violets are blue.</quote>",
+        ),
+        (
+            "<ul><li><pre>Roses are red,\n  violets are blue.</pre></li></ul>",
+            "<quote>Roses are red, violets are blue.</quote>",
+        ),
+        (
+            "<blockquote>Roses are red,\n  violets are blue.</blockquote>",
+            "<quote>Roses are red, violets are blue.</quote>",
+        ),
+    ];
+    for format in [Format::Xml, Format::XmlTei] {
+        for (body, expected) in cases {
+            let out = extract_doc(body, true, |args| {
+                args.output_format = format;
+                args.include_formatting = Some(true);
+            })
+            .unwrap();
+            assert!(out.contains(expected), "{format:?} {body}: {out}");
+        }
+    }
+}
+
+#[test]
 fn markdown_blockquote_nested() {
     assert_eq!(md("<doc><quote><p>outer</p><quote><p>inner</p></quote></quote></doc>", true), "> outer\n>\n> > inner");
 }
@@ -4643,6 +4722,23 @@ fn markdown_inline_rendering() {
         ("<ul><li>a<ol><li>b</li></ol></li></ul>", "- a\n  1. b"),
         ("<ol><li>a<ol><li>b</li></ol></li><li>c</li></ol>", "1. a\n   1. b\n2. c"),
         ("<ol><li>a<ul><li>b</li></ul></li></ol>", "1. a\n   - b"),
+        ("<ol start=\"3\"><li>c</li><li>d</li></ol>", "3. c\n4. d"),
+        ("<ol start=\"0\"><li>z</li></ol>", "0. z"),
+        ("<ol start=\"9\"><li>a<ul><li>b</li></ul></li></ol>", "9. a\n   - b"),
+        ("<ol start=\"4\"><li>a<ol start=\"7\"><li>b</li></ol></li></ol>", "4. a\n   1. b"),
+        ("<list rend=\"ol\" start=\"x\"><item>a</item></list>", "1. a"),
+        ("<ol start=\"x\"><li>a</li></ol>", "1. a"),
+        ("<ol start=\"-2\"><li>a</li></ol>", "1. a"),
+        ("<ul start=\"3\"><li>a</li></ul>", "- a"),
+        ("<list rend=\"ol\" start=\"5\"><item>a</item></list>", "5. a"),
+        ("<ol reversed start=\"5\"><li>a</li><li>b</li></ol>", "1. a\n2. b"),
+        ("<ol start=\"999999999\"><li>a</li></ol>", "999999999. a"),
+        ("<ol start=\"999999999\"><li>a</li><li>b</li></ol>", "1. a\n2. b"),
+        ("<ol start=\"999999999\"><div><li>a</li><li>b</li></div></ol>", "1. a\n2. b"),
+        ("<ol start=\"3\">Intro<li>a</li><li>b</li></ol>", "2. Intro\n3. a\n4. b"),
+        ("<ol start=\"2\">Intro<li>a</li></ol>", "1. Intro\n2. a"),
+        ("<ol start=\"0\">Intro<li>a</li></ol>", "0. Intro\n1. a"),
+        ("<ol>Intro<li>a</li></ol>", "1. Intro\n2. a"),
         (&two_digit_body, &two_digit_expected),
         ("<ul><li><ul><li>b</li></ul></li><li>d</li></ul>", "  - b\n- d"),
         ("<ul><li><p>a</p></li><li>b</li></ul>", "- a\n- b"),
@@ -4670,6 +4766,7 @@ fn markdown_inline_rendering() {
         ("<blockquote><p>A <b>bold</b> word</p></blockquote>", "> A **bold** word"),
         ("<blockquote><p>see <a href='http://x.com'>link</a></p></blockquote>", "> see [link](http://x.com)"),
         ("<blockquote><p>text</p><img src='x.jpg' alt='img'/></blockquote>", "> text\n>\n> ![img](x.jpg)"),
+        ("<blockquote><img src='x.jpg' alt='img'/></blockquote>", "> ![img](x.jpg)"),
         ("<ul><li><img src='/i.jpg' alt='a'></li><li>plain</li></ul>", "- ![a](/i.jpg)\n- plain"),
     ];
     md_inline_cases(&cases, |args| {
@@ -5124,6 +5221,45 @@ for name and age:</p>
     assert!(x(doubly, Format::Markdown).contains("```python\nimport os\nprint(os.getcwd())\n```"));
     assert!(x(doubly, Format::Xml).contains("<code rend=\"python\">import os\nprint(os.getcwd())</code>"));
 }
+#[test]
+fn line_numbered_code_tables() {
+    // code laid out as a table of line numbers and code lines becomes a code block
+    let cases = [
+        // Pygments linenos="table" (Sphinx, MkDocs, Hugo)
+        (
+            "<table class=\"highlighttable\"><tr><td class=\"linenos\"><div class=\"linenodiv\"><pre>\
+             <span class=\"normal\">1</span>\n<span class=\"normal\">2</span></pre></div></td>\
+             <td class=\"code\"><div class=\"highlight\"><pre><span></span><span class=\"k\">def</span> f():\n    \
+             <span class=\"k\">return</span> 1\n</pre></div></td></tr></table>",
+            "```\ndef f():\n    return 1\n```",
+        ),
+        // Crayon / Urvanov Syntax Highlighter (WordPress), one div per line
+        (
+            "<table class=\"crayon-table\"><tr><td class=\"crayon-nums\"><div class=\"crayon-num\">1</div>\
+             <div class=\"crayon-num\">2</div></td><td class=\"urvanov-syntax-highlighter-code\"><div class=\"crayon-pre\">\
+             <div class=\"crayon-line\">if x:</div><div class=\"crayon-line\">    y = 1</div></div></td></tr></table>",
+            "```\nif x:\n    y = 1\n```",
+        ),
+        // a single line
+        (
+            "<table class=\"crayon-table\"><tr><td class=\"crayon-nums\"><div class=\"crayon-num\">1</div></td>\
+             <td><div class=\"crayon-pre\"><div class=\"crayon-line\">apt install -y apgdiff</div></div></td></tr></table>",
+            "`apt install -y apgdiff`",
+        ),
+        // data tables stay tables
+        ("<table><tr><td>1</td><td><p>Step one</p><p>Step two</p></td></tr></table>", "| 1 |"),
+        ("<table><tr><td>1</td><td>Alice</td></tr><tr><td>2</td><td>Bob</td></tr></table>", "| 2 | Bob |"),
+        // superscript digits are not line numbers and must not break the extraction
+        ("<table><tr><td>²</td><td><p>Note</p></td></tr></table>", "| ² | Note |"),
+    ];
+    let intro = format!("<p>{}</p>", "Some explanatory text about the example below. ".repeat(4));
+    for (table, expected) in cases {
+        let page = format!("<html><body><article>{intro}{table}{intro}</article></body></html>");
+        let result = zero(&page, |args| args.output_format = Format::Markdown).unwrap();
+        assert!(result.contains(expected), "{table}: {result}");
+    }
+}
+
 #[test]
 fn markdown_escaping() {
     assert!(md("<body><table><row><cell>a|b</cell><cell>c</cell></row></table></body>", true).contains("a\\|b"));
@@ -5738,6 +5874,65 @@ fn html_conversion() {
         &|_| {},
     );
     assert!(out.contains("<ol>\n      <li>first</li>\n      <li>second</li>\n    </ol>"), "{out}");
+    // the start number of an ordered list is kept in XML and HTML, not in TEI
+    let in_format = |doc: &str, format: Format| {
+        common::extract(doc, |args| {
+            args.config = Some(zero_config());
+            args.output_format = format;
+        })
+        .unwrap()
+    };
+    let doc = "<html><body><article><p>Body text here.</p><ol start=\"3\"><li>third</li><li>fourth</li></ol></article></body></html>";
+    assert!(in_format(doc, Format::Xml).contains("<list rend=\"ol\" start=\"3\">"));
+    assert!(in_format(doc, Format::Html).contains("<ol start=\"3\">"));
+    assert!(in_format(doc, Format::Markdown).contains("3. third\n4. fourth"));
+    let tei = in_format(doc, Format::XmlTei);
+    assert!(tei.contains("<list rend=\"ol\">") && !tei.contains("start="), "{tei}");
+    // a nested start is kept in XML and HTML, Markdown restarts at 1
+    let doc = "<html><body><article><p>Body text here.</p><ol start=\"4\"><li>a<ol start=\"7\"><li>b</li></ol></li></ol></article></body></html>";
+    assert!(in_format(doc, Format::Xml).contains("<list rend=\"ol\" start=\"7\">"));
+    assert!(in_format(doc, Format::Html).contains("<ol start=\"7\">"));
+    assert!(in_format(doc, Format::Markdown).contains("4. a\n   1. b"));
+    // a raw <list> keeps a valid start
+    let doc = "<html><body><article><p>Body text here.</p><list rend=\"ol\" start=\"5\"><item>a</item></list></article></body></html>";
+    assert!(in_format(doc, Format::Xml).contains("<list rend=\"ol\" start=\"5\">"));
+    assert!(in_format(doc, Format::Html).contains("<ol start=\"5\">"));
+}
+
+#[test]
+fn ordered_list_start_from_fallback() {
+    // the start number is validated for lists coming from readability too; an empty main
+    // extraction (the fork patches extract_content, here the content stage) lets it win
+    let items: String =
+        (0..4).map(|i| format!("<li>Item number {i} with enough words to count as real text.</li>")).collect();
+    let run = |doc: &str, format: Format| {
+        let mut args = Args { config: Some(zero_config()), output_format: format, ..Args::default() };
+        args.output_format = format;
+        let options = args.options();
+        let mut stages = trafilatura::core::Stages {
+            content: Box::new(|dom, _, _| (dom.element("body"), String::new())),
+            ..trafilatura::core::Stages::default()
+        };
+        trafilatura::core::extract_with(doc, &options, &[], None, &mut stages).unwrap()
+    };
+    for (start, marker) in [("3", "3. "), ("\u{b2}", "1. "), ("x", "1. "), ("-2", "1. ")] {
+        let doc = format!("<html><body><article><ol start=\"{start}\">{items}</ol></article></body></html>");
+        let markdown = run(&doc, Format::Markdown);
+        assert!(markdown.starts_with(marker), "{start}: {markdown}");
+        let html = run(&doc, Format::Html);
+        assert_eq!(html.contains("<ol start=\"3\">"), start == "3", "{start}: {html}");
+        assert!(!html.contains(&format!("start=\"{start}\"")) || start == "3", "{start}: {html}");
+    }
+    // only lists keep a start attribute in XML
+    let items = items.replace("<li>", "<li start=\"9\">");
+    let cells: String = (0..4)
+        .map(|i| format!("<tr><td start=\"9\">Cell number {i} with enough words to count as real text.</td></tr>"))
+        .collect();
+    for content in [format!("<ol start=\"3\">{items}</ol>"), format!("<table>{cells}</table>")] {
+        let xml = run(&format!("<html><body><article>{content}</article></body></html>"), Format::Xml);
+        assert_eq!(xml.contains("start=\"3\""), content.starts_with("<ol"), "{xml}");
+        assert!(!xml.contains("start=\"9\""), "{xml}");
+    }
 }
 
 #[test]
@@ -5878,6 +6073,56 @@ fn tree_cleaning_same_tag_after_nested() {
     let cleaned = trafilatura::htmlprocessing::tree_cleaning(&mut dom, tree, &options());
     assert!(find(&dom, cleaned, "aside").is_none());
     assert_eq!(dom.itertext(cleaned).concat(), "tail1texttail2");
+}
+
+#[test]
+fn extract_undo_drops_script_style() {
+    // undoing over-aggressive cleaning recovers prose without restoring <script> or <style> text (#1231)
+    let shop = "<!doctype html><html lang=\"de\"><body class=\"cms-page-view page-layout-1column\">\
+        <div class=\"page-wrapper\"><header class=\"page-header\"><div class=\"header content\">\
+        <span data-action=\"toggle-nav\" class=\"action nav-toggle\"><span>Navigation umschalten</span></span>\
+        <div data-block=\"minicart\" class=\"minicart-wrapper\">\
+        <script>window.checkout = {\"shoppingCartUrl\":\"https:\\/\\/shop.example\\/checkout\\/cart\\/\",\
+        \"baseUrl\":\"https:\\/\\/shop.example\\/\",\"storeId\":\"1\",\"autocomplete\":\"off\",\
+        \"captcha\":{\"user_login\":{\"isRequired\":false,\"timestamp\":1796992609}}};</script>\
+        <style>.hidden-banner { display: none; }</style>\
+        </div></div></header>\
+        <footer class=\"page-footer\"><div class=\"footer content\">\
+        <p>Erhalten Sie regelmässig Informationen zu unseren Produkten.</p>\
+        </div></footer></div></body></html>";
+    let aside = "<html><body><aside><p>Main article body paragraph here.</p>\
+        <script>var token = 42;</script><style>.x{color:red}</style></aside></body></html>";
+    for (page, expected, unexpected) in [
+        (shop, &[][..], &["window.checkout", "display: none"][..]),
+        (aside, &["Main article body paragraph here."][..], &["var token", "color:red"][..]),
+    ] {
+        let out = common::extract(page, |args| args.favor_recall = true).unwrap_or_default();
+        for text in expected {
+            assert!(out.contains(text), "{text}: {out}");
+        }
+        for text in unexpected {
+            assert!(!out.contains(text), "{text}: {out}");
+        }
+    }
+}
+
+#[test]
+fn readability_fallback_prunes_cookie_banner() {
+    // the readability fallback drops cookie/consent banners (#1228)
+    let banner = "To provide the best experiences, we use technologies like cookies to store and/or \
+                  access device information. Consenting to these technologies will allow us to process \
+                  data such as browsing behavior or unique IDs on this site. Not consenting or \
+                  withdrawing consent may adversely affect certain features and functions.";
+    let links: String = (0..30)
+        .map(|i| format!("<li><a href=\"/s{i}\">Headline {i} about the city council budget vote</a></li>"))
+        .collect();
+    for class in ["cmplz-cookiebanner", "onetrust-banner-sdk", "cookie-notice"] {
+        let doc = format!("<html><body><ul>{links}</ul><div class=\"{class}\"><div>{banner}</div></div></body></html>");
+        for recall in [false, true] {
+            let out = common::extract(&doc, |args| args.favor_recall = recall).unwrap_or_default();
+            assert!(!out.contains("Consenting to these technologies"), "{class} recall={recall}: {out}");
+        }
+    }
 }
 
 #[test]

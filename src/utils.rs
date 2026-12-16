@@ -384,10 +384,13 @@ mod tests;
 /// namespace prefix out.
 pub fn sanitize_tree(dom: &mut Dom, tree: Node) {
     for elem in dom.iter(tree) {
-        let parent_tag = dom.parent(elem).map(|parent| dom.tag(parent).to_owned()).unwrap_or_default();
+        let parent = dom.parent(elem);
+        let parent_tag = parent.map(|parent| dom.tag(parent).to_owned()).unwrap_or_default();
         let tag = dom.tag(elem).to_owned();
-        let preserve_space =
-            SPACING_PROTECTED.contains(&tag.as_str()) || SPACING_PROTECTED.contains(&parent_tag.as_str());
+        let preserve_space = SPACING_PROTECTED.contains(&tag.as_str())
+            || SPACING_PROTECTED.contains(&parent_tag.as_str())
+            || is_preformatted(dom, elem)
+            || parent.is_some_and(|parent| is_preformatted(dom, parent));
         let trailing_space = FORMATTING_PROTECTED.contains(&tag.as_str())
             || FORMATTING_PROTECTED.contains(&parent_tag.as_str())
             || preserve_space;
@@ -404,6 +407,29 @@ pub fn sanitize_tree(dom: &mut Dom, tree: Node) {
             dom.set_tail(elem, sanitize(&tail, preserve_space, trailing_space));
         }
     }
+}
+
+/// Whether the element is a quote made from a `<pre>` that is no code: its layout matters.
+pub fn is_preformatted(dom: &Dom, elem: Node) -> bool {
+    dom.is(elem, "quote") && dom.get(elem, "rend") == Some("pre")
+}
+
+/// A whole number as Python's `int()` reads a string: spaces around, a sign, underscores between
+/// digits.
+pub fn python_int(text: &str) -> Option<i64> {
+    let text = text.trim_matches(py_isspace);
+    let (negative, digits) = match text.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, text.strip_prefix('+').unwrap_or(text)),
+    };
+    if digits.is_empty() || digits.starts_with('_') || digits.ends_with('_') || digits.contains("__") {
+        return None;
+    }
+    let mut value: i64 = 0;
+    for ch in digits.chars().filter(|ch| *ch != '_') {
+        value = value.checked_mul(10)?.checked_add(i64::from(ch.to_digit(10)?))?;
+    }
+    Some(if negative { -value } else { value })
 }
 
 /// Today's date, `YYYY-MM-DD`, in local time.

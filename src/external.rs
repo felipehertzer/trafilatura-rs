@@ -11,7 +11,7 @@ use crate::justext::{HEADINGS, extract_paragraphs, tidy_spacing};
 use crate::main_extractor::handle_image;
 use crate::parse::fromstring;
 use crate::readability;
-use crate::settings::{Focus, Options};
+use crate::settings::{COOKIE_CONSENT_XPATH, Focus, Options};
 use crate::tree::{Dom, Node};
 use crate::utils::{char_len, trim};
 use crate::xmlout::delete_element;
@@ -152,7 +152,9 @@ pub fn compare_extraction_with(
     if options.focus == Focus::Recall && len_text > options.min_extracted_size * 10 {
         return (body, text);
     }
+    // cookie banners stripped before readability (#1228)
     let raw = dom.deep_copy(tree);
+    prune_unwanted_nodes(dom, raw, std::slice::from_ref(&*COOKIE_CONSENT_XPATH), false, 0, false);
     if options.focus == Focus::Precision {
         prune_unwanted_nodes(dom, raw, &OVERALL_DISCARD_XPATH, false, 0, false);
     }

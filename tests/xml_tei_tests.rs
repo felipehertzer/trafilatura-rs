@@ -172,11 +172,11 @@ fn unwanted_siblings_of_div_removed() {
     assert_eq!(cleaned_tags(&t("<div><div/><ab/></div>")), ["div", "div", "div", "ab"]);
     assert_eq!(
         cleaned_body(&t("<div><div><p>text1</p></div><list/><ul><li>text2</li></ul></div>")),
-        "<body><div><div><p>text1</p></div><div><list/></div></div></body>"
+        "<body><div><div><p>text1</p></div><div><list/><p>text2</p></div></div></body>"
     );
     assert_eq!(
         cleaned_body(&t("<div><div><p>text1</p></div><ul><li>text2</li></ul><list/></div>")),
-        "<body><div><div><p>text1</p></div><div><list/></div></div></body>"
+        "<body><div><div><p>text1 text2</p></div><div><list/></div></div></body>"
     );
     let unchanged = "<TEI><text><body><div><p/><div/></div></body></text></TEI>";
     let mut dom = Dom::new();

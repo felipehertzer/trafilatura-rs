@@ -40,7 +40,9 @@ fn public_addresses() {
         ("2001:4:112::1", true),
         ("2001:20::1", true),
         ("2002::1", false),
-        ("64:ff9b::1", true),
+        // NAT64 addresses carry an IPv4 address in their last 32 bits: 0.0.0.1, 8.8.8.8
+        ("64:ff9b::1", false),
+        ("64:ff9b::808:808", true),
         ("64:ff9b:1::1", false),
         ("100::1", false),
         ("3fff::1", false),

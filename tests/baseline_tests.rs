@@ -495,3 +495,17 @@ fn test_baseline_discourse_invalid_posts_keeps_other_topics() {
     let doc = format!(r#"<html><body><div id="data-preloaded" data-preloaded="{preloaded}"></div></body></html>"#);
     assert!(text_of(&doc).contains(post));
 }
+
+#[test]
+fn test_html2txt_content_before_html() {
+    // content before the <html> tag, e.g. PHP warnings, must not hide the page (#1211)
+    let page = "<html><head><title>Title</title></head><body><p>Body text</p></body></html>";
+    for prefix in ["<br />\n<b>Warning</b>: Undefined variable $x<br />\n", "<div>x</div>", "x <b>y</b>"] {
+        let text = html2txt(format!("{prefix}{page}"), true);
+        assert!(text.ends_with("Body text"), "{prefix:?}: {text:?}");
+    }
+    // controls: a regular page and an Atom feed are unchanged
+    assert!(html2txt(page, true).ends_with("Body text"));
+    let feed = r#"<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>t</title><entry><title>e</title></entry></feed>"#;
+    assert_eq!(html2txt(feed, true), "");
+}

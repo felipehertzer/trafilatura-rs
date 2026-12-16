@@ -116,17 +116,25 @@ pub const BLOCK_TAGS: &[&str] = &[
 ///
 /// The tree is the one the extraction was written against: the `<html>` element of a whole page
 /// (or of one with head content); for a fragment, its lone element, or else its content in a
-/// `div` (a `span` without blocks). The characters an XML tree cannot hold are left out, and the
-/// elements the parser left in the head that are no head content move to the body.
+/// `div` (a `span` without blocks); a whole page after leading content (PHP warnings) is restored.
+/// The characters an XML tree cannot hold are left out, the elements the parser left in the head
+/// that are no head content move to the body, and the head metadata it left in the body (after an
+/// element that closed the head early) moves back to the head.
 pub fn load_html(dom: &mut Dom, html: &str) -> Option<Node> {
     let beginning: String = html.chars().take(50).collect::<String>().to_lowercase();
     let dubious = is_dubious_html(&beginning);
     let cleaned = repair_faulty_html(html, &beginning);
-    let tree = fromstring(dom, &cleaned)?;
+    let mut tree = fromstring(dom, &cleaned)?;
     if dubious && dom.len(tree) < 2 {
         return None;
     }
+    // content before <html> (e.g. PHP warnings) parses as a fragment: the page restored
+    if let Some(parent) = dom.parent(tree).filter(|parent| dom.is(*parent, "html")) {
+        dom.set_tag(tree, "body");
+        tree = parent;
+    }
     relocate_head_content(dom, tree);
+    restore_head_metadata(dom, tree);
     Some(tree)
 }
 
@@ -159,6 +167,56 @@ fn relocate_head_content(dom: &mut Dom, tree: Node) {
     for (index, child) in moved.into_iter().enumerate() {
         dom.detach(child);
         dom.insert(body, index, child);
+    }
+}
+
+/// Whether a child of the body is head metadata: a title, a base, a meta element with content or a
+/// canonical or alternate link, unless it is microdata (itemprop).
+fn is_head_metadata(dom: &Dom, child: Node) -> bool {
+    if dom.has(child, "itemprop") {
+        return false;
+    }
+    match dom.tag(child) {
+        "link" => matches!(dom.get(child, "rel"), Some("canonical" | "alternate")),
+        "base" | "title" => true,
+        "meta" => dom.has(child, "content"),
+        _ => false,
+    }
+}
+
+/// The head metadata left in the body moved back to the head, in document order: an element that
+/// closes the head early (a tracking pixel, a span) leaves the title, base, meta and canonical or
+/// alternate links after it in the body. Their tails stay in the body.
+fn restore_head_metadata(dom: &mut Dom, tree: Node) {
+    let Some(body) = dom.children(tree).iter().copied().find(|child| dom.is(*child, "body")) else { return };
+    let moved: Vec<Node> = dom.children(body).iter().copied().filter(|child| is_head_metadata(dom, *child)).collect();
+    if moved.is_empty() {
+        return;
+    }
+    let head = match dom.children(tree).iter().copied().find(|child| dom.is(*child, "head")) {
+        Some(head) => head,
+        None => {
+            let head = dom.element("head");
+            dom.insert(tree, 0, head);
+            head
+        }
+    };
+    for child in moved {
+        if let Some(tail) = dom.tail(child).filter(|tail| !tail.is_empty()).map(str::to_owned) {
+            match dom.previous(child) {
+                Some(previous) => {
+                    let joined = format!("{}{tail}", dom.tail_or_empty(previous));
+                    dom.set_tail(previous, Some(joined));
+                }
+                None => {
+                    let joined = format!("{}{tail}", dom.text_or_empty(body));
+                    dom.set_text(body, Some(joined));
+                }
+            }
+            dom.set_tail(child, None);
+        }
+        dom.detach(child);
+        dom.append(head, child);
     }
 }
 

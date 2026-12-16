@@ -9,7 +9,7 @@ use crate::parse::is_invalid_xml_char;
 use crate::pattern::Pattern;
 use crate::settings::{Document, Format, INLINE_CARRIED, INLINE_CONSUMING, INLINE_FORMATTABLE, Options};
 use crate::tree::{Dom, LiveIter, Node};
-use crate::utils::{py_isspace, sanitize, sanitize_tree, split_lines, text_chars_test};
+use crate::utils::{is_preformatted, py_isspace, sanitize, sanitize_tree, split_lines, text_chars_test};
 
 const NEWLINE_ELEMS: &[&str] = &["graphic", "head", "lb", "list", "p", "quote", "row", "table"];
 const SPECIAL_FORMATTING: &[&str] = &["code", "del", "head", "hi", "ref", "item", "cell"];
@@ -201,6 +201,8 @@ const TEI_VALID_TAGS: &[&str] = &[
 const TEI_VALID_ATTRS: &[&str] = &["rend", "rendition", "role", "target", "type", "url"];
 const TEI_REMOVE_TAIL: &[&str] = &["ab", "p"];
 const TEI_DIV_SIBLINGS: &[&str] = &["p", "list", "table", "quote", "ab"];
+/// Blocks, never inside a hi or ref element.
+const BLOCK_ELEMS: &[&str] = &["p", "list", "table", "quote", "ab", "cell", "div", "head", "item", "row"];
 /// A line that stays a paragraph break through the line cleaning, taken out at the end.
 const KEEP_LINE: char = '\u{2424}';
 
@@ -247,8 +249,21 @@ static MATH_SPAN: LazyLock<Pattern> =
 /// Merge the element into its parent: its text (with its Markdown) after what precedes it.
 pub fn merge_with_parent(dom: &mut Dom, element: Node, include_formatting: bool) {
     let Some(parent) = dom.parent(element) else { return };
+    // inline-consuming elements fold their children into the text, the others hand them over
+    let mut children = if consumes_inline_children(dom, element) { Vec::new() } else { dom.children(element).to_vec() };
+    if !children.is_empty() && matches!(dom.tag(parent), "hi" | "p" | "ref") {
+        // no blocks inside inline elements or paragraphs: flatten them to text first
+        while let Some(block) =
+            dom.children(element).iter().copied().find(|child| BLOCK_ELEMS.contains(&dom.tag(*child)))
+        {
+            merge_with_parent(dom, block, include_formatting);
+        }
+        children = dom.children(element).to_vec();
+    }
     let mut full_text = replace_element_text(dom, element, include_formatting, false);
-    if let Some(tail) = dom.tail(element) {
+    if children.is_empty()
+        && let Some(tail) = dom.tail(element)
+    {
         full_text.push_str(tail);
     }
     match dom.previous(element) {
@@ -265,6 +280,15 @@ pub fn merge_with_parent(dom: &mut Dom, element: Node, include_formatting: bool)
                 None => full_text,
             };
             dom.set_text(parent, Some(text));
+        }
+    }
+    if let Some(&last) = children.last() {
+        if let Some(tail) = dom.tail(element).map(str::to_owned) {
+            let joined = format!("{}{tail}", dom.tail_or_empty(last));
+            dom.set_tail(last, Some(joined));
+        }
+        for child in children {
+            dom.add_previous(element, child);
         }
     }
     dom.remove(element);
@@ -509,7 +533,11 @@ fn list_marker(dom: &Dom, item: Node, include_formatting: bool, positions: &mut 
     // numbers only in Markdown: in plain text they would be digit tokens
     if include_formatting && let Some(parent) = parent.filter(|parent| dom.get(*parent, "rend") == Some("ol")) {
         if !positions.contains_key(&item) {
-            let mut position = 1;
+            // nested lists restart at 1 to interrupt their item text (CommonMark)
+            let mut position = match outer {
+                None => dom.get(parent, "start").and_then(|start| start.parse().ok()).unwrap_or(1),
+                Some(_) => 1,
+            };
             for child in dom.children(parent) {
                 positions.insert(*child, position);
                 if dom.is(*child, "item") {
@@ -1002,19 +1030,25 @@ pub fn build_json_output(dom: &mut Dom, document: &Document, with_metadata: bool
 pub fn clean_attributes(dom: &mut Dom, tree: Node) -> Node {
     for elem in dom.iter(tree) {
         if WITH_ATTRIBUTES.contains(&dom.tag(elem)) {
-            let kept: Vec<(String, String)> =
-                dom.attrs(elem).iter().filter(|(key, _)| XML_VALID_ATTRS.contains(&key.as_str())).cloned().collect();
+            let list = dom.is(elem, "list");
+            let kept: Vec<(String, String)> = dom
+                .attrs(elem)
+                .iter()
+                .filter(|(key, _)| XML_VALID_ATTRS.contains(&key.as_str()) || (list && key == "start"))
+                .cloned()
+                .collect();
             dom.set_attrs(elem, kept);
             continue;
         }
-        let language = if dom.is(elem, "code") {
-            dom.get(elem, "rend").filter(|rend| !rend.is_empty()).map(str::to_owned)
-        } else {
-            None
-        };
+        // the language of code blocks and the origin of preformatted text, except in list items
+        // whose text is flattened during the extraction
+        let keep = dom.is(elem, "code")
+            || (is_preformatted(dom, elem)
+                && !dom.ancestors(elem).into_iter().any(|ancestor| dom.is(ancestor, "item")));
+        let rend = if keep { dom.get(elem, "rend").filter(|rend| !rend.is_empty()).map(str::to_owned) } else { None };
         dom.clear_attrs(elem);
-        if let Some(language) = language {
-            dom.set(elem, "rend", &language);
+        if let Some(rend) = rend {
+            dom.set(elem, "rend", &rend);
         }
     }
     tree
@@ -1337,17 +1371,24 @@ pub fn check_tei(dom: &mut Dom, tree: Node, url: Option<&str>) -> Node {
             dom.set_tail(elem, None);
         }
     }
+    // the elements that are not valid merged first, their text and children go to the parent
+    for elem in tei_body_elements(dom, tree) {
+        if !TEI_VALID_TAGS.contains(&dom.tag(elem)) {
+            merge_with_parent(dom, elem, false);
+        }
+    }
     for elem in tei_body_elements(dom, tree) {
         let tag = dom.tag(elem).to_owned();
-        if !TEI_VALID_TAGS.contains(&tag.as_str()) {
-            merge_with_parent(dom, elem, false);
-            continue;
-        }
         if TEI_REMOVE_TAIL.contains(&tag.as_str()) {
             handle_unwanted_tails(dom, elem);
         } else if tag == "div" {
             handle_text_content_of_div_nodes(dom, elem);
             wrap_unwanted_siblings_of_div(dom, elem);
+        } else if TEI_DIV_SIBLINGS.contains(&tag.as_str())
+            && dom.parent(elem).is_some_and(|parent| dom.is(parent, "div"))
+        {
+            // e.g. text left behind by a merged element
+            handle_unwanted_tails(dom, elem);
         } else if tag == "graphic" && dom.has(elem, "src") {
             // TEI points to the image with url
             let src = dom.remove_attr(elem, "src").unwrap_or_default();
@@ -1572,8 +1613,12 @@ pub fn convert_to_html(dom: &mut Dom, tree: Node) -> Node {
             let target = dom.remove_attr(elem, "target").unwrap_or_default();
             dom.set(elem, "href", &target);
         } else if tag != "img" {
-            // images keep src, alt and title
+            // images keep src, alt and title, ordered lists their start
+            let start = if tag == "ol" { dom.get(elem, "start").map(str::to_owned) } else { None };
             dom.clear_attrs(elem);
+            if let Some(start) = start.filter(|start| !start.is_empty()) {
+                dom.set(elem, "start", &start);
+            }
         }
     }
     dom.set_tag(tree, "body");
