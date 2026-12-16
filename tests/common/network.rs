@@ -107,9 +107,13 @@ impl Transport for Canned {
         Ok(self.0.get(url).map(|(body, last)| Response::new(body.clone(), 200, last)))
     }
 
-    fn is_live(&self, url: &str, _config: &Config) -> bool {
-        let url = url.trim_end_matches('/');
-        self.0.keys().any(|known| known.starts_with(url))
+    fn head(&self, url: &str, _no_ssl: bool, _config: &Config) -> Result<Option<Response>, SslRetry> {
+        // a HEAD request: no body, 200 for a live page, else 404
+        Ok(Some(Response::new(
+            Vec::new(),
+            if self.0.keys().any(|known| known.starts_with(url.trim_end_matches('/'))) { 200 } else { 404 },
+            url,
+        )))
     }
 
     fn pause(&self, seconds: f64) {
@@ -126,8 +130,9 @@ impl<F: Fn(&str) -> Option<Response> + Send + Sync> Transport for Answer<F> {
         Ok((self.0)(url))
     }
 
-    fn is_live(&self, url: &str, _config: &Config) -> bool {
-        (self.0)(url).is_some()
+    fn head(&self, url: &str, _no_ssl: bool, _config: &Config) -> Result<Option<Response>, SslRetry> {
+        // a HEAD request: no body, 200 for a live page, else 404
+        Ok(Some(Response::new(Vec::new(), if (self.0)(url).is_some() { 200 } else { 404 }, url)))
     }
 
     fn pause(&self, seconds: f64) {
@@ -174,6 +179,11 @@ impl Network {
         set_transport(Arc::new(transport));
     }
 
+    /// `replace` with a transport the test keeps a handle on.
+    pub fn replace_arc(&self, transport: Arc<dyn Transport>) {
+        set_transport(transport);
+    }
+
     /// A transport giving every URL the same text (`patch(fetch_url, return_value=text)`).
     pub fn answer_all(&self, text: Option<&str>) {
         let text = text.map(str::to_owned);
@@ -210,8 +220,9 @@ impl Transport for Pages {
         Ok(self.pages.get(url).map(|body| Response::new(body.clone(), 200, url)))
     }
 
-    fn is_live(&self, _url: &str, _config: &Config) -> bool {
-        true
+    fn head(&self, url: &str, _no_ssl: bool, _config: &Config) -> Result<Option<Response>, SslRetry> {
+        // a HEAD request: no body, 200 for a live page, else 404
+        Ok(Some(Response::new(Vec::new(), if true { 200 } else { 404 }, url)))
     }
 
     fn pause(&self, seconds: f64) {

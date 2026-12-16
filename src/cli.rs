@@ -226,6 +226,8 @@ pub struct Arguments {
     pub fast: bool,
     pub formatting: Option<bool>,
     pub links: bool,
+    /// `--links reference`: numbered links.
+    pub link_references: bool,
     pub images: bool,
     pub comments: bool,
     pub tables: bool,
@@ -268,6 +270,7 @@ impl Default for Arguments {
             fast: false,
             formatting: None,
             links: false,
+            link_references: false,
             images: false,
             comments: true,
             tables: true,
@@ -354,7 +357,7 @@ const SPECS: &[Spec] = &[
     Spec { short: None, long: "--url-filter", dest: "url_filter", takes: Takes::Values, exclusive: None, section: 3, help: "only process input URLs containing these patterns (space-separated strings)", metavar: "URL_FILTER" },
     Spec { short: Some("-f"), long: "--fast", dest: "fast", takes: Takes::Flag, exclusive: None, section: 4, help: "fast (without fallback detection)", metavar: "" },
     Spec { short: None, long: "--formatting", dest: "formatting", takes: Takes::Flag, exclusive: None, section: 4, help: "include text formatting (bold, italic, etc.)", metavar: "" },
-    Spec { short: None, long: "--links", dest: "links", takes: Takes::Flag, exclusive: None, section: 4, help: "include links along with their targets", metavar: "" },
+    Spec { short: None, long: "--links", dest: "links", takes: Takes::Optional, exclusive: None, section: 4, help: "include links along with their targets (use 'reference' for numbered links)", metavar: "{reference}" },
     Spec { short: None, long: "--images", dest: "images", takes: Takes::Flag, exclusive: None, section: 4, help: "include image sources in output", metavar: "" },
     Spec { short: None, long: "--no-comments", dest: "comments", takes: Takes::NoFlag, exclusive: None, section: 4, help: "don't output any comments", metavar: "" },
     Spec { short: None, long: "--no-tables", dest: "tables", takes: Takes::NoFlag, exclusive: None, section: 4, help: "don't output any table elements", metavar: "" },
@@ -618,6 +621,13 @@ pub fn parse_args(argv: &[String], console: &Console) -> Result<Arguments, i32> 
                     Given::Text(value)
                 }
                 Takes::Optional => match attached.or_else(|| tokens.next_if(|next| is_value(next)).cloned()) {
+                    // --links takes 'reference' only
+                    Some(value) if spec.dest == "links" && value != "reference" => {
+                        return Err(fail(
+                            console,
+                            &format!("argument {}: invalid choice: '{value}' (choose from 'reference')", names(spec)),
+                        ));
+                    }
                     Some(value) => Given::Text(value),
                     None => Given::Set(true),
                 },
@@ -693,7 +703,10 @@ fn arguments_from(given: &[(&'static Spec, Given)]) -> (Arguments, Vec<(&'static
             }
             "fast" => args.fast = flag,
             "formatting" => args.formatting = Some(true),
-            "links" => args.links = flag,
+            "links" => {
+                args.links = true;
+                args.link_references = matches!(value, Given::Text(_));
+            }
             "images" => args.images = flag,
             "comments" => args.comments = false,
             "tables" => args.tables = false,
@@ -925,6 +938,7 @@ pub fn args_to_extractor(args: &Arguments) -> Options {
         include_tables: args.tables,
         include_images: args.images,
         include_links: args.links,
+        link_references: args.link_references,
         deduplicate: args.deduplicate,
         target_language: args.target_language.clone(),
         with_metadata: args.with_metadata,
@@ -1463,21 +1477,52 @@ pub fn download_queue_processing(
     (errors, counter)
 }
 
-/// The URLs of a website one after the other, waiting in between: each with what `func` found.
+/// The URLs of a website one after the other, waiting before each search but the first: each with
+/// what `func` found. With `once`, the home page is searched a single time and its links are
+/// filtered for each page URL; a page URL without links is searched on its own, sitemap URLs are
+/// processed as such.
 pub fn process_website_urls(
     func: &(dyn Fn(&str) -> Vec<String> + Sync),
     urls: &[String],
     sleep_time: f64,
+    once: bool,
 ) -> Vec<(String, Vec<String>)> {
-    urls.iter()
-        .enumerate()
-        .map(|(index, url)| {
-            if index > 0 {
-                pause(sleep_time);
+    let pages: Vec<&String> = urls.iter().filter(|url| !crate::sitemaps::is_sitemap_url(url)).collect();
+    let once = once && pages.len() > 1;
+    let mut links: Option<Vec<String>> = None;
+    let mut results = Vec::new();
+    let mut searched = false;
+    for url in urls {
+        // a page URL is first looked up in the links of the home page
+        if once && pages.contains(&url) {
+            let baseurl = get_base_url(url);
+            let is_home = url.chars().count() <= baseurl.chars().count() + 2;
+            if links.is_none() {
+                if searched {
+                    pause(sleep_time);
+                }
+                links = Some(func(&format!("{baseurl}/")));
+                searched = true;
             }
-            (url.clone(), func(url))
-        })
-        .collect()
+            let all = links.clone().unwrap_or_default();
+            let found = if is_home {
+                all
+            } else {
+                let prefix = crate::sitemaps::SCHEME_AND_WWW.replace_all(url, "").into_owned();
+                crate::sitemaps::filter_by_prefix(all, Some(&prefix))
+            };
+            if !found.is_empty() || is_home {
+                results.push((url.clone(), found));
+                continue;
+            }
+        }
+        if searched {
+            pause(sleep_time);
+        }
+        results.push((url.clone(), func(url)));
+        searched = true;
+    }
+    results
 }
 
 /// Search the input URLs for feeds or sitemaps (`--feed`, `--sitemap`, `--explore`), a thread for
@@ -1502,6 +1547,8 @@ pub fn cli_discovery(args: &Arguments, console: &Console) -> i32 {
     let external = config.get_bool("EXTERNAL_URLS").unwrap_or(false);
     let target_lang = args.target_language.clone();
     let feed = args.feed;
+    // the sitemaps of a website are searched once for all its pages
+    let once = !feed;
     let func = move |url: &str| -> Vec<String> {
         if feed {
             crate::feeds::find_feed_urls(url, target_lang.as_deref(), external, Some(sleep_time), &config)
@@ -1513,6 +1560,7 @@ pub fn cli_discovery(args: &Arguments, console: &Console) -> i32 {
                 Some(sleep_time),
                 crate::sitemaps::MAX_SITEMAPS_SEEN,
                 &config,
+                None,
             )
         }
     };
@@ -1535,7 +1583,7 @@ pub fn cli_discovery(args: &Arguments, console: &Console) -> i32 {
                 loop {
                     let next = queue.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).pop();
                     let Some(urls) = next else { break };
-                    if sender.send(process_website_urls(func, &urls, sleep_time)).is_err() {
+                    if sender.send(process_website_urls(func, &urls, sleep_time, once)).is_err() {
                         break;
                     }
                 }
@@ -1594,7 +1642,7 @@ pub fn cli_crawler(
             &made
         }
     };
-    let sleep_time = options.config.get_float("SLEEP_TIME").unwrap_or(5.0);
+    let mut sleep_time = options.config.get_float("SLEEP_TIME").unwrap_or(5.0);
     let store = match url_store {
         Some(store) => store,
         None => match load_input_dict(args, console) {
@@ -1623,6 +1671,10 @@ pub fn cli_crawler(
         by_base.insert(params.base.clone(), starts.len());
         by_base.entry(get_base_url(&startpage)).or_insert(starts.len());
         starts.push(params);
+    }
+    // the longest crawl delay of the websites' robots.txt
+    if let Some(delay) = starts.iter().map(spider::get_crawl_delay).reduce(f64::max) {
+        sleep_time = delay;
     }
     while !store.done() {
         let bufferlist = load_download_buffer(&store, sleep_time);

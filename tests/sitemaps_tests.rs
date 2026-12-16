@@ -34,7 +34,7 @@ fn resource(name: &str) -> String {
 }
 
 fn search(url: &str) -> Vec<String> {
-    sitemap_search(url, None, false, Some(0.0), MAX_SITEMAPS_SEEN, &Config::default())
+    sitemap_search(url, None, false, Some(0.0), MAX_SITEMAPS_SEEN, &Config::default(), None)
 }
 
 fn object(base: &str, domain: &str, sitemaps: &[&str], lang: Option<&str>) -> SitemapObject {
@@ -120,7 +120,7 @@ fn test_sitemap_size_limit() {
         encoder.write_all(xml.as_bytes()).unwrap();
         let payload = encoder.finish().unwrap();
         network.replace(common::network::Answer(move |link: &str| Some(Response::new(payload.clone(), 200, link))));
-        let found = sitemap_search_sized(url, None, false, Some(0.0), MAX_SITEMAPS_SEEN, &config, 10_000);
+        let found = sitemap_search_sized(url, None, false, Some(0.0), MAX_SITEMAPS_SEEN, &config, 10_000, None);
         assert_eq!(found.len(), expected, "{size} {config_max:?}");
         // the caller's config is never changed by the raised limit
         assert_eq!(config.get_int("MAX_FILE_SIZE"), Some(cap as i64));
@@ -159,15 +159,18 @@ fn test_location_kind_comes_from_xml_structure() {
 fn test_parse_sitemap_without_fetching() {
     let url = "https://example.org/sitemap.xml";
     let content = "\u{feff} \n<urlset><url><loc>https://example.org/en/a</loc></url><url><loc>https://example.org/de/b</loc></url><url><loc>https://example.org/en/a</loc></url><url><loc>https://otherdomain.net/en/c</loc></url></urlset>";
-    assert_eq!(parse_sitemap(content, url, None, false), ["https://example.org/de/b", "https://example.org/en/a"]);
     assert_eq!(
-        parse_sitemap(content, url, Some("en"), true),
+        parse_sitemap(content, url, None, false, None),
+        ["https://example.org/de/b", "https://example.org/en/a"]
+    );
+    assert_eq!(
+        parse_sitemap(content, url, Some("en"), true, None),
         ["https://example.org/en/a", "https://otherdomain.net/en/c"]
     );
     let index = "<sitemapindex><sitemap><loc>https://example.org/part.xml</loc></sitemap></sitemapindex>";
-    assert_eq!(parse_sitemap(index, url, None, false), ["https://example.org/part.xml"]);
+    assert_eq!(parse_sitemap(index, url, None, false, None), ["https://example.org/part.xml"]);
     assert_eq!(
-        parse_sitemap("https://example.org/a", "https://example.org/sitemap.txt", None, false),
+        parse_sitemap("https://example.org/a", "https://example.org/sitemap.txt", None, false, None),
         ["https://example.org/a"]
     );
 }
@@ -195,10 +198,13 @@ fn test_plain_text_sitemap_html_and_quotes() {
     );
     assert!(!is_plausible_sitemap("https://example.org/sitemap", Some(&html)));
     assert!(!is_plausible_sitemap("https://example.org/sitemap", Some(&html.to_lowercase())));
-    assert!(parse_sitemap(&html, "https://example.org/sitemap", None, false).is_empty());
+    assert!(parse_sitemap(&html, "https://example.org/sitemap", None, false, None).is_empty());
     let url = "https://example.org/sitemap.txt";
-    assert_eq!(parse_sitemap("'https://example.org/page'", url, None, false), ["https://example.org/page"]);
-    assert_eq!(parse_sitemap("https://example.org/it's-here\n", url, None, false), ["https://example.org/it%27s-here"]);
+    assert_eq!(parse_sitemap("'https://example.org/page'", url, None, false, None), ["https://example.org/page"]);
+    assert_eq!(
+        parse_sitemap("https://example.org/it's-here\n", url, None, false, None),
+        ["https://example.org/it%27s-here"]
+    );
 }
 
 #[test]
@@ -223,7 +229,7 @@ fn test_explicit_sitemap_urls() {
 #[test]
 fn test_parse_sitemap_invalid_input() {
     assert!(
-        parse_sitemap("<urlset><url><loc>https://example.org/a</loc></url></urlset>", "invalid-url", None, false)
+        parse_sitemap("<urlset><url><loc>https://example.org/a</loc></url></urlset>", "invalid-url", None, false, None)
             .is_empty()
     );
 }
@@ -237,7 +243,11 @@ fn sitemap_lang_case(test: &str) {
         let content = format!(
             "<{root} xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:xhtml=\"http://www.w3.org/1999/xhtml\">{entries}</{root}>"
         );
-        assert_eq!(parse_sitemap(&content, "https://example.org/sitemap.xml", Some(&lang), false), expected, "{id}");
+        assert_eq!(
+            parse_sitemap(&content, "https://example.org/sitemap.xml", Some(&lang), false, None),
+            expected,
+            "{id}"
+        );
     }
 }
 
@@ -254,7 +264,7 @@ fn test_parse_sitemap_hreflang_fallback() {
 #[test]
 fn test_parse_sitemap_loc_outside_entry() {
     let content = "<urlset><loc>https://example.org/a</loc></urlset>";
-    assert_eq!(parse_sitemap(content, "https://example.org/sitemap.xml", None, false), ["https://example.org/a"]);
+    assert_eq!(parse_sitemap(content, "https://example.org/sitemap.xml", None, false, None), ["https://example.org/a"]);
 }
 
 #[test]
@@ -262,30 +272,30 @@ fn test_extraction() {
     // link handling
     let (url, domain, baseurl) = ("https://www.sitemaps.org/sitemap.xml", "sitemaps.org", "https://www.sitemaps.org");
     let mut sitemap = object(baseurl, domain, &[], None);
-    sitemap.handle_link(url, None);
+    sitemap.handle_link(url, None, false);
     assert_eq!(sitemap.sitemap_urls.len(), 1);
     assert!(sitemap.urls.is_empty());
     // same URL
     let mut sitemap = object(baseurl, domain, &[url], None);
     sitemap.current_url = url.to_owned();
-    sitemap.handle_link(url, None);
+    sitemap.handle_link(url, None, false);
     assert_eq!(sitemap.sitemap_urls.len(), 1);
     assert!(sitemap.urls.is_empty());
     // malformed links
     for link in ["http://[::1", "https://mydomain"] {
         let mut sitemap = object("https://example.org", "example.org", &["https://example.org/sitemap.xml"], None);
-        sitemap.handle_link(link, None);
+        sitemap.handle_link(link, None, false);
         assert_eq!(sitemap.sitemap_urls.len(), 1);
         assert!(sitemap.urls.is_empty(), "{link}");
     }
     let mut sitemap = object("https://example.org", "example.org", &["https://example.org/sitemap.xml"], None);
-    sitemap.handle_link("https://mydomain.wordpress.com/1", None);
+    sitemap.handle_link("https://mydomain.wordpress.com/1", None, false);
     assert_eq!(sitemap.urls, ["https://mydomain.wordpress.com/1"]);
     let mut sitemap =
         object("https://programtalk.com", "programtalk.com", &["https://programtalk.com/sitemap.xml"], None);
     let java =
         "http://programtalk.com/java-api-usage-examples/org.apache.xml.security.stax.securityEvent.SecurityEvent";
-    sitemap.handle_link(java, None);
+    sitemap.handle_link(java, None, false);
     assert_eq!(sitemap.sitemap_urls.len(), 1);
     assert_eq!(sitemap.urls, [java]);
     // similar domain names
@@ -295,14 +305,14 @@ fn test_extraction() {
     // subdomain vs. domain
     let (domain, baseurl) = get_hostinfo("https://de.sitemaps.org/sitemap.xml");
     let mut sitemap = object(&baseurl, &domain.unwrap(), &[], None);
-    sitemap.handle_link("https://de.sitemaps.org/1", None);
+    sitemap.handle_link("https://de.sitemaps.org/1", None, false);
     assert!(sitemap.sitemap_urls.is_empty());
     assert_eq!(sitemap.urls, ["https://de.sitemaps.org/1"]);
     // diverging domains
     let (domain, baseurl) = get_hostinfo("https://example.org/sitemap.xml");
     let domain = domain.unwrap();
     let mut sitemap = object(&baseurl, &domain, &["https://example.org/sitemap.xml"], None);
-    sitemap.handle_link("https://www.software.info/1", None);
+    sitemap.handle_link("https://www.software.info/1", None, false);
     assert_eq!(sitemap.sitemap_urls.len(), 1);
     assert!(sitemap.urls.is_empty());
     // safety belts
@@ -435,8 +445,15 @@ fn test_sitemap_index_with_target_lang() {
     found.sort();
     assert_eq!(found, expected);
     network.replace(Pages::new(map).0);
-    let mut found =
-        sitemap_search("https://example.org", Some("de"), false, Some(0.0), MAX_SITEMAPS_SEEN, &Config::default());
+    let mut found = sitemap_search(
+        "https://example.org",
+        Some("de"),
+        false,
+        Some(0.0),
+        MAX_SITEMAPS_SEEN,
+        &Config::default(),
+        None,
+    );
     found.sort();
     assert_eq!(found, expected);
 }
@@ -476,17 +493,17 @@ fn test_subpage_filter_keeps_other_hosts_out() {
     );
     network.replace(Pages::new([("https://example.org/sitemap.xml".to_owned(), body)]).0);
     let found =
-        sitemap_search("https://example.org/blog", None, true, Some(0.0), MAX_SITEMAPS_SEEN, &Config::default());
+        sitemap_search("https://example.org/blog", None, true, Some(0.0), MAX_SITEMAPS_SEEN, &Config::default(), None);
     assert_eq!(found, ["https://www.example.org/blog/a"]);
 }
 
 #[test]
 fn test_lang_filter_before_cleaning() {
     let mut sitemap = object("https://www.sitemaps.org", "sitemaps.org", &[], Some("de"));
-    sitemap.handle_link("https://www.sitemaps.org/da/", None);
-    sitemap.handle_link("https://www.sitemaps.org/da/faq.html", None);
+    sitemap.handle_link("https://www.sitemaps.org/da/", None, false);
+    sitemap.handle_link("https://www.sitemaps.org/da/faq.html", None, false);
     assert!(sitemap.urls.is_empty());
-    sitemap.handle_link("https://www.sitemaps.org/de/faq.html", None);
+    sitemap.handle_link("https://www.sitemaps.org/de/faq.html", None, false);
     assert_eq!(sitemap.urls, ["https://www.sitemaps.org/de/faq.html"]);
 }
 
@@ -544,8 +561,15 @@ fn test_stop_guessing_after_a_sitemap_yields_links() {
         let (transport, requested) = Pages::new(map);
         network.replace(transport);
         network.log();
-        let found =
-            sitemap_search(&format!("{base}{start}"), None, false, Some(0.25), MAX_SITEMAPS_SEEN, &Config::default());
+        let found = sitemap_search(
+            &format!("{base}{start}"),
+            None,
+            false,
+            Some(0.25),
+            MAX_SITEMAPS_SEEN,
+            &Config::default(),
+            None,
+        );
         assert_eq!(found, expected.iter().map(|page| format!("{base}/{page}")).collect::<Vec<_>>(), "{maps:?}");
         let requested: Vec<String> =
             requested.lock().unwrap().iter().filter(|url| !url.ends_with("robots.txt")).cloned().collect();
@@ -557,10 +581,17 @@ fn test_stop_guessing_after_a_sitemap_yields_links() {
 #[test]
 fn test_whole() {
     let _network = Network::canned();
-    let found = sitemap_search("https://www.sitemaps.org", Some("de"), false, Some(0.0), 1, &Config::default());
+    let found = sitemap_search("https://www.sitemaps.org", Some("de"), false, Some(0.0), 1, &Config::default(), None);
     assert_eq!(found.len(), 8);
-    let found =
-        sitemap_search("https://www.sitemaps.org", Some("de"), false, Some(0.0), MAX_SITEMAPS_SEEN, &Config::default());
+    let found = sitemap_search(
+        "https://www.sitemaps.org",
+        Some("de"),
+        false,
+        Some(0.0),
+        MAX_SITEMAPS_SEEN,
+        &Config::default(),
+        None,
+    );
     assert_eq!(found.len(), 8);
 }
 
@@ -702,9 +733,268 @@ fn test_sleep_time_defaults_to_config() {
     config.set("SLEEP_TIME", "10");
     network.replace(Pages::new([("https://example.org/robots.txt".to_owned(), robots.clone())]).0);
     network.log();
-    sitemap_search("https://example.org", None, false, None, MAX_SITEMAPS_SEEN, &config);
+    sitemap_search("https://example.org", None, false, None, MAX_SITEMAPS_SEEN, &config, None);
     assert_eq!(network.waits(), [10.0]);
     network.replace(Pages::new([("https://example.org/robots.txt".to_owned(), robots)]).0);
-    sitemap_search("https://example.org", None, false, Some(0.5), MAX_SITEMAPS_SEEN, &config);
+    sitemap_search("https://example.org", None, false, Some(0.5), MAX_SITEMAPS_SEEN, &config, None);
     assert_eq!(network.waits(), [0.5]);
+}
+
+/// Sitemap entries as (location, lastmod) pairs, lastmod None for an undated entry.
+fn dated_entries(tag: &str, entries: &[(String, Option<&str>)], prefix: &str) -> String {
+    entries
+        .iter()
+        .map(|(location, lastmod)| {
+            let lastmod = lastmod.map(|day| format!("<{prefix}lastmod>{day}</{prefix}lastmod>")).unwrap_or_default();
+            format!("<{prefix}{tag}><{prefix}loc>{location}</{prefix}loc>{lastmod}</{prefix}{tag}>")
+        })
+        .collect()
+}
+
+const DATED: [(&str, Option<&str>); 6] = [
+    ("old", Some("2023-11-26")),
+    ("new", Some("2026-11-20T12:47:21+00:00")),
+    ("same-day", Some("2026-11-01")),
+    ("undated", None),
+    ("unreadable", Some("last week")),
+    ("partial", Some("2026-11")),
+];
+
+fn since() -> Option<chrono::NaiveDate> {
+    Some(trafilatura::sitemaps::parse_since("2026-11-01").unwrap())
+}
+
+#[test]
+fn test_parse_sitemap_since() {
+    // entries modified before `since` are skipped, undated and unreadable ones are kept
+    let url = "https://example.org/sitemap.xml";
+    for (namespace, prefix) in [
+        ("", ""),
+        (r#" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9""#, ""),
+        (r#" xmlns:sm="http://www.google.com/schemas/sitemap/0.84""#, "sm:"),
+    ] {
+        for index in [false, true] {
+            let (root, tag, ext) = if index { ("sitemapindex", "sitemap", ".xml") } else { ("urlset", "url", "") };
+            let entries: Vec<(String, Option<&str>)> =
+                DATED.iter().map(|(name, lastmod)| (format!("https://example.org/{name}{ext}"), *lastmod)).collect();
+            let content =
+                format!("<{prefix}{root}{namespace}>{}</{prefix}{root}>", dated_entries(tag, &entries, prefix));
+            let expected: Vec<String> = ["new", "partial", "same-day", "undated", "unreadable"]
+                .iter()
+                .map(|name| format!("https://example.org/{name}{ext}"))
+                .collect();
+            assert_eq!(parse_sitemap(&content, url, None, false, since()), expected, "{namespace} {index}");
+            assert_eq!(parse_sitemap(&content, url, None, false, None).len(), DATED.len(), "{namespace} {index}");
+        }
+    }
+}
+
+#[test]
+fn test_parse_sitemap_since_applies_to_hreflang_links() {
+    let entry = "<url><loc>https://example.org/en/a</loc>\
+                 <xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://example.org/en/a\"/>\
+                 <xhtml:link rel=\"alternate\" hreflang=\"en-gb\" href=\"https://example.org/en-gb/a\"/>\
+                 <xhtml:link rel=\"alternate\" hreflang=\"de\" href=\"https://example.org/de/a\"/>\
+                 <xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://example.org/a\"/>\
+                 </url>";
+    for (lastmod, target_lang, expected) in [
+        ("2026-11-20", Some("de"), vec!["https://example.org/de/a"]),
+        ("2026-11-20", None, vec!["https://example.org/en/a"]),
+        ("2023-11-26", Some("de"), vec![]),
+        ("2023-11-26", None, vec![]),
+    ] {
+        let dated = entry.replace("</url>", &format!("<lastmod>{lastmod}</lastmod></url>"));
+        let content = format!(
+            r#"<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">{dated}</urlset>"#
+        );
+        let found = parse_sitemap(&content, "https://example.org/sitemap.xml", target_lang, false, since());
+        assert_eq!(found, expected, "{lastmod} {target_lang:?}");
+    }
+}
+
+#[test]
+fn test_parse_sitemap_since_keeps_txt_and_loose_locations() {
+    let txt = "https://example.org/a\nhttps://example.org/b";
+    assert_eq!(
+        parse_sitemap(txt, "https://example.org/sitemap.txt", None, false, since()),
+        ["https://example.org/a", "https://example.org/b"]
+    );
+    let loose = "<urlset><loc>https://example.org/loose</loc><lastmod>2020-01-01</lastmod></urlset>";
+    assert_eq!(
+        parse_sitemap(loose, "https://example.org/sitemap.xml", None, false, since()),
+        ["https://example.org/loose"]
+    );
+}
+
+#[test]
+fn test_since_must_be_an_iso_date() {
+    // the fork checks the date inside parse_sitemap and sitemap_search, before any request; here
+    // the caller reads it with parse_since, which refuses it
+    for since in ["01/11/2026", "2026-11", "", "yesterday"] {
+        assert!(trafilatura::sitemaps::parse_since(since).is_err(), "{since}");
+    }
+    assert!(trafilatura::sitemaps::parse_since("2026-11-01").is_ok());
+}
+
+#[test]
+fn test_sitemap_search_since() {
+    let network = Network::canned();
+    let base = "https://example.org";
+    let index_or_set = |entries: &[(&str, Option<&str>)]| {
+        let (root, tag) = if entries[0].0.ends_with(".xml") { ("sitemapindex", "sitemap") } else { ("urlset", "url") };
+        let entries: Vec<(String, Option<&str>)> =
+            entries.iter().map(|(location, lastmod)| (format!("{base}/{location}"), *lastmod)).collect();
+        format!("<{root}>{}</{root}>", dated_entries(tag, &entries, ""))
+    };
+    type Map<'a> = Vec<(&'a str, Vec<(&'a str, Option<&'a str>)>)>;
+    let cases: Vec<(&str, Map, Vec<&str>, Vec<&str>)> = vec![
+        // old child sitemaps of an index are not downloaded
+        (
+            "",
+            vec![
+                ("sitemap.xml", vec![("part-a.xml", Some("2023-11-26")), ("part-b.xml", Some("2026-11-20"))]),
+                ("part-b.xml", vec![("b", None)]),
+            ],
+            vec!["sitemap.xml", "part-b.xml"],
+            vec!["b"],
+        ),
+        // a guessed sitemap with old entries only counts as found
+        (
+            "",
+            vec![("sitemap.xml", vec![("a", Some("2023-11-26"))]), ("sitemap.xml.gz", vec![("b", None)])],
+            vec!["sitemap.xml"],
+            vec![],
+        ),
+        // old entries outside the subpage do not count, a later guess has a recent one inside
+        (
+            "/blog",
+            vec![
+                ("sitemap.xml", vec![("news/a", Some("2023-11-26"))]),
+                ("sitemap.xml.gz", vec![("blog/b", Some("2026-11-20"))]),
+            ],
+            vec!["sitemap.xml", "sitemap.xml.gz"],
+            vec!["blog/b"],
+        ),
+        // old entries inside the subpage do count
+        (
+            "/blog",
+            vec![
+                ("sitemap.xml", vec![("blog/a", Some("2023-11-26"))]),
+                ("sitemap.xml.gz", vec![("blog/b", Some("2026-11-20"))]),
+            ],
+            vec!["sitemap.xml"],
+            vec![],
+        ),
+    ];
+    for (start, maps, fetched, expected) in cases {
+        let map: Vec<(String, String)> =
+            maps.iter().map(|(path, entries)| (format!("{base}/{path}"), index_or_set(entries))).collect();
+        let (transport, requested) = Pages::new(map);
+        network.replace(transport);
+        let found = sitemap_search(
+            &format!("{base}{start}"),
+            None,
+            false,
+            Some(0.0),
+            MAX_SITEMAPS_SEEN,
+            &Config::default(),
+            since(),
+        );
+        let expected: Vec<String> = expected.iter().map(|page| format!("{base}/{page}")).collect();
+        assert_eq!(found, expected, "{start} {fetched:?}");
+        let requests: Vec<String> =
+            requested.lock().unwrap().iter().filter(|url| !url.ends_with("robots.txt")).cloned().collect();
+        let fetched: Vec<String> = fetched.iter().map(|path| format!("{base}/{path}")).collect();
+        assert_eq!(requests, fetched, "{start}");
+    }
+}
+
+const URLSET: &str = r#"<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.org/a</loc></url></urlset>"#;
+const RSS_FEED: &str = "<rss version=\"2.0\"><channel><title>Example</title><link>https://example.org/</link>\
+    <item><title>Post</title><link>https://example.org/b</link>\
+    <description>https://example.org/ignore</description></item></channel></rss>";
+const ATOM_FEED: &str = "<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>Example</title>\
+    <link href=\"https://example.org/feed/atom\" rel=\"self\"/>\
+    <entry><title>Post</title>\
+    <link href=\"https://example.org/b\" rel=\"alternate\"/>\
+    <link rel=\"replies\" href=\"https://example.org/b/comments\"/>\
+    </entry></feed>";
+const RDF_FEED: &str = "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns=\"http://purl.org/rss/1.0/\">\
+    <channel rdf:about=\"https://example.org/feed.rdf\"><title>Example</title><link>https://example.org/</link>\
+    <description>https://example.org/ignore</description>\
+    <items><rdf:Seq><rdf:li rdf:resource=\"https://example.org/skip\"/></rdf:Seq></items></channel>\
+    <item rdf:about=\"https://example.org/b\"><title>Post</title><link>https://example.org/b</link></item>\
+    </rdf:RDF>";
+const PREFIXES: [&str; 3] = ["\u{feff}", "<!-- generator -->", "\u{feff}<!-- generator -->"];
+
+#[test]
+fn test_leading_comment_before_sitemap() {
+    // a comment or a BOM before the root element does not make an XML sitemap implausible
+    let index = "<sitemapindex><sitemap><loc>https://example.org/part.xml</loc></sitemap></sitemapindex>";
+    for prefix in PREFIXES {
+        let url = "https://example.org/sitemap.xml";
+        assert_eq!(parse_sitemap(&format!("{prefix}{URLSET}"), url, None, false, None), ["https://example.org/a"]);
+        assert_eq!(
+            parse_sitemap(&format!("{prefix}{index}"), url, None, false, None),
+            ["https://example.org/part.xml"]
+        );
+    }
+}
+
+#[test]
+fn test_feed_listed_as_sitemap() {
+    // RSS, Atom and RDF documents listed as sitemaps yield their page links
+    for body in [RSS_FEED, ATOM_FEED, RDF_FEED] {
+        for prefix in PREFIXES {
+            let found = parse_sitemap(&format!("{prefix}{body}"), "https://example.org/feed.xml", None, false, None);
+            assert_eq!(found, ["https://example.org/b"], "{prefix:?} {body}");
+        }
+    }
+}
+
+#[test]
+fn test_html_page_after_long_comment_is_not_a_sitemap() {
+    // an HTML page stays rejected when a long comment hides the <html> tag from the first 150 characters
+    let page = format!("<!-- {} --><html><body><a href='https://example.org/a'>x</a></body></html>", "x".repeat(200));
+    assert!(parse_sitemap(&page, "https://example.org/sitemap", None, false, None).is_empty());
+}
+
+#[test]
+fn test_robots_leading_bom() {
+    // a leading BOM does not hide a Sitemap line
+    for robots in [
+        "\u{feff}Sitemap: https://example.org/s.xml",
+        "\u{feff}sitemap: /s.xml",
+        "\u{feff}Sitemap: https://example.org/s.xml # note\r\n",
+    ] {
+        assert_eq!(
+            extract_robots_sitemaps(Some(robots), "https://example.org", &Config::default()),
+            ["https://example.org/s.xml"],
+            "{robots:?}"
+        );
+    }
+}
+
+#[test]
+fn test_downloaded_sitemap_with_leading_comment() {
+    // sitemap_search keeps a sitemap whose download starts with a comment
+    let network = Network::canned();
+    let url = "https://example.org/sitemap.xml";
+    network.replace(Pages::new(pages(&[(url, format!("<!-- generator -->{URLSET}"))])).0);
+    assert_eq!(search(url), ["https://example.org/a"]);
+}
+
+#[test]
+fn test_robots_feed_is_read() {
+    // a feed URL published in robots.txt is parsed as a feed, not as an empty sitemap
+    let network = Network::canned();
+    let feed_url = "https://example.org/feed/rss";
+    for body in [RSS_FEED, ATOM_FEED, RDF_FEED] {
+        let map = pages(&[
+            ("https://example.org/robots.txt", format!("\u{feff}Sitemap: {feed_url}\n")),
+            (feed_url, format!("<!-- generator -->{body}")),
+        ]);
+        network.replace(Pages::new(map).0);
+        assert_eq!(search("https://example.org/"), ["https://example.org/b"], "{body}");
+    }
 }

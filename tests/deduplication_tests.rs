@@ -357,3 +357,25 @@ fn test_dedup_counted_once_per_extraction() {
         assert_eq!(lru.get(&a.split_whitespace().collect::<Vec<_>>().join(" ")), 4, "{id}");
     }
 }
+
+#[test]
+fn test_lrucache_threads() {
+    // increments on shared keys from several threads lose no count; the fork shortens the thread
+    // switch interval so that a missing lock shows, threads run in parallel here
+    let lru = LruCache::new(8).unwrap();
+    let (keys, threads, rounds) = (["a", "b", "c"], 8, 300);
+    let barrier = std::sync::Barrier::new(threads);
+    std::thread::scope(|scope| {
+        for _ in 0..threads {
+            scope.spawn(|| {
+                barrier.wait();
+                for _ in 0..rounds {
+                    for key in keys {
+                        lru.increment(key);
+                    }
+                }
+            });
+        }
+    });
+    assert_eq!(keys.map(|key| lru.get(key)), [(threads * rounds) as i64; 3]);
+}

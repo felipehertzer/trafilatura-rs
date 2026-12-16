@@ -565,12 +565,27 @@ fn md_link(text: &str, url: Option<&str>, image: bool) -> String {
     });
     let prefix = if image { "!" } else { "" };
     let Some(url) = url else { return format!("{prefix}[{escaped}]") };
-    let safe = if url.contains([' ', '<', '>', '(', ')']) {
+    format!("{prefix}[{escaped}]({})", md_dest(url))
+}
+
+/// A Markdown link destination, in angle brackets when it holds spaces or parentheses: a
+/// backslash and the brackets escaped, so that one in the URL does not end it early.
+fn md_dest(url: &str) -> String {
+    if url.contains([' ', '<', '>', '(', ')']) {
         format!("<{}>", url.replace('\\', "\\\\").replace('<', "\\<").replace('>', "\\>"))
     } else {
         url.to_owned()
-    };
-    format!("{prefix}[{escaped}]({safe})")
+    }
+}
+
+/// The numbered reference link definitions: `[1]: https://example.org/`, one a line.
+pub fn format_references(references: &[String]) -> String {
+    references
+        .iter()
+        .enumerate()
+        .map(|(index, url)| format!("[{}]: {}", index + 1, md_dest(url)))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn consumes_inline_children(dom: &Dom, element: Node) -> bool {
@@ -593,7 +608,12 @@ fn image_markup(dom: &Dom, element: Node, include_formatting: bool) -> String {
 }
 
 /// The text of an element and of its inline children.
-fn collect_inline_text(dom: &mut Dom, element: Node, include_formatting: bool) -> String {
+fn collect_inline_text(
+    dom: &mut Dom,
+    element: Node,
+    include_formatting: bool,
+    references: &mut Option<Vec<String>>,
+) -> String {
     let mut parts: Vec<String> =
         dom.text(element).filter(|text| !text.is_empty()).map(str::to_owned).into_iter().collect();
     for child in dom.children(element).to_vec() {
@@ -603,7 +623,7 @@ fn collect_inline_text(dom: &mut Dom, element: Node, include_formatting: bool) -
         } else if tag == "lb" {
             parts.push("\n".to_owned());
         } else if INLINE_FORMATTABLE.contains(&tag.as_str()) {
-            parts.push(replace_element_text(dom, child, include_formatting, false));
+            parts.push(element_text(dom, child, include_formatting, false, references));
         } else if let Some(text) = dom.text(child).filter(|text| !text.is_empty()) {
             // a structural tag in an inline one (malformed input)
             parts.push(text.to_owned());
@@ -662,9 +682,20 @@ fn escape_cell(text: &str, in_cell: bool) -> String {
 /// The element's own text (its inline children for an inline one), with its Markdown; the tail
 /// is the caller's.
 pub fn replace_element_text(dom: &mut Dom, element: Node, include_formatting: bool, in_cell: bool) -> String {
+    element_text(dom, element, include_formatting, in_cell, &mut None)
+}
+
+/// `replace_element_text`, links written as numbered references with a table of their targets.
+fn element_text(
+    dom: &mut Dom,
+    element: Node,
+    include_formatting: bool,
+    in_cell: bool,
+    references: &mut Option<Vec<String>>,
+) -> String {
     let tag = dom.tag(element).to_owned();
     let mut elem_text = if consumes_inline_children(dom, element) {
-        collect_inline_text(dom, element, include_formatting)
+        collect_inline_text(dom, element, include_formatting, references)
     } else {
         dom.text_or_empty(element).to_owned()
     };
@@ -712,7 +743,21 @@ pub fn replace_element_text(dom: &mut Dom, element: Node, include_formatting: bo
         let stripped = elem_text.trim().to_owned();
         if !stripped.is_empty() {
             let target = dom.get(element, "target").filter(|target| !target.is_empty());
-            let link = md_link(&stripped, target, false);
+            let link = match (references.as_mut(), target) {
+                (None, target) => md_link(&stripped, target, false),
+                // a numbered reference: the number of the target's first use
+                (Some(references), Some(target)) => {
+                    let number = match references.iter().position(|known| known == target) {
+                        Some(index) => index + 1,
+                        None => {
+                            references.push(target.to_owned());
+                            references.len()
+                        }
+                    };
+                    format!("{}[{number}]", md_link(&stripped, None, false))
+                }
+                (Some(_), None) => stripped.clone(),
+            };
             elem_text = elem_text.replacen(&stripped, &link, 1);
         }
     }
@@ -794,6 +839,7 @@ fn process_element(
     include_formatting: bool,
     context: Context,
     positions: &mut HashMap<Node, usize>,
+    references: &mut Option<Vec<String>>,
 ) {
     let Context { in_cell, in_item, quote_body } = context;
     let tag = dom.tag(element).to_owned();
@@ -805,7 +851,7 @@ fn process_element(
         && !quote_body
         && dom.get(element, "rend") != Some("pre")
     {
-        process_quote(dom, element, out, positions);
+        process_quote(dom, element, out, positions, references);
         return;
     }
     let in_cell = in_cell || tag == "cell";
@@ -834,7 +880,7 @@ fn process_element(
     }
     // a text of spaces only would split the marker from the content
     if renders_inline && (tag != "item" || consumes_children || text_chars_test(dom.text(element))) {
-        let text = replace_element_text(dom, element, include_formatting, in_cell);
+        let text = element_text(dom, element, include_formatting, in_cell, references);
         out.push(escape_cell(&text, in_cell));
     } else if include_formatting && tag == "head" && !in_cell && !dom.is_empty(element) {
         // a heading that starts with an inline child still needs its prefix
@@ -847,7 +893,7 @@ fn process_element(
     if !consumes_children {
         for child in dom.children(element).to_vec() {
             let context = Context { in_cell, in_item, quote_body: false };
-            process_element(dom, child, out, include_formatting, context, positions);
+            process_element(dom, child, out, include_formatting, context, positions, references);
         }
     }
     if !renders_inline {
@@ -895,14 +941,21 @@ fn process_element(
 }
 
 /// A quote on its own, each of its lines marked with '>', its tail after it.
-fn process_quote(dom: &mut Dom, element: Node, out: &mut Vec<String>, positions: &mut HashMap<Node, usize>) {
+fn process_quote(
+    dom: &mut Dom,
+    element: Node,
+    out: &mut Vec<String>,
+    positions: &mut HashMap<Node, usize>,
+    references: &mut Option<Vec<String>>,
+) {
     if !matches!(last_char(out), "\n" | "") {
         out.push("\n".to_owned());
     }
     let tail = dom.tail(element).map(str::to_owned);
     dom.set_tail(element, None);
     let mut quoted = Vec::new();
-    process_element(dom, element, &mut quoted, true, Context { quote_body: true, ..Context::default() }, positions);
+    let context = Context { quote_body: true, ..Context::default() };
+    process_element(dom, element, &mut quoted, true, context, positions, references);
     dom.set_tail(element, tail);
     // the line rules of sanitize: empty lines go, a paragraph break is a bare '>'
     let mut lines: Vec<String> = Vec::new();
@@ -923,6 +976,17 @@ fn process_quote(dom: &mut Dom, element: Node, out: &mut Vec<String>, positions:
 
 /// The tree as plain text, or Markdown with `include_formatting`; "" for no tree.
 pub fn xml_to_text(dom: &mut Dom, tree: Option<Node>, include_formatting: bool) -> String {
+    xml_to_text_with(dom, tree, include_formatting, &mut None)
+}
+
+/// `xml_to_text`, with a table of reference targets (`Some`): its links written as numbered
+/// references, the targets of their first use added to the table.
+pub fn xml_to_text_with(
+    dom: &mut Dom,
+    tree: Option<Node>,
+    include_formatting: bool,
+    references: &mut Option<Vec<String>>,
+) -> String {
     let Some(tree) = tree else { return String::new() };
     // double-encoded prose decoded before the Markdown escaping, on a copy
     let copy = dom.deep_copy(tree);
@@ -949,7 +1013,7 @@ pub fn xml_to_text(dom: &mut Dom, tree: Option<Node>, include_formatting: bool) 
     }
     let mut out = Vec::new();
     let mut positions = HashMap::new();
-    process_element(dom, copy, &mut out, include_formatting, Context::default(), &mut positions);
+    process_element(dom, copy, &mut out, include_formatting, Context::default(), &mut positions, references);
     sanitize(&out.concat(), true, false).unwrap_or_default()
 }
 

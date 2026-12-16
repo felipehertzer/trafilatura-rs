@@ -1893,6 +1893,55 @@ fn images_relative_to_page() {
 }
 
 #[test]
+fn links_reference_format() {
+    // numbered links: [text][n] references, the definitions appended each once
+    let doc = "<html><body><article><p>See <a href=\"https://a.org/x\">one</a>, \
+               <a href=\"https://b.org/y z\">two</a>, <a>plain</a> and \
+               <a href=\"https://a.org/x\">one again</a>.</p></article></body></html>";
+    let expected =
+        "See [one][1], [two][2], plain and [one again][1].\n\n[1]: https://a.org/x\n[2]: <https://b.org/y z>";
+    for format in [Format::Markdown, Format::Txt] {
+        let result = zero(doc, |args| {
+            args.output_format = format;
+            args.link_references = true;
+        });
+        assert_eq!(result.as_deref(), Some(expected), "{format:?}");
+    }
+}
+
+#[test]
+fn links_reference_preserves_inline() {
+    // links without references stay inline; the fork's invalid values (a string, a number) cannot
+    // be given to a flag
+    let doc = "<html><body><article><p>Read <a href=\"https://a.org/x\">one</a>.</p></article></body></html>";
+    let result = zero(doc, |args| {
+        args.output_format = Format::Markdown;
+        args.include_links = true;
+    });
+    assert_eq!(result.as_deref(), Some("Read [one](https://a.org/x)."));
+}
+
+#[test]
+fn links_reference_block_wrapper() {
+    // links wrapping blocks, which do not render, take no reference number
+    let doc = "<html><body><article>\
+               <p>Read the <a href=\"https://a.org/\">first link</a> here.</p>\
+               <a href=\"https://b.org/\"><p><b>Book a demo</b> to see the platform.</p></a>\
+               <p>Read the <a href=\"https://c.org/\">third link</a> here.</p>\
+               </article></body></html>";
+    let result = zero(doc, |args| {
+        args.output_format = Format::Markdown;
+        args.link_references = true;
+    });
+    assert_eq!(
+        result.as_deref(),
+        Some(
+            "Read the [first link][1] here.\n\n\nRead the [third link][2] here.\n\n[1]: https://a.org/\n[2]: https://c.org/"
+        )
+    );
+}
+
+#[test]
 fn links_javascript_target() {
     // javascript: targets are dropped, the link text stays (#1203)
     let text = "Some text for the article body. ".repeat(10);
@@ -3004,6 +3053,51 @@ fn overall_discard_legacy_tokens() {
     // players, "now playing" widgets and print bars that the substring used to catch
     for class in ["video-js vjs-default-skin", "now-playing", "Now_Playing", "NowPlaying", "tupian_dayin"] {
         assert!(xpath_hits(discard, &format!("class=\"{class}\""), "div"), "{class}");
+    }
+}
+
+#[test]
+fn overall_discard_attribute_rules() {
+    // the discard rules keep their XPath semantics: @id|@class and @id|@style test only the
+    // attribute written first, @role is matched after translate(@role, 'N', 'n'), and the
+    // boilerplate rule only applies to div, p, section, span etc.
+    let discard = &trafilatura::xpaths::OVERALL_DISCARD_XPATH;
+    let discarded = |attrs: &str, tag: &str| xpath_hits(discard, attrs, tag);
+    assert!(discarded("class=\"reply-box\" id=\"x\"", "div"));
+    assert!(!discarded("id=\"x\" class=\"reply-box\"", "div"));
+    assert!(discarded("id=\"hidden-box\" style=\"color:red\"", "div"));
+    assert!(!discarded("style=\"color:red\" id=\"hidden-box\"", "div"));
+    assert!(discarded("style=\"display: none\"", "div"));
+    assert!(discarded("aria-hidden=\"true\"", "div"));
+    assert!(discarded("role=\"mainNav\"", "div"));
+    assert!(!discarded("role=\"mainNav\"", "article"));
+    assert!(discarded("class=\"sidebar\"", "section"));
+    assert!(!discarded("class=\"sidebar\"", "article"));
+    let mut dom = Dom::new();
+    let root = xml_body(&mut dom, "<html><body><!-- c --><?pi x?><div class='footer'><p>t</p></div></body></html>");
+    let classes: Vec<String> = discard
+        .iter()
+        .flat_map(|expression| expression.select(&dom, root))
+        .map(|elem| dom.get_or_empty(elem, "class").to_owned())
+        .collect();
+    assert_eq!(classes, ["footer"]);
+}
+
+#[test]
+fn min_output_size_with_comments() {
+    // a document is discarded only if both its text and its comments are below their minimum
+    let page = "<html><body><article><p>Short main text.</p></article>\
+                <div id=\"comments\"><p>A reader comment that is long enough to count as comments text.</p></div>\
+                </body></html>";
+    for (include_comments, min_comm_size, kept) in [(true, "1", true), (false, "1", false), (true, "1000", false)] {
+        let mut config = Config::default();
+        config.set("MIN_OUTPUT_SIZE", "100");
+        config.set("MIN_OUTPUT_COMM_SIZE", min_comm_size);
+        let result = common::extract(page, |args| {
+            args.include_comments = include_comments;
+            args.config = Some(config);
+        });
+        assert_eq!(result.is_some(), kept, "{include_comments} {min_comm_size}");
     }
 }
 

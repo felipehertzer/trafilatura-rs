@@ -2,14 +2,16 @@
 //! downloaded in parallel.
 //!
 //! Requests go through a transport: the network by default (ureq), or what `set_transport` gives
-//! (canned responses in tests). On the network: the settings' user agents (one at random) and
-//! cookies (a Netscape cookie file before a fixed cookie), transient statuses retried with
-//! backoff, at most MAX_REDIRECTS redirects, the decoded body capped at MAX_FILE_SIZE, an SSL
-//! failure retried once without verification (INSECURE_SSL_FALLBACK), and with SSRF_PROTECTION
-//! no connection to an address that is not public. A SOCKS or HTTP proxy is taken from the
-//! `http_proxy` environment variable.
+//! (canned responses in tests); a transport makes one GET or HEAD request. Around it, for both:
+//! transient statuses retried with backoff (or as Retry-After asks), MAX_STATUS_RETRIES times, and
+//! an SSL failure retried once without verification (INSECURE_SSL_FALLBACK). On the network: the
+//! settings' user agents (one at random) and cookies (a Netscape cookie file before a fixed
+//! cookie), at most MAX_REDIRECTS redirects, one read retry, the decoded body of a GET capped at
+//! MAX_FILE_SIZE, and with SSRF_PROTECTION no connection to an address that is not public. A
+//! SOCKS or HTTP proxy is taken from the `http_proxy` environment variable.
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::io::Read;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::sync::{Arc, LazyLock, Mutex, RwLock};
@@ -27,6 +29,8 @@ pub const USER_AGENT: &str = "trafilatura/2.4.0 (+https://github.com/adbar/trafi
 pub const ACCEPT_ENCODING: &str = "gzip,deflate,br,zstd";
 /// The statuses retried (unofficial ones included).
 pub const FORCE_STATUS: &[u16] = &[429, 499, 500, 502, 503, 504, 509, 520, 521, 522, 523, 524, 525, 526, 527, 530, 598];
+/// The retries of a transient status, at most.
+pub const MAX_STATUS_RETRIES: usize = 2;
 /// The longest backoff and Retry-After wait, in seconds.
 pub const MAX_BACKOFF: f64 = 30.0;
 
@@ -84,12 +88,13 @@ impl Response {
 #[derive(Debug)]
 pub struct SslRetry(pub String);
 
-/// Where requests go.
+/// Where requests go: one request each.
 pub trait Transport: Send + Sync {
     /// The response to a GET, None on failure; an SSL failure with verification on is told apart.
     fn send(&self, url: &str, no_ssl: bool, config: &Config) -> Result<Option<Response>, SslRetry>;
-    /// Whether a HEAD request (following redirects) gets a status below 400.
-    fn is_live(&self, url: &str, config: &Config) -> bool;
+    /// The response to a HEAD request without a body, as `send` (a redirect chain used up gives its
+    /// last redirect).
+    fn head(&self, url: &str, no_ssl: bool, config: &Config) -> Result<Option<Response>, SslRetry>;
     /// Wait between two requests to a site.
     fn pause(&self, seconds: f64) {
         if seconds > 0.0 {
@@ -444,91 +449,38 @@ enum Spent {
     /// Another failure, such as a failed TLS handshake.
     Other,
     Redirect,
-    /// A transient status.
-    Status,
 }
 
-/// The retries left to a request, counted as urllib3's `Retry` counts them: one total for all,
-/// some kinds with a count of their own (None: only the total counts), the attempts spent.
+/// The retries left to a request, counted as urllib3's `Retry` counts them (no total): no
+/// connect or other retry, one immediate read retry, MAX_REDIRECTS redirects. Statuses are
+/// retried around the transport (`send_request`).
 #[derive(Clone, Debug)]
 struct Retries {
-    total: i64,
-    connect: Option<i64>,
-    read: Option<i64>,
-    redirect: Option<i64>,
-    other: Option<i64>,
-    backoff_factor: f64,
-    /// Whether each attempt spent was a redirect.
-    history: Vec<bool>,
+    connect: i64,
+    read: i64,
+    redirect: i64,
+    other: i64,
 }
 
 impl Retries {
-    /// For a download: MAX_REDIRECTS in all and for redirects, one read retry, no connect or
-    /// other retry, a backoff of DOWNLOAD_TIMEOUT / 2.
-    fn for_download(config: &Config) -> Retries {
-        let max_redirects = config_int(config, "MAX_REDIRECTS", 2);
-        Retries {
-            total: max_redirects,
-            connect: Some(0),
-            read: Some(1),
-            redirect: Some(max_redirects),
-            other: Some(0),
-            backoff_factor: config_int(config, "DOWNLOAD_TIMEOUT", 30) as f64 / 2.0,
-            history: Vec::new(),
-        }
-    }
-
-    /// For a liveness check: MAX_REDIRECTS in all, one read retry, no connect retry, a backoff
-    /// of 1 second.
-    fn for_check(config: &Config) -> Retries {
-        Retries {
-            total: config_int(config, "MAX_REDIRECTS", 2),
-            connect: Some(0),
-            read: Some(1),
-            redirect: None,
-            other: None,
-            backoff_factor: 1.0,
-            history: Vec::new(),
-        }
+    fn new(config: &Config) -> Retries {
+        Retries { connect: 0, read: 1, redirect: config_int(config, "MAX_REDIRECTS", 2), other: 0 }
     }
 
     /// Spend an attempt; whether retries are left.
     fn spend(&mut self, spent: Spent) -> bool {
-        self.total -= 1;
-        let count = match spent {
-            Spent::Connect => &mut self.connect,
-            Spent::Read => &mut self.read,
-            Spent::Other => &mut self.other,
-            Spent::Redirect => &mut self.redirect,
-            Spent::Status => &mut None,
-        };
-        if let Some(count) = count {
-            *count -= 1;
+        match spent {
+            Spent::Connect => self.connect -= 1,
+            Spent::Read => self.read -= 1,
+            Spent::Other => self.other -= 1,
+            Spent::Redirect => self.redirect -= 1,
         }
-        self.history.push(spent == Spent::Redirect);
         // a count at 0 is not exhausted, one below is
-        [Some(self.total), self.connect, self.read, self.redirect, self.other]
+        [self.connect, self.read, self.redirect, self.other]
             .into_iter()
-            .flatten()
             .filter(|count| *count != 0)
             .min()
             .is_none_or(|least| least >= 0)
-    }
-
-    /// Whether a status is retried: a transient one, or 413, 429 or 503 with a Retry-After header
-    /// while the total allows.
-    fn retries_status(&self, status: u16, has_retry_after: bool) -> bool {
-        FORCE_STATUS.contains(&status) || (self.total != 0 && has_retry_after && [413, 429, 503].contains(&status))
-    }
-
-    /// The backoff after the failures since the last redirect: none after the first, then the
-    /// factor doubled each time, capped.
-    fn backoff(&self) -> f64 {
-        let consecutive = self.history.iter().rev().take_while(|redirect| !**redirect).count();
-        if consecutive <= 1 {
-            return 0.0;
-        }
-        (self.backoff_factor * 2f64.powi(consecutive as i32 - 1)).clamp(0.0, MAX_BACKOFF)
     }
 }
 
@@ -558,10 +510,14 @@ fn classify(error: &ureq::Error) -> Spent {
 }
 
 /// The seconds a Retry-After header asks for (a number of seconds or an HTTP date), at least 0
-/// and at most MAX_BACKOFF; None for a value that is neither.
+/// and at most MAX_BACKOFF; None for a value that is neither, or a number past Python's 4300
+/// digits.
 fn retry_after_seconds(value: &str) -> Option<f64> {
     let trimmed = value.trim_matches(crate::utils::py_isspace);
     let seconds = if !trimmed.is_empty() && trimmed.bytes().all(|byte| byte.is_ascii_digit()) {
+        if trimmed.len() > 4300 {
+            return None;
+        }
         trimmed.parse::<f64>().ok()?
     } else {
         let now = std::time::SystemTime::now()
@@ -771,6 +727,63 @@ fn is_same_host(url: &str, other: &str) -> bool {
     origin(url).is_some_and(|known| origin(other) == Some(known))
 }
 
+/// A component of a URL percent-encoded as urllib3 sends it: the bytes outside `allowed` and the
+/// unreserved characters escaped, a '%' kept only when every '%' starts an escape (escapes in
+/// capitals).
+fn encode_invalid_chars(component: &str, allowed: &str) -> String {
+    let bytes = component.as_bytes();
+    let is_escape =
+        |at: usize| bytes.len() > at + 2 && bytes[at + 1].is_ascii_hexdigit() && bytes[at + 2].is_ascii_hexdigit();
+    let percents = bytes.iter().filter(|byte| **byte == b'%').count();
+    let escapes = (0..bytes.len()).filter(|at| bytes[*at] == b'%' && is_escape(*at)).count();
+    let encoded = percents == escapes;
+    let mut out = String::with_capacity(component.len());
+    let mut at = 0;
+    while at < bytes.len() {
+        let byte = bytes[at];
+        if encoded && byte == b'%' {
+            out.push('%');
+            out.push_str(&component[at + 1..at + 3].to_uppercase());
+            at += 3;
+            continue;
+        }
+        if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) || (byte < 128 && allowed.as_bytes().contains(&byte))
+        {
+            out.push(byte as char);
+        } else {
+            let _ = write!(out, "%{byte:02X}");
+        }
+        at += 1;
+    }
+    out
+}
+
+/// The characters a path keeps as they are (sub-delims, ':', '@', '/'); a query and a fragment
+/// keep '?' too.
+const PATH_CHARS: &str = "!$&'()*+,;=:@/";
+const QUERY_CHARS: &str = "!$&'()*+,;=:@/?";
+
+/// The URL a request goes to, as urllib3 makes it: the dot segments of an HTTP path removed, the
+/// path (a slash when empty) and the query percent-encoded, no fragment; and the request URI.
+fn request_target(url: &str) -> (String, String) {
+    let Some(parts) = crate::urls::split_components(url) else { return (url.to_owned(), "/".to_owned()) };
+    let scheme = parts.scheme.clone().unwrap_or_default().to_lowercase();
+    let mut path = parts.path.clone();
+    if matches!(scheme.as_str(), "http" | "https" | "") && !path.is_empty() {
+        path = crate::urls::remove_dot_segments(&path);
+    }
+    let mut path = encode_invalid_chars(&path, PATH_CHARS);
+    if path.is_empty() {
+        path.push('/');
+    }
+    let mut uri = path.clone();
+    if let Some(query) = &parts.query {
+        uri = format!("{uri}?{}", encode_invalid_chars(query, QUERY_CHARS));
+    }
+    let target = crate::urls::Components { path: String::new(), query: None, fragment: None, ..parts }.unsplit();
+    (format!("{target}{uri}"), uri)
+}
+
 /// The headers not sent to another host after a redirect.
 const DROPPED_ON_REDIRECT: [&str; 3] = ["cookie", "authorization", "proxy-authorization"];
 
@@ -793,8 +806,8 @@ impl Network {
     }
 
     /// A GET (or HEAD) with redirects followed from the hop that sends them and failures retried
-    /// as `retries` allows: a status retry waits as Retry-After asks, or the backoff. Retries
-    /// running out on a redirect give the redirect with `keep_redirect`, a failure otherwise.
+    /// as `retries` allows, at once. Retries running out on a redirect give the redirect with
+    /// `keep_redirect`, a failure otherwise.
     fn exchange(
         &self,
         url: &str,
@@ -808,8 +821,10 @@ impl Network {
         let mut headers = determine_headers(config, Some(url));
         let mut current = url.to_owned();
         let mut head = head;
+        let mut redirected = false;
         loop {
-            let mut request = if head { agent.head(&current) } else { agent.get(&current) };
+            let (target, uri) = request_target(&current);
+            let mut request = if head { agent.head(&target) } else { agent.get(&target) };
             for (name, value) in &headers {
                 request = request.header(name.as_str(), value.as_str());
             }
@@ -824,34 +839,15 @@ impl Network {
                             Exchange::Failed
                         };
                     }
-                    self.wait(retries.backoff());
                     continue;
                 }
             };
             let status = response.status().as_u16();
-            let header = |name: &str| {
-                response
-                    .headers()
-                    .get(name)
-                    .map(|value| value.as_bytes().iter().map(|&byte| byte as char).collect::<String>())
-            };
-            let retry_after = header("retry-after");
-            if retries.retries_status(status, retry_after.as_deref().is_some_and(|value| !value.is_empty())) {
-                if !retries.spend(Spent::Status) {
-                    return Exchange::Failed;
-                }
-                drop(response);
-                let asked = match retry_after {
-                    Some(value) => match retry_after_seconds(&value) {
-                        Some(seconds) => seconds,
-                        None => return Exchange::Failed,
-                    },
-                    None => 0.0,
-                };
-                self.wait(if asked > 0.0 { asked } else { retries.backoff() });
-                continue;
-            }
-            let location = header("location").filter(|location| !location.is_empty());
+            let location = response
+                .headers()
+                .get("location")
+                .map(|value| value.as_bytes().iter().map(|&byte| byte as char).collect::<String>())
+                .filter(|location| !location.is_empty());
             if let Some(location) = location.filter(|_| REDIRECT_STATUSES.contains(&status)) {
                 let target = crate::urls::join(&current, &location);
                 if status == 303 {
@@ -864,30 +860,35 @@ impl Network {
                     return if keep_redirect { Exchange::Answer(response, current) } else { Exchange::Failed };
                 }
                 current = target;
+                redirected = true;
                 continue;
             }
-            return Exchange::Answer(response, current);
+            // without a redirect, urllib3 gives the request URI, resolved against the URL
+            let final_url = if redirected { current } else { crate::urls::join(&current, &uri) };
+            return Exchange::Answer(response, final_url);
         }
     }
+}
+
+/// The headers of a response, as text.
+fn header_list(response: &ureq::http::Response<ureq::Body>) -> Vec<(String, String)> {
+    response
+        .headers()
+        .iter()
+        .map(|(name, value)| (name.as_str().to_owned(), value.as_bytes().iter().map(|&byte| byte as char).collect()))
+        .collect()
 }
 
 impl Transport for Network {
     fn send(&self, url: &str, no_ssl: bool, config: &Config) -> Result<Option<Response>, SslRetry> {
         let max_size = config_int(config, "MAX_FILE_SIZE", 20_000_000).max(0) as usize;
-        let (mut response, final_url) =
-            match self.exchange(url, false, no_ssl, config, Retries::for_download(config), false) {
-                Exchange::Answer(response, final_url) => (response, final_url),
-                Exchange::Ssl(error) => return Err(SslRetry(error)),
-                Exchange::Failed => return Ok(None),
-            };
+        let (mut response, final_url) = match self.exchange(url, false, no_ssl, config, Retries::new(config), false) {
+            Exchange::Answer(response, final_url) => (response, final_url),
+            Exchange::Ssl(error) => return Err(SslRetry(error)),
+            Exchange::Failed => return Ok(None),
+        };
         let status = response.status().as_u16();
-        let header_list: Vec<(String, String)> = response
-            .headers()
-            .iter()
-            .map(|(name, value)| {
-                (name.as_str().to_owned(), value.as_bytes().iter().map(|&byte| byte as char).collect())
-            })
-            .collect();
+        let header_list = header_list(&response);
         let encoding =
             response.headers().get("content-encoding").and_then(|value| value.to_str().ok()).map(str::to_owned);
         // the body read up to one byte past the cap, the cap applied to the decoded bytes
@@ -906,30 +907,71 @@ impl Transport for Network {
         Ok(Some(found))
     }
 
-    fn is_live(&self, url: &str, config: &Config) -> bool {
-        match self.exchange(url, true, true, config, Retries::for_check(config), true) {
-            Exchange::Answer(response, _) => response.status().as_u16() < 400,
-            Exchange::Ssl(_) | Exchange::Failed => false,
+    fn head(&self, url: &str, no_ssl: bool, config: &Config) -> Result<Option<Response>, SslRetry> {
+        // no body to read, MAX_FILE_SIZE does not apply; a 303 turns the request into a GET
+        match self.exchange(url, true, no_ssl, config, Retries::new(config), true) {
+            Exchange::Answer(response, final_url) => {
+                let mut found = Response::new(Vec::new(), response.status().as_u16(), &final_url);
+                found.store_headers(header_list(&response));
+                Ok(Some(found))
+            }
+            Exchange::Ssl(error) => Err(SslRetry(error)),
+            Exchange::Failed => Ok(None),
         }
     }
+
+    fn pause(&self, seconds: f64) {
+        self.wait(seconds);
+    }
+}
+
+/// The wait before the next attempt: what Retry-After asks for, else the backoff; at most
+/// MAX_BACKOFF.
+fn retry_delay(response: &Response, backoff: f64) -> f64 {
+    response.header("retry-after").and_then(retry_after_seconds).unwrap_or(backoff).min(MAX_BACKOFF)
+}
+
+/// A GET (or a HEAD request) through the transport: a transient status retried MAX_STATUS_RETRIES
+/// times after a backoff (DOWNLOAD_TIMEOUT / 2 for a GET, 1 second for a HEAD request, doubled
+/// each time) or the wait Retry-After asks for, the last status kept; an SSL failure retried
+/// without verification unless INSECURE_SSL_FALLBACK is off.
+pub fn send_request(
+    transport: &dyn Transport,
+    url: &str,
+    no_ssl: bool,
+    config: &Config,
+    head: bool,
+) -> Option<Response> {
+    let backoff = if head { 1.0 } else { config_int(config, "DOWNLOAD_TIMEOUT", 30) as f64 / 2.0 };
+    let mut response = None;
+    for attempt in 0..=MAX_STATUS_RETRIES {
+        let sent = if head { transport.head(url, no_ssl, config) } else { transport.send(url, no_ssl, config) };
+        response = match sent {
+            Ok(response) => response,
+            // a transport refuses only with verification on: the unverified retry is the last one
+            Err(SslRetry(_)) if no_ssl => return None,
+            Err(SslRetry(_)) => {
+                if !config.get_bool("INSECURE_SSL_FALLBACK").unwrap_or(true) {
+                    return None;
+                }
+                return send_request(transport, url, true, config, head);
+            }
+        };
+        match &response {
+            Some(found) if FORCE_STATUS.contains(&found.status) && attempt < MAX_STATUS_RETRIES => {
+                transport.pause(retry_delay(found, backoff * 2f64.powi(attempt as i32)));
+            }
+            _ => break,
+        }
+    }
+    response
 }
 
 // ---- fetching ----
 
-/// The response to a GET, decoded into `html` when asked; None on failure. An SSL failure is
-/// retried without verification unless INSECURE_SSL_FALLBACK is off.
+/// The response to a GET (`send_request`), decoded into `html` when asked; None on failure.
 pub fn fetch_response(url: &str, decode: bool, no_ssl: bool, config: &Config) -> Option<Response> {
-    let transport = transport();
-    let response = match transport.send(url, no_ssl, config) {
-        Ok(response) => response,
-        Err(SslRetry(_)) => {
-            if !config.get_bool("INSECURE_SSL_FALLBACK").unwrap_or(true) {
-                return None;
-            }
-            transport.send(url, true, config).ok().flatten()
-        }
-    }?;
-    let mut response = response;
+    let mut response = send_request(&*transport(), url, no_ssl, config, false)?;
     let max_size = config_int(config, "MAX_FILE_SIZE", 20_000_000).max(0) as usize;
     response.decode_data(decode, Some(max_size));
     Some(response)
@@ -975,9 +1017,9 @@ pub fn fetch_url(url: &str, no_ssl: bool, config: &Config, options: Option<&Opti
     if is_suitable_response(url, &response, options) { response.html } else { None }
 }
 
-/// Whether the page answers a HEAD request with a status below 400.
+/// Whether the page answers a HEAD request (`send_request`) with a status below 400.
 pub fn is_live_page(url: &str, config: &Config) -> bool {
-    transport().is_live(url, config)
+    send_request(&*transport(), url, false, config, true).is_some_and(|response| response.status < 400)
 }
 
 pub(crate) static URL_BLACKLIST: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"^https?://|/+$"));

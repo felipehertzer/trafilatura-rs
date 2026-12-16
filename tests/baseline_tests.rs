@@ -509,3 +509,18 @@ fn test_html2txt_content_before_html() {
     let feed = r#"<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>t</title><entry><title>e</title></entry></feed>"#;
     assert_eq!(html2txt(feed, true), "");
 }
+
+#[test]
+fn test_html2txt_clean() {
+    // asides, footers and cookie banners are only kept with clean=false
+    for boilerplate in [
+        "<aside>side</aside>",
+        "<footer>side</footer>",
+        r#"<div class="footer">side</div>"#,
+        r#"<div id="cookie-banner">side</div>"#,
+    ] {
+        let page = format!("<html><body><p>content</p>{boilerplate}</body></html>");
+        assert_eq!(html2txt(&page, true), "content", "{boilerplate}");
+        assert_eq!(html2txt(&page, false), "content side", "{boilerplate}");
+    }
+}

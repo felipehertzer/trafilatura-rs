@@ -1689,6 +1689,106 @@ fn test_discovery_waits_between_urls_of_a_website() {
     }
 }
 
+const ROBOTS: &str = "https://example.org/robots.txt";
+const MAIN: &str = "https://example.org/sitemap.xml";
+const OTHER: &str = "https://example.org/other-sitemap.xml";
+
+/// `--sitemap --list` on the seeds over the given pages: the exit code, the URLs listed, sorted and
+/// each once (the fork's test reads the store, which holds each once; `--list` with one worker
+/// prints the store after each batch), and the network's log (downloads and waits).
+fn discover(seeds: &[&str], pages: Vec<(String, String)>, network: &Network) -> (i32, Vec<String>, Vec<String>) {
+    let dir = TempDir::new("once");
+    std::fs::write(dir.join("seeds.txt"), seeds.join("\n")).unwrap();
+    network.replace(common::network::Pages::new(pages).0);
+    network.log();
+    let (console, out, _) = quiet();
+    let code =
+        cli_discovery(&parse(&["--sitemap", "-i", &dir.str("seeds.txt"), "--parallel", "1", "--list"]), &console);
+    let mut found: Vec<String> = out.take().lines().map(str::to_owned).collect();
+    found.sort();
+    found.dedup();
+    let log = network
+        .log()
+        .into_iter()
+        .map(|event| match event {
+            Event::Get(url) => url,
+            Event::Wait(_) => "sleep".to_owned(),
+        })
+        .collect();
+    (code, found, log)
+}
+
+#[test]
+fn test_discovery_searches_sitemaps_once_per_website() {
+    // the robots.txt and sitemaps of a website are downloaded once for all its input URLs
+    let network = Network::canned();
+    let all = sitemap_of(&["https://example.org/en/a", "https://example.org/de/b", "https://example.org/fr/c"]);
+    let pages = || {
+        vec![
+            (ROBOTS.to_owned(), format!("Sitemap: {MAIN}")),
+            (MAIN.to_owned(), all.clone()),
+            (OTHER.to_owned(), sitemap_of(&["https://example.org/other"])),
+        ]
+    };
+    for (seeds, fetched, links, exit_code) in [
+        // one search for the website, each input URL filtered on its own (and searched again without links)
+        (vec!["https://example.org/en/", "https://example.org/de/"], vec![ROBOTS, MAIN], vec!["/en/a", "/de/b"], 0),
+        (
+            vec!["https://example.org/en/", "https://example.org/xx/"],
+            vec![ROBOTS, MAIN, ROBOTS, MAIN],
+            vec!["/en/a"],
+            1,
+        ),
+        (
+            vec!["https://example.org/", "https://example.org/en/"],
+            vec![ROBOTS, MAIN],
+            vec!["/en/a", "/de/b", "/fr/c"],
+            0,
+        ),
+        // sitemap URLs are processed as before
+        (vec![OTHER], vec![OTHER], vec!["/other"], 0),
+        (vec!["https://example.org/de/", OTHER], vec![ROBOTS, MAIN, OTHER], vec!["/de/b", "/other"], 0),
+    ] {
+        let (code, found, log) = discover(&seeds, pages(), &network);
+        let mut downloads: Vec<String> = log.into_iter().filter(|entry| entry != "sleep").collect();
+        downloads.sort();
+        let mut fetched: Vec<String> = fetched.into_iter().map(str::to_owned).collect();
+        fetched.sort();
+        assert_eq!(downloads, fetched, "{seeds:?}");
+        let mut links: Vec<String> = links.into_iter().map(|path| format!("https://example.org{path}")).collect();
+        links.sort();
+        assert_eq!(found, links, "{seeds:?}");
+        assert_eq!(code, exit_code, "{seeds:?}");
+    }
+}
+
+#[test]
+fn test_discovery_falls_back_to_a_search_for_the_url() {
+    // without robots.txt the website search stops at the first sitemap with links, other sections
+    // are searched on their own
+    let network = Network::canned();
+    let pages = vec![
+        (MAIN.to_owned(), sitemap_of(&["https://example.org/de/b"])),
+        ("https://example.org/sitemap_index.xml".to_owned(), sitemap_of(&["https://example.org/en/a"])),
+    ];
+    let (code, found, _) = discover(&["https://example.org/de/", "https://example.org/en/"], pages, &network);
+    assert_eq!(code, 0);
+    assert_eq!(found, ["https://example.org/de/b", "https://example.org/en/a"]);
+}
+
+#[test]
+fn test_discovery_waits_after_a_sitemap_url() {
+    // pages searched after a sitemap URL of the same website are not searched without waiting
+    let network = Network::canned();
+    let pages = vec![
+        (ROBOTS.to_owned(), format!("Sitemap: {MAIN}")),
+        (MAIN.to_owned(), sitemap_of(&["https://example.org/de/b", "https://example.org/en/a"])),
+        (OTHER.to_owned(), sitemap_of(&["https://example.org/other"])),
+    ];
+    let (_, _, log) = discover(&[OTHER, "https://example.org/de/", "https://example.org/en/"], pages, &network);
+    assert_eq!(log, [OTHER, "sleep", ROBOTS, MAIN]);
+}
+
 #[test]
 fn test_queue_cli() {
     // the command-line part of the fork's downloads test_queue
@@ -1710,4 +1810,59 @@ fn test_queue_cli() {
     assert_eq!(counter, -1);
     assert_eq!(define_exit_code(errors.len(), inputurls.len()), 1);
     let _ = Format::Txt;
+}
+
+#[test]
+fn test_cli_crawler_crawl_delay() {
+    // cli_crawler waits the longest Crawl-delay across the configured USER_AGENTS (#1204); the
+    // fork records the wait given to load_download_buffer, here the first wait the network logs
+    // (shorter delays than the fork's, as the store's clock is the real one)
+    let network = Network::canned();
+    for (robots, user_agents, expected) in [
+        ("User-agent: *\nCrawl-delay: 1", "", 1.0),
+        ("User-agent: mybot\nCrawl-delay: 1\nUser-agent: *\nCrawl-delay: 0", "mybot/1.0", 1.0),
+        ("User-agent: *\nDisallow: /private", "", 0.2),
+    ] {
+        network.replace(Answer(move |url: &str| match url {
+            "https://example.org/robots.txt" => page(robots, url),
+            "https://example.org/" => page(r#"<html><body><a href="/p1">link</a></body></html>"#, url),
+            _ => page("<html><body><p>page</p></body></html>", url),
+        }));
+        network.log();
+        let mut options = args_to_extractor(&Arguments::default());
+        options.config.set("SLEEP_TIME", "0.2");
+        options.config.set("USER_AGENTS", user_agents);
+        let store = UrlStore::new(false, None, false, true);
+        store.add_urls(&["https://example.org/".to_owned()], &[], false);
+        let (console, _, _) = quiet();
+        let args = parse(&["--crawl", "https://example.org/", "--parallel", "1", "--list"]);
+        cli_crawler(&args, 2, Some(store), Some(&options), &console);
+        let first_wait = network.log().into_iter().find_map(|event| match event {
+            Event::Wait(seconds) => Some(seconds),
+            Event::Get(_) => None,
+        });
+        assert_eq!(first_wait, Some(expected), "{robots:?} {user_agents:?}");
+    }
+}
+
+#[test]
+fn test_cli_links_reference() {
+    // --links takes 'reference' without breaking the bare flag
+    assert!(!parse(&[]).links);
+    let plain = parse(&["--links"]);
+    assert!(plain.links && !plain.link_references);
+    let ref_args = parse(&["--links", "reference"]);
+    assert!(ref_args.links && ref_args.link_references);
+    assert!(args_to_extractor(&ref_args).link_references);
+    let (code, _, err) = run(&["--links", "invalid"]);
+    assert_eq!(code, 2);
+    assert!(err.contains("invalid choice: 'invalid' (choose from 'reference')"), "{err}");
+    let html = format!(
+        "<html><body><article><p>See <a href=\"https://a.org/x\">one</a> and <a href=\"https://a.org/x\">again</a>. {}</p></article></body></html>",
+        "word ".repeat(60)
+    );
+    let (console, _, _) = quiet();
+    let out = examine(Some(Page::Text(&html)), &ref_args, None, None, &console).unwrap();
+    assert!(out.contains("[one][1]") && out.contains("[again][1]"), "{out}");
+    assert!(out.ends_with("\n\n[1]: https://a.org/x"), "{out}");
 }

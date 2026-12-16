@@ -21,8 +21,8 @@ use crate::utils::{
     normalize_unicode, py_isalpha, py_isspace,
 };
 use crate::xmlout::{
-    META_ATTRIBUTES, build_html_output, build_json_output, control_xml_output, delete_element, json_string,
-    keeps_empty, xml_to_csv, xml_to_text,
+    META_ATTRIBUTES, build_html_output, build_json_output, control_xml_output, delete_element, format_references,
+    json_string, keeps_empty, xml_to_csv, xml_to_text, xml_to_text_with,
 };
 use crate::xpath::XPath;
 use crate::xpaths::{
@@ -509,10 +509,17 @@ pub fn determine_returnstring(dom: &mut Dom, document: &mut Document, options: &
                     .collect();
                 header = format!("---\n{fields}---\n");
             }
-            let mut text = format!("{header}{}", xml_to_text(dom, Some(body), options.formatting));
+            // numbered reference links: one table for the text and the comments
+            let mut references = options.link_references.then(Vec::new);
+            let mut text =
+                format!("{header}{}", xml_to_text_with(dom, Some(body), options.formatting, &mut references));
             if let Some(comments_body) = document.commentsbody {
-                text =
-                    format!("{text}\n{}", xml_to_text(dom, Some(comments_body), options.formatting)).trim().to_owned();
+                let comments = xml_to_text_with(dom, Some(comments_body), options.formatting, &mut references);
+                text = format!("{text}\n{comments}").trim().to_owned();
+            }
+            if let Some(references) = references.filter(|references| !references.is_empty()) {
+                let definitions = format_references(&references);
+                text = if text.is_empty() { definitions } else { format!("{text}\n\n{definitions}") };
             }
             text
         }

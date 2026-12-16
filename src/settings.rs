@@ -110,6 +110,9 @@ pub struct Options {
     pub comments: bool,
     pub formatting: bool,
     pub links: bool,
+    /// Links written as numbered references (`[text][1]`, the targets listed at the end) in text
+    /// and Markdown.
+    pub link_references: bool,
     pub images: bool,
     /// Extract the tables.
     pub tables: bool,
@@ -165,6 +168,7 @@ impl Options {
             comments: true,
             formatting: false,
             links: false,
+            link_references: false,
             images: false,
             tables: true,
             dedup: false,
@@ -237,6 +241,8 @@ pub struct Args {
     /// Markdown implies formatting unless this says otherwise.
     pub include_formatting: Option<bool>,
     pub include_links: bool,
+    /// The links as numbered references (the fork's `include_links="reference"`), links on.
+    pub link_references: bool,
     pub deduplicate: bool,
     /// The cache of the texts seen, instead of the shared one (deduplication on).
     pub dedup_cache: Option<std::sync::Arc<crate::deduplication::LruCache>>,
@@ -265,6 +271,7 @@ impl Default for Args {
             include_images: false,
             include_formatting: None,
             include_links: false,
+            link_references: false,
             deduplicate: false,
             dedup_cache: None,
             date_extraction_params: None,
@@ -294,7 +301,8 @@ impl Args {
         };
         options.comments = self.include_comments;
         options.formatting = self.include_formatting.unwrap_or(self.output_format == Format::Markdown);
-        options.links = self.include_links;
+        options.links = self.include_links || self.link_references;
+        options.link_references = self.link_references;
         options.images = self.include_images;
         options.tables = self.include_tables;
         options.dedup = self.deduplicate || self.dedup_cache.is_some();

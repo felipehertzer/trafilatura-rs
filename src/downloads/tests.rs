@@ -109,35 +109,25 @@ fn the_proxy_comes_from_the_environment() {
 #[test]
 fn retries_are_counted_as_urllib3_counts_them() {
     let config = Config::default();
-    // a download: two in all, redirects among them; one read retry; no connect or other retry
-    let mut retries = Retries::for_download(&config);
+    // MAX_REDIRECTS redirects, one read retry, no connect or other retry, no total
+    let mut retries = Retries::new(&config);
     assert!(retries.spend(Spent::Redirect));
     assert!(retries.spend(Spent::Redirect));
     assert!(!retries.spend(Spent::Redirect));
-    assert!(!Retries::for_download(&config).spend(Spent::Connect));
-    assert!(!Retries::for_download(&config).spend(Spent::Other));
-    let mut retries = Retries::for_download(&config);
+    assert!(!Retries::new(&config).spend(Spent::Connect));
+    assert!(!Retries::new(&config).spend(Spent::Other));
+    let mut retries = Retries::new(&config);
     assert!(retries.spend(Spent::Read));
     assert!(!retries.spend(Spent::Read));
-    // a check: other failures spend the total only
-    let mut retries = Retries::for_check(&config);
-    assert!(retries.spend(Spent::Other));
-    assert!(retries.spend(Spent::Other));
-    assert!(!retries.spend(Spent::Other));
-    // backoff: none after one failure, then the factor doubled, from the last redirect on
-    let mut retries = Retries::for_download(&config);
-    retries.spend(Spent::Status);
-    assert_eq!(retries.backoff(), 0.0);
-    retries.history.push(false);
-    assert_eq!(retries.backoff(), 30.0);
-    retries.history.push(true);
-    assert_eq!(retries.backoff(), 0.0);
-    // statuses retried: the transient ones, 413 with Retry-After while the total allows
-    assert!(retries.retries_status(503, false));
-    assert!(!retries.retries_status(413, false));
-    assert!(retries.retries_status(413, true));
-    retries.total = 0;
-    assert!(!retries.retries_status(413, true));
+    // reads and redirects counted apart
+    let mut retries = Retries::new(&config);
+    assert!(retries.spend(Spent::Read));
+    assert!(retries.spend(Spent::Redirect));
+    assert!(retries.spend(Spent::Redirect));
+    // no redirect allowed: the first one exhausts the retries
+    let mut config = Config::default();
+    config.set("MAX_REDIRECTS", "0");
+    assert!(!Retries::new(&config).spend(Spent::Redirect));
 }
 
 #[test]
@@ -151,6 +141,9 @@ fn retry_after_values() {
     assert_eq!(retry_after_seconds("soon"), None);
     assert_eq!(retry_after_seconds(""), None);
     assert_eq!(retry_after_seconds("1.5"), None);
+    // more digits than Python's int() reads
+    assert_eq!(retry_after_seconds(&"9".repeat(5000)), None);
+    assert_eq!(retry_after_seconds(&"9".repeat(4300)), Some(MAX_BACKOFF));
 }
 
 #[test]

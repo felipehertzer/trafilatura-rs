@@ -754,3 +754,60 @@ fn test_focused_crawler_politeness() {
         assert!(!pattern.contains("rr"), "{id}: {pattern}");
     }
 }
+
+/// Crawl parameters with the rules and the settings' user agents and wait.
+fn with_agents(robots: &str, user_agents: &str, sleep_time: &str) -> CrawlParameters {
+    let mut config = Config::default();
+    config.set("USER_AGENTS", user_agents);
+    config.set("SLEEP_TIME", sleep_time);
+    let options = CrawlOptions {
+        rules: Some(parse_robots("https://example.org/robots.txt", robots)),
+        config,
+        ..CrawlOptions::default()
+    };
+    CrawlParameters::new("https://example.org", &options).unwrap()
+}
+
+#[test]
+fn test_robots_custom_user_agents() {
+    // robots.txt checks apply all configured USER_AGENTS (#1204)
+    let network = Network::canned();
+    for (user_agents, robots, expected) in [
+        ("mybot/1.0", "User-agent: mybot\nDisallow: /", false),
+        ("mybot/1.0", "User-agent: trafilatura\nDisallow: /", true),
+        ("goodbot/1.0\nmybot/1.0", "User-agent: mybot\nDisallow: /", false),
+    ] {
+        let mut params = with_agents(robots, user_agents, "5");
+        let url = "https://example.org/page";
+        assert_eq!(params.is_valid_link(url), expected, "{user_agents:?} {robots:?}");
+        assert_eq!(
+            trafilatura::spider::is_disallowed_by_robots(
+                params.rules.as_ref(),
+                "https://example.org",
+                url,
+                &params.config
+            ),
+            !expected
+        );
+        let store = UrlStore::new(false, None, false, true);
+        store.add_urls(&[url.to_owned()], &[], false);
+        replace_url_store(store);
+        network.answer_all(None);
+        network.log();
+        crawl_page(&mut params, false);
+        let fetched = network.requests().iter().any(|request| request == url);
+        assert_eq!(fetched, expected, "{user_agents:?} {robots:?}");
+    }
+}
+
+#[test]
+fn test_get_crawl_delay_custom_user_agents() {
+    // the longest Crawl-delay across the configured USER_AGENTS, else SLEEP_TIME (#1204)
+    let get_crawl_delay = trafilatura::spider::get_crawl_delay;
+    let agents = "mybot/1.0\notherbot/1.0";
+    let rules = "User-agent: mybot\nCrawl-delay: 3\nUser-agent: *\nCrawl-delay: 1";
+    assert_eq!(get_crawl_delay(&with_agents(rules, agents, "5")), 3.0);
+    assert_eq!(get_crawl_delay(&with_agents("User-agent: *\nCrawl-delay: 1", agents, "5")), 1.0);
+    assert_eq!(get_crawl_delay(&with_agents("User-agent: *\nCrawl-delay: 0", agents, "5")), 0.0);
+    assert_eq!(get_crawl_delay(&with_agents("User-agent: *\nDisallow: /private", agents, "5")), 5.0);
+}

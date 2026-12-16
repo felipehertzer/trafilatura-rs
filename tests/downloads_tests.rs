@@ -5,9 +5,10 @@
 //! network (httpbun.com), as these do. Python-only mechanics and what stands for them here:
 //! - a mocked urllib3 pool (`MagicMock`): a local server answering the same way, or a transport
 //!   giving the same responses (`set_transport` through `common::network`).
-//! - the patched `urllib3.util.retry.time.sleep` and its recorded calls: `Network::with_nap`.
-//! - `_send_urllib_request(url, no_ssl, config)`: `Network::send`; `_urllib3_is_live_page`:
-//!   `Network::is_live`.
+//! - the patched `sleep` and its recorded calls: `Network::with_nap`.
+//! - `_send_urllib_request(url, no_ssl, config, method)`: `Network::send` and `Network::head`;
+//!   `_send_request(send, ...)`: `send_request` with a transport; `_urllib3_is_live_page`: `live`.
+//! - the patched `sleep` of the status retries: the waits a transport is given (`pause`).
 //! - the pool settings of `test_no_ssl_pool` and the proxy plumbing (`test_import_*_pysocks`,
 //!   `test_proxy_plumbing`): unit tests of the agent in src/downloads/tests.rs.
 //! - `Response.as_dict()` and `bool(response)`: the struct's fields.
@@ -33,9 +34,9 @@ use common::server::{After, Server, respond};
 use trafilatura::config::Config;
 use trafilatura::decoding::{MAX_MEMBERS, decode_file, handle_compressed_file};
 use trafilatura::downloads::{
-    Network as Http, Response, SslRetry, Transport, USER_AGENT, add_to_compressed_dict, buffered_response_downloads,
-    default_headers, determine_headers, fetch_response, fetch_url, is_global, is_live_page, is_suitable_response,
-    load_download_buffer, parse_curl_headers,
+    MAX_BACKOFF, MAX_STATUS_RETRIES, Network as Http, Response, SslRetry, Transport, USER_AGENT,
+    add_to_compressed_dict, buffered_response_downloads, default_headers, determine_headers, fetch_response, fetch_url,
+    is_global, is_live_page, is_suitable_response, load_download_buffer, parse_curl_headers, send_request,
 };
 use trafilatura::settings::Options;
 
@@ -79,6 +80,11 @@ fn napping() -> (Http, Arc<Mutex<Vec<f64>>>) {
 
 fn send(url: &str, no_ssl: bool, config: &Config) -> Option<Response> {
     Http::new().send(url, no_ssl, config).ok().flatten()
+}
+
+/// The fork's `_urllib3_is_live_page`: a HEAD request through `send_request`, live below 400.
+fn live(transport: &dyn Transport, url: &str, config: &Config) -> bool {
+    send_request(transport, url, false, config, true).is_some_and(|response| response.status < 400)
 }
 
 #[test]
@@ -184,8 +190,9 @@ fn test_urllib_request_resolves_redirect_against_last_hop() {
     *other_base.lock().unwrap() = second.base.clone();
     for (path, expected) in [("/cross", "/final"), ("/cross-relative", "/sub/final"), ("/retried", "/flaky")] {
         hits.lock().unwrap().clear();
+        // a transient status is retried around the request (the fork's `_send_request`)
         let (network, _) = napping();
-        let response = network.send(&format!("{}{path}", first.base), false, &local_config()).unwrap().unwrap();
+        let response = send_request(&network, &format!("{}{path}", first.base), false, &local_config(), false).unwrap();
         assert_eq!(response.status, 200, "{path}");
         assert_eq!(response.url, format!("{}{expected}", second.base), "{path}");
     }
@@ -226,8 +233,8 @@ fn test_is_live_page() {
     let network = Network::canned();
     network.replace(Http::new());
     let config = Config::default();
-    assert!(Http::new().is_live("https://httpbun.com/status/301", &config));
-    assert!(!Http::new().is_live("https://httpbun.com/status/404", &config));
+    assert!(live(&Http::new(), "https://httpbun.com/status/301", &config));
+    assert!(!live(&Http::new(), "https://httpbun.com/status/404", &config));
     assert!(!is_live_page("https://httpbun.com/status/403", &config));
 }
 
@@ -290,40 +297,230 @@ fn test_ssrf_protection() {
     // the opt-out holds in the same process, the setting is not kept
     assert_eq!(send(&url, false, &open).unwrap().status, 200);
     assert!(send(&url, false, &default).is_none());
-    assert!(!Http::new().is_live(&url, &default));
-    assert!(Http::new().is_live(&url, &open));
+    assert!(!live(&Http::new(), &url, &default));
+    assert!(live(&Http::new(), &url, &open));
     assert!(!is_live_page(&url, &default));
     assert!(is_live_page(&url, &open));
 }
 
 #[test]
-fn test_urllib3_live_page_retries() {
-    let server = Server::start(|request, stream| {
+fn test_live_page_head() {
+    // HEAD: config headers, no MAX_FILE_SIZE, MAX_REDIRECTS (also 0), status retries, capped Retry-After
+    let hits = Arc::new(Mutex::new(Vec::<(String, Option<String>, Option<String>)>::new()));
+    let seen = hits.clone();
+    let server = Server::start(move |request, stream| {
         let path = request.path.as_str();
+        if request.method == "GET" {
+            // a 303 is followed with GET
+            return respond(stream, request, 200, &[], &[b'x'; 2000]);
+        }
+        let flaky_before = seen.lock().unwrap().iter().filter(|hit| hit.0 == "/flaky").count();
+        seen.lock().unwrap().push((
+            path.to_owned(),
+            request.header("user-agent").map(str::to_owned),
+            request.header("cookie").map(str::to_owned),
+        ));
         if let Some(step) = path.strip_prefix("/chain/").filter(|step| *step != "0") {
             let next = format!("/chain/{}", step.parse::<u32>().unwrap() - 1);
             return respond(stream, request, 301, &[("Location", &next)], b"");
         }
-        respond(stream, request, 200, &[], b"")
-    });
-    // a site of its own for the flaky and stalled paths, counted apart
-    let count = Arc::new(AtomicUsize::new(0));
-    let statuses = Server::start(move |request, stream| {
-        let first = request.path == "/flaky" && count.fetch_add(1, Ordering::SeqCst) == 0;
-        if first || request.path == "/stall" {
-            return respond(stream, request, 503, &[("Retry-After", "86400")], b"");
+        match path {
+            "/see" => respond(stream, request, 303, &[("Location", "/big")], b""),
+            "/big" => {
+                let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 1000000000\r\n\r\n");
+                After::Close
+            }
+            "/flaky" if flaky_before == 0 => respond(stream, request, 503, &[("Retry-After", "86400")], b""),
+            "/stall" => respond(stream, request, 503, &[("Retry-After", "86400")], b""),
+            _ => respond(stream, request, 200, &[], b""),
         }
-        respond(stream, request, 200, &[], b"")
     });
-    let config = local_config();
+    let base = server.base.clone();
+    let mut config = local_config();
+    config.set("MAX_FILE_SIZE", "1000");
+    config.set("USER_AGENTS", "CustomUA");
+    config.set("COOKIE", "a=b");
     let (network, naps) = napping();
-    assert!(network.is_live(&format!("{}/chain/2", server.base), &config));
-    assert!(network.is_live(&format!("{}/chain/3", server.base), &config));
-    assert!(network.is_live(&format!("{}/flaky", statuses.base), &config));
-    assert_eq!(*naps.lock().unwrap(), [trafilatura::downloads::MAX_BACKOFF]);
+    let paths = || hits.lock().unwrap().iter().map(|hit| hit.0.clone()).collect::<Vec<_>>();
+    assert!(live(&network, &format!("{base}/page"), &config));
+    assert_eq!(
+        hits.lock().unwrap().last().cloned(),
+        Some(("/page".to_owned(), Some("CustomUA".to_owned()), Some("a=b".to_owned())))
+    );
+    assert!(live(&network, &format!("{base}/big"), &config));
+    assert!(live(&network, &format!("{base}/see"), &config));
+    assert!(live(&network, &format!("{base}/chain/2"), &config));
+    // a used-up redirect chain counts as live, without further hops
+    hits.lock().unwrap().clear();
+    assert!(live(&network, &format!("{base}/chain/3"), &config));
+    assert_eq!(paths(), ["/chain/3", "/chain/2", "/chain/1"]);
+    assert!(live(&network, &format!("{base}/flaky"), &config));
+    assert_eq!(*naps.lock().unwrap(), [MAX_BACKOFF]);
     naps.lock().unwrap().clear();
-    assert!(!network.is_live(&format!("{}/stall", statuses.base), &config));
-    assert_eq!(*naps.lock().unwrap(), [trafilatura::downloads::MAX_BACKOFF; 2]);
+    assert!(!live(&network, &format!("{base}/stall"), &config));
+    assert_eq!(*naps.lock().unwrap(), [MAX_BACKOFF, MAX_BACKOFF]);
+    config.set("MAX_REDIRECTS", "0");
+    hits.lock().unwrap().clear();
+    assert!(live(&network, &format!("{base}/chain/1"), &config));
+    assert_eq!(paths(), ["/chain/1"]);
+    assert!(!live(&network, "http://127.0.0.1:1/", &config));
+    assert!(live(&network, &format!("{base}/chain/0"), &config));
+}
+
+#[test]
+fn test_backends_agree() {
+    // GET percent-encodes URLs, honors Retry-After, returns the last 5xx, keeps the caller's URL if
+    // not redirected and fails on too many redirects
+    let network = Network::canned();
+    let seen = Arc::new(Mutex::new(Vec::<String>::new()));
+    let log = seen.clone();
+    // unreadable values fall back to the computed backoff
+    let bad_retry_after: Vec<(String, String)> = vec![
+        ("/bad0".to_owned(), "9".repeat(5000)),
+        ("/bad1".to_owned(), "Wed, 01 Jan 99999 00:00:00 GMT".to_owned()),
+        ("/bad2".to_owned(), "Wed, 01 Jan 1000000000000000000000 00:00:00 GMT".to_owned()),
+    ];
+    let bad = bad_retry_after.clone();
+    let server = Server::start(move |request, stream| {
+        let path = request.path.clone();
+        let count = {
+            let mut log = log.lock().unwrap();
+            log.push(path.clone());
+            log.iter().filter(|seen| **seen == path).count()
+        };
+        let port = request.header("host").and_then(|host| host.rsplit_once(':')).map(|(_, port)| port.to_owned());
+        if path == "/busy" || (path == "/limited" && count == 1) {
+            return respond(stream, request, if path == "/busy" { 503 } else { 429 }, &[("Retry-After", "3")], b"");
+        }
+        if let Some((_, value)) = bad.iter().find(|(known, _)| *known == path).filter(|_| count == 1) {
+            return respond(stream, request, 503, &[("Retry-After", value)], b"");
+        }
+        match path.as_str() {
+            // another spelling of the host
+            "/moved" => {
+                let target = format!("http://127.0.0.1:{}/page", port.unwrap_or_default());
+                respond(stream, request, 301, &[("Location", &target)], b"")
+            }
+            "/loop" => respond(stream, request, 301, &[("Location", "/loop")], b""),
+            _ => respond(stream, request, 200, &[], b""),
+        }
+    });
+    let base = server.base.clone();
+    let port = base.rsplit_once(':').unwrap().1.to_owned();
+    let config = local_config();
+    let (http, naps) = napping();
+    network.replace(http);
+    assert_eq!(fetch_response(&format!("{base}/sp ace/é"), false, false, &config).unwrap().status, 200);
+    assert_eq!(seen.lock().unwrap().last().unwrap(), "/sp%20ace/%C3%A9");
+    assert_eq!(fetch_response(&format!("{base}/limited"), false, false, &config).unwrap().status, 200);
+    assert_eq!(*naps.lock().unwrap(), [3.0]);
+    naps.lock().unwrap().clear();
+    assert_eq!(fetch_response(&format!("{base}/busy"), false, false, &config).unwrap().status, 503);
+    assert_eq!(*naps.lock().unwrap(), [3.0, 3.0]);
+    naps.lock().unwrap().clear();
+    for (path, _) in &bad_retry_after {
+        assert_eq!(fetch_response(&format!("{base}{path}"), false, false, &config).unwrap().status, 200, "{path}");
+    }
+    assert_eq!(*naps.lock().unwrap(), [15.0, 15.0, 15.0]);
+    let url = format!("http://LOCALHOST:{port}/page");
+    assert_eq!(fetch_response(&url, false, false, &config).unwrap().url, url);
+    let url = format!("http://LOCALHOST:{port}");
+    assert_eq!(fetch_response(&url, false, false, &config).unwrap().url, format!("{url}/"));
+    let url = format!("http://LOCALHOST:{port}/moved");
+    assert_eq!(fetch_response(&url, false, false, &config).unwrap().url, format!("{base}/page"));
+    // a used-up redirect chain fails a GET
+    assert!(fetch_response(&format!("{base}/loop"), false, false, &config).is_none());
+}
+
+/// A transport answering with the statuses given in turn, each method recorded, the waits too.
+struct Statuses {
+    statuses: Vec<u16>,
+    sent: Mutex<Vec<&'static str>>,
+    naps: Mutex<Vec<f64>>,
+    /// Refuse requests with verification on, as a server with a bad certificate.
+    bad_cert: bool,
+    no_ssl: Mutex<Vec<bool>>,
+}
+
+impl Statuses {
+    fn new(statuses: &[u16], bad_cert: bool) -> Statuses {
+        Statuses {
+            statuses: statuses.to_vec(),
+            sent: Mutex::new(Vec::new()),
+            naps: Mutex::new(Vec::new()),
+            bad_cert,
+            no_ssl: Mutex::new(Vec::new()),
+        }
+    }
+
+    fn answer(&self, url: &str, no_ssl: bool, method: &'static str) -> Result<Option<Response>, SslRetry> {
+        self.no_ssl.lock().unwrap().push(no_ssl);
+        if self.bad_cert && !no_ssl {
+            return Err(SslRetry("bad cert".to_owned()));
+        }
+        let mut sent = self.sent.lock().unwrap();
+        sent.push(method);
+        Ok(Some(Response::new(Vec::new(), self.statuses[(sent.len() - 1).min(self.statuses.len() - 1)], url)))
+    }
+}
+
+impl Transport for Statuses {
+    fn send(&self, url: &str, no_ssl: bool, _config: &Config) -> Result<Option<Response>, SslRetry> {
+        self.answer(url, no_ssl, "GET")
+    }
+
+    fn head(&self, url: &str, no_ssl: bool, _config: &Config) -> Result<Option<Response>, SslRetry> {
+        self.answer(url, no_ssl, "HEAD")
+    }
+
+    fn pause(&self, seconds: f64) {
+        self.naps.lock().unwrap().push(seconds);
+    }
+}
+
+#[test]
+fn test_ssl_fallback_keeps_method() {
+    // the unverified retry sends the same method
+    for (head, method) in [(false, "GET"), (true, "HEAD")] {
+        let transport = Statuses::new(&[200], true);
+        let response = send_request(&transport, "https://ssl.example/", false, &Config::default(), head).unwrap();
+        assert_eq!(response.status, 200);
+        assert_eq!(*transport.no_ssl.lock().unwrap(), [false, true]);
+        assert_eq!(*transport.sent.lock().unwrap(), [method]);
+    }
+}
+
+#[test]
+fn test_status_retry() {
+    // transient statuses are retried with backoff, the last status is kept once retries are exhausted
+    for (head, method, backoff) in [(false, "GET", [15.0, 30.0]), (true, "HEAD", [1.0, 2.0])] {
+        let run = |statuses: &[u16]| {
+            let transport = Statuses::new(statuses, false);
+            let status =
+                send_request(&transport, "https://example.org/", false, &Config::default(), head).unwrap().status;
+            let sent = transport.sent.lock().unwrap().clone();
+            let naps = transport.naps.lock().unwrap().clone();
+            (status, sent, naps)
+        };
+        assert_eq!(run(&[503, 200]), (200, vec![method; 2], backoff[..1].to_vec()));
+        assert_eq!(run(&[503, 503, 503]), (503, vec![method; MAX_STATUS_RETRIES + 1], backoff.to_vec()));
+    }
+}
+
+#[test]
+fn test_is_live_page_ssl_fallback() {
+    // HEAD probes verify certificates first and honor INSECURE_SSL_FALLBACK; the fork's server
+    // refuses every handshake, here the transport refuses the verified one, so the unverified
+    // probe answers
+    let network = Network::canned();
+    for (fallback, attempts, live) in [("on", vec![false, true], true), ("off", vec![false], false)] {
+        let transport = Arc::new(Statuses::new(&[200], true));
+        network.replace_arc(transport.clone());
+        let mut config = Config::default();
+        config.set("INSECURE_SSL_FALLBACK", fallback);
+        assert_eq!(is_live_page("https://ssl.example/", &config), live, "{fallback}");
+        assert_eq!(*transport.no_ssl.lock().unwrap(), attempts, "{fallback}");
+    }
 }
 
 #[test]
@@ -359,8 +556,8 @@ fn test_urllib3_read_errors_retried_once() {
     assert!(fetch_url(&format!("{}/slow", server.base), false, &config, None).is_none());
     assert_eq!(server.hits("GET", "/drop"), 2);
     assert_eq!(server.hits("GET", "/slow"), 2);
-    assert!(http.is_live(&format!("{}/drop", server.base), &config));
-    assert!(!http.is_live(&format!("{}/slow", server.base), &config));
+    assert!(live(&http, &format!("{}/drop", server.base), &config));
+    assert!(!live(&http, &format!("{}/slow", server.base), &config));
     assert_eq!(server.hits("HEAD", "/drop"), 2);
     assert_eq!(server.hits("HEAD", "/slow"), 2);
     assert!(naps.lock().unwrap().is_empty());
@@ -380,8 +577,9 @@ impl Transport for SslFailures {
         Ok(Some(Response::new(b"<html>ok</html>".to_vec(), 200, url)))
     }
 
-    fn is_live(&self, _url: &str, _config: &Config) -> bool {
-        true
+    fn head(&self, url: &str, _no_ssl: bool, _config: &Config) -> Result<Option<Response>, SslRetry> {
+        // a HEAD request: no body, 200 for a live page, else 404
+        Ok(Some(Response::new(Vec::new(), if true { 200 } else { 404 }, url)))
     }
 }
 

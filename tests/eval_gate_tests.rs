@@ -117,12 +117,11 @@ fn test_repin_idempotent_when_values_unchanged() {
 }
 
 #[test]
-fn test_repin_tolerates_a_drop_within_epsilon() {
-    // measurement noise below EPSILON needs no allowed regression
-    let dir = TempDir::new("epsilon");
-    let (mut baseline, target) = baseline_target(&dir, json!({"fast": 0.7503, "fallback": 0.8}));
-    assert_eq!(repin(&mut baseline, &fake_matrices(), &pins(), false, &target), 0);
-    assert_eq!(written(&target)["floors"], json!({"fast": 0.75, "fallback": 0.8}));
+fn test_repin_refuses_the_smallest_drop() {
+    let dir = TempDir::new("smallest");
+    let (mut baseline, target) = baseline_target(&dir, json!({"fast": 0.7501, "fallback": 0.8}));
+    assert_eq!(repin(&mut baseline, &fake_matrices(), &pins(), false, &target), 1);
+    assert_eq!(written(&target)["floors"], json!({"fast": 0.7501, "fallback": 0.8}));
 }
 
 #[test]
@@ -238,7 +237,7 @@ fn test_repin_meta() {
     // a first pin, then a rise
     assert_eq!(repin_meta(&[("title", 0.5)], false, &target), 0);
     assert_eq!(repin_meta(&[("title", 0.6)], false, &target), 0);
-    // a drop past the noise is refused unless allowed
+    // a drop is refused unless allowed
     assert_eq!(repin_meta(&[("title", 0.5)], false, &target), 1);
     assert_eq!(written(&target)["floors"], json!({"title": 0.6}));
     assert_eq!(repin_meta(&[("title", 0.5)], true, &target), 0);

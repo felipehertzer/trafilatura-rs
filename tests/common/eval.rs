@@ -21,8 +21,6 @@ pub const META_BASELINE_FILE: &str = "eval_meta_baseline.json";
 pub const MAX_CHUNKS: usize = 6;
 /// The metadata fields scored; empty gold values are not annotated and left out.
 pub const META_FIELDS: [&str; 5] = ["title", "author", "date", "tags", "categories"];
-/// One flipped segment moves F1 by ~0.0002: no failure on measurement noise.
-pub const EPSILON: f64 = 0.0005;
 /// The scores' names, in `ConfusionMatrix::scores` order.
 pub const METRICS: [&str; 4] = ["precision", "recall", "accuracy", "f1"];
 /// Languages with fewer pages are pooled as "other" in the per-language report.
@@ -296,9 +294,9 @@ pub fn measured_f1(matrix: &ConfusionMatrix) -> f64 {
     round4(matrix.f1())
 }
 
-/// Below the floor by more than measurement noise.
+/// Below the floor, by any amount.
 pub fn regressed(value: f64, floor: f64) -> bool {
-    value < floor - EPSILON
+    value < floor
 }
 
 pub fn load_baseline(path: &Path) -> std::io::Result<Map<String, Value>> {

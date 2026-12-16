@@ -159,7 +159,7 @@ impl CrawlParameters {
     /// Whether robots.txt allows the link, it is in the crawl's directory, may be crawled and is
     /// not blacklisted.
     pub fn is_valid_link(&self, link: &str) -> bool {
-        self.rules.as_ref().is_none_or(|rules| rules.can_fetch(USER_AGENT, link))
+        can_fetch(self.rules.as_ref(), link, &self.config)
             && self.is_within_reference(link)
             && !is_not_crawlable(link)
             && !self.blacklist.contains(URL_BLACKLIST.replace_all(link, "").as_ref())
@@ -207,7 +207,7 @@ pub fn refresh_detection(
     let target = join(homepage, &target);
     // a refresh to the page itself would fetch it a second time
     if target.trim_end_matches('/') == homepage.trim_end_matches('/')
-        || is_disallowed_by_robots(rules, homepage, &target)
+        || is_disallowed_by_robots(rules, homepage, &target, config)
     {
         return unchanged;
     }
@@ -215,7 +215,7 @@ pub fn refresh_detection(
     pause(crawl_delay);
     let response = fetch_response(&target, false, false, config)
         .filter(|response| !response.data.is_empty() && response.status == 200)?;
-    if is_disallowed_by_robots(rules, homepage, &response.url) {
+    if is_disallowed_by_robots(rules, homepage, &response.url, config) {
         return unchanged;
     }
     Some((decode_file(&response.data, None), response.url))
@@ -233,7 +233,7 @@ pub fn probe_alternative_homepage(
         .filter(|response| !response.data.is_empty() && response.status == 200)?;
     let mut homepage = homepage.to_owned();
     if response.url != homepage {
-        if is_disallowed_by_robots(rules, &homepage, &response.url) {
+        if is_disallowed_by_robots(rules, &homepage, &response.url, config) {
             return None;
         }
         homepage.clone_from(&response.url);
@@ -253,10 +253,28 @@ pub fn is_same_site(base_url: &str, new_base_url: &str) -> bool {
         && (scheme == new_scheme || (scheme, new_scheme) == ("http", "https"))
 }
 
-/// Whether robots.txt disallows a URL of the reference's site (the rules do not look at the host).
-pub fn is_disallowed_by_robots(rules: Option<&RobotRules>, reference: &str, url: &str) -> bool {
+/// The configured user agents, one a line, or the default one.
+fn user_agents(config: &Config) -> Vec<String> {
+    let agents: Vec<String> = config
+        .get_or_empty("USER_AGENTS")
+        .lines()
+        .map(|agent| agent.trim_matches(crate::utils::py_isspace))
+        .filter(|agent| !agent.is_empty())
+        .map(str::to_owned)
+        .collect();
+    if agents.is_empty() { vec![USER_AGENT.to_owned()] } else { agents }
+}
+
+/// Whether robots.txt allows the URL for every configured user agent.
+fn can_fetch(rules: Option<&RobotRules>, url: &str, config: &Config) -> bool {
+    rules.is_none_or(|rules| user_agents(config).iter().all(|agent| rules.can_fetch(agent, url)))
+}
+
+/// Whether robots.txt disallows a URL of the reference's site for a configured user agent (the
+/// rules do not look at the host).
+pub fn is_disallowed_by_robots(rules: Option<&RobotRules>, reference: &str, url: &str, config: &Config) -> bool {
     rules.is_some_and(|rules| {
-        is_same_site(&get_base_url(reference), &get_base_url(url)) && !rules.can_fetch(USER_AGENT, url)
+        is_same_site(&get_base_url(reference), &get_base_url(url)) && !can_fetch(Some(rules), url, config)
     })
 }
 
@@ -340,7 +358,7 @@ pub fn process_response(response: Option<&crate::downloads::Response>, params: &
     }
     let final_base = get_base_url(&response.url);
     if !is_same_site(&params.base, &final_base)
-        || is_disallowed_by_robots(params.rules.as_ref(), &params.base, &response.url)
+        || is_disallowed_by_robots(params.rules.as_ref(), &params.base, &response.url, &params.config)
     {
         return;
     }
@@ -348,9 +366,20 @@ pub fn process_response(response: Option<&crate::downloads::Response>, params: &
     process_links(&decode_file(&response.data, None), params, Some(url));
 }
 
-/// The wait between two requests: robots.txt's crawl delay, else the configured one.
+/// The wait between two requests: robots.txt's longest crawl delay for the configured user agents,
+/// else the configured one.
 pub fn get_crawl_delay(params: &CrawlParameters) -> f64 {
-    url_store().get_crawl_delay(&params.base, params.config.get_float("SLEEP_TIME").unwrap_or(5.0))
+    if let Some(rules) = &params.rules {
+        let delays: Vec<f64> = user_agents(&params.config)
+            .iter()
+            .filter_map(|agent| rules.crawl_delay(agent))
+            .map(|delay| delay as f64)
+            .collect();
+        if let Some(longest) = delays.into_iter().reduce(f64::max) {
+            return longest;
+        }
+    }
+    params.config.get_float("SLEEP_TIME").unwrap_or(5.0)
 }
 
 /// Start a crawl: its parameters, the known pages and frontier in the store, and the start page
@@ -391,7 +420,7 @@ pub fn init_crawl(start: &str, options: &CrawlOptions) -> Result<CrawlParameters
 pub fn crawl_page(params: &mut CrawlParameters, initial: bool) {
     let store = url_store();
     let url = store.get_url(&params.base, true);
-    let Some(url) = url.filter(|url| params.rules.as_ref().is_none_or(|rules| rules.can_fetch(USER_AGENT, url))) else {
+    let Some(url) = url.filter(|url| can_fetch(params.rules.as_ref(), url, &params.config)) else {
         params.update_metadata(&store);
         return;
     };

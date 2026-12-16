@@ -549,7 +549,7 @@ pub fn normalize_url(parts: &Parts) -> String {
 }
 
 /// The path without its `.` and `..` segments (RFC 3986, 5.2.4).
-fn remove_dot_segments(path: &str) -> String {
+pub(crate) fn remove_dot_segments(path: &str) -> String {
     let mut input = path.to_owned();
     let mut output = String::with_capacity(path.len());
     while !input.is_empty() {

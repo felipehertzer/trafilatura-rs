@@ -101,6 +101,12 @@ pub fn is_potential_feed(feed_string: &str) -> bool {
 
 /// Whether the root element, after the XML declaration, comments and doctype, is an RSS one.
 pub fn has_rss_root(feed_string: &str) -> bool {
+    has_root(feed_string, &RSS_ROOT)
+}
+
+/// Whether the root element, after the XML declaration, comments and doctype, is one `root`
+/// matches.
+pub fn has_root(feed_string: &str, root: &Pattern) -> bool {
     let mut position = 0;
     loop {
         let rest = &feed_string[position..];
@@ -109,7 +115,7 @@ pub fn has_rss_root(feed_string: &str) -> bool {
         position += skipped;
         let rest = &feed_string[position..];
         if !(rest.starts_with("<?") || rest.starts_with("<!")) {
-            return RSS_ROOT
+            return root
                 .captures_from(feed_string, position)
                 .is_some_and(|groups| groups[0].is_some_and(|(start, _)| start == position));
         }

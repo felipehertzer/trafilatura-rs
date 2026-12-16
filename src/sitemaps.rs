@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
+use chrono::NaiveDate;
 use quick_xml::XmlVersion;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
@@ -12,6 +13,8 @@ use crate::config::Config;
 use crate::courlan::{clean_url, extract_domain, filter_urls, get_hostinfo, lang_filter};
 use crate::deduplication::is_similar_domain;
 use crate::downloads::{fetch_url, is_live_page};
+use crate::feeds::{FeedParameters, extract_links, has_root};
+use crate::htmldate::iso_date;
 use crate::pattern::Pattern;
 use crate::tree::{Dom, Node};
 use crate::utils::safe_relative_url;
@@ -28,14 +31,19 @@ const XHTML_NAMESPACE: &str = "http://www.w3.org/1999/xhtml";
 
 static SITEMAP_NAMESPACE_REGEX: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::compiled(r"^https?://(?:www\.)?(?:sitemaps\.org|google\.com)/schemas/sitemap/[\d.]+/?$"));
-static SCHEME_AND_WWW: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled_i(r"^https?://(?:www\.)?"));
+/// The scheme and a `www.` at the start of a URL.
+pub static SCHEME_AND_WWW: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled_i(r"^https?://(?:www\.)?"));
 static WHITELISTED_PLATFORMS: LazyLock<Pattern> = LazyLock::new(|| {
     Pattern::compiled(
         r"(?:blogger|blogpost|ghost|hubspot|livejournal|medium|typepad|squarespace|tumblr|weebly|wix|wordpress)\.",
     )
 });
 /// The byte order mark and the spaces before the XML declaration or root element.
-const LEADING_SPACE: &[char] = &['\u{feff}', ' ', '\t', '\r', '\n'];
+/// A byte order mark, spaces and comments before the XML declaration or the root element.
+static LEADING_PROLOG: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::compiled(r"(?s)^(?:[\x{feff}\s]*<!--.*?-->)*[\x{feff}\s]*"));
+/// The root of an RSS, Atom or RDF feed.
+static FEED_ROOT: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"<(?:rss|(?:\w+:)?RDF|(?:[\w.-]+:)?feed)\b"));
 static SITEMAP_FORMAT: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::compiled(r"^.{0,5}<\?xml|<(?:[\w.-]+:)?(?:sitemapindex|sitemap|urlset)\b"));
 static DETECT_SITEMAP_LINK: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"\.xml(\..{2,4})?$|\.xml[?#]"));
@@ -62,6 +70,18 @@ pub struct SitemapObject {
     pub urls: Vec<String>,
     /// The most links read from one sitemap.
     pub max_links: usize,
+    /// Entries last modified before this day are left out.
+    pub since: Option<NaiveDate>,
+    /// The valid links left out because of their modification date.
+    pub skipped: Vec<String>,
+}
+
+/// The text without a leading byte order mark, spaces and comments.
+fn strip_leading_prolog(content: &str) -> &str {
+    match LEADING_PROLOG.find(content) {
+        Some((_, end)) => &content[end..],
+        None => content,
+    }
 }
 
 /// An XML document read leniently (unclosed elements closed at the end, end tags not checked):
@@ -207,21 +227,20 @@ impl SitemapObject {
             target_lang: target_lang.map(str::to_owned),
             urls: Vec::new(),
             max_links: MAX_LINKS,
+            since: None,
+            skipped: Vec::new(),
         }
     }
 
     /// Download the current sitemap.
     pub fn fetch(&mut self) {
-        self.content = fetch_url(&self.current_url, false, &self.config, None)
-            .unwrap_or_default()
-            .trim_start_matches(LEADING_SPACE)
-            .to_owned();
+        self.content = fetch_url(&self.current_url, false, &self.config, None).unwrap_or_default();
         self.seen.insert(self.current_url.clone());
     }
 
     /// Keep a link that is a sitemap or a page of the site (or of a main platform, or of any
-    /// site with `external`), in one form; whether it was kept.
-    pub fn handle_link(&mut self, link: &str, is_sitemap: Option<bool>) -> bool {
+    /// site with `external`), in one form, apart if it is `outdated`; whether it was valid.
+    pub fn handle_link(&mut self, link: &str, is_sitemap: Option<bool>, outdated: bool) -> bool {
         if link == self.current_url {
             return false;
         }
@@ -239,7 +258,9 @@ impl SitemapObject {
             return false;
         }
         let is_sitemap = is_sitemap.unwrap_or_else(|| DETECT_SITEMAP_LINK.is_match(&link));
-        if is_sitemap {
+        if outdated {
+            self.skipped.push(link);
+        } else if is_sitemap {
             self.sitemap_urls.push(link);
         } else {
             self.urls.push(link);
@@ -251,7 +272,7 @@ impl SitemapObject {
     fn extract_text_links(&mut self) {
         let content = self.content.clone();
         for (start, end) in DETECT_LINKS.find_all(&content).into_iter().take(self.max_links) {
-            self.handle_link(&content[start..end], None);
+            self.handle_link(&content[start..end], None, false);
         }
     }
 
@@ -284,6 +305,20 @@ impl SitemapObject {
         candidates
     }
 
+    /// Whether the entry was last modified before the `since` day; one without a readable date
+    /// is kept. A date or a W3C datetime: its date part is enough.
+    fn is_outdated(&self, dom: &Dom, entry: Node, lastmod_tags: &[String]) -> bool {
+        let Some(since) = self.since else { return false };
+        let Some(lastmod) =
+            dom.children(entry).iter().find(|child| lastmod_tags.iter().any(|tag| tag == dom.tag(**child)))
+        else {
+            return false;
+        };
+        let text = dom.text_or_empty(*lastmod).trim_matches(crate::utils::py_isspace);
+        let day: String = text.chars().take(10).collect();
+        iso_date(&day).is_some_and(|day| day < since)
+    }
+
     /// The locations of an XML sitemap (in the sitemap namespace, or without one).
     pub fn extract_sitemap_links(&mut self) {
         let mut dom = Dom::new();
@@ -297,6 +332,7 @@ impl SitemapObject {
         }
         let tags = |name: &str| prefixes.iter().map(|prefix| format!("{prefix}{name}")).collect::<Vec<_>>();
         let (sitemap_tags, url_tags, loc_tags) = (tags("sitemap"), tags("url"), tags("loc"));
+        let lastmod_tags = tags("lastmod");
         let locations: Vec<Node> = dom
             .iter(root)
             .into_iter()
@@ -316,11 +352,12 @@ impl SitemapObject {
                 _ => None,
             };
             let (Some(parent), Some(_)) = (parent, is_sitemap) else {
-                self.handle_link(&location, is_sitemap);
+                self.handle_link(&location, is_sitemap, false);
                 continue;
             };
+            let outdated = self.is_outdated(&dom, parent, &lastmod_tags);
             for candidate in self.lang_candidates(&dom, parent, &location) {
-                if self.handle_link(&candidate, is_sitemap) {
+                if self.handle_link(&candidate, is_sitemap, outdated) {
                     break;
                 }
             }
@@ -329,7 +366,22 @@ impl SitemapObject {
 
     /// The links of the current sitemap, when it looks like one.
     pub fn process(&mut self) {
+        self.content = strip_leading_prolog(&self.content).to_owned();
         if !is_plausible_sitemap(&self.current_url, Some(&self.content)) {
+            return;
+        }
+        // robots.txt may list an RSS, Atom or RDF document, which has no <loc>
+        if has_root(&self.content, &FEED_ROOT) {
+            let params = FeedParameters::new(
+                &self.base_url,
+                &self.domain,
+                &self.current_url,
+                self.external,
+                self.target_lang.as_deref(),
+            );
+            for link in extract_links(&self.content, &params) {
+                self.handle_link(&link, Some(false), false);
+            }
             return;
         }
         if !SITEMAP_FORMAT.is_match(&self.content) {
@@ -340,23 +392,54 @@ impl SitemapObject {
     }
 }
 
+/// The day `since` names, an ISO date such as `2026-11-01`, or why it is none.
+pub fn parse_since(since: &str) -> Result<NaiveDate, String> {
+    iso_date(since).ok_or_else(|| format!("since must be an ISO date such as 2026-11-01: {since:?}"))
+}
+
 /// The links of a sitemap given as text, without network requests: sorted, each once (for an
-/// index, the sitemaps it lists).
-pub fn parse_sitemap(content: &str, url: &str, target_lang: Option<&str>, external: bool) -> Vec<String> {
+/// index, the sitemaps it lists); with `since`, the entries last modified before that day left
+/// out (those without a readable date are kept).
+pub fn parse_sitemap(
+    content: &str,
+    url: &str,
+    target_lang: Option<&str>,
+    external: bool,
+    since: Option<NaiveDate>,
+) -> Vec<String> {
     let (domain, baseurl) = get_hostinfo(url);
     let Some(domain) = domain else { return Vec::new() };
     let mut sitemap = SitemapObject::new(&baseurl, &domain, Vec::new(), target_lang, external, Config::default());
+    sitemap.since = since;
     sitemap.current_url = url.to_owned();
-    sitemap.content = content.trim_start_matches(LEADING_SPACE).to_owned();
+    sitemap.content = content.to_owned();
     sitemap.process();
     let mut links = sitemap.urls.clone();
     links.extend(sitemap.sitemap_urls.iter().cloned());
     filter_urls(&links, None)
 }
 
+/// Whether the URL points to a sitemap itself.
+pub fn is_sitemap_url(url: &str) -> bool {
+    let path = crate::urls::split(url).map(|parts| parts.path).unwrap_or_default();
+    let path = path.trim_end_matches('/');
+    [".gz", "sitemap", ".xml", ".txt"].iter().any(|end| path.ends_with(end)) || path.contains("/sitemap/")
+}
+
+/// The links starting with the prefix, whatever their scheme and www.
+pub fn filter_by_prefix(links: Vec<String>, prefix: Option<&str>) -> Vec<String> {
+    match prefix {
+        None => links,
+        Some(prefix) => {
+            links.into_iter().filter(|link| SCHEME_AND_WWW.replace_all(link, "").starts_with(prefix)).collect()
+        }
+    }
+}
+
 /// The links of a site found through its sitemaps: the URL itself when it is one, else the ones
 /// robots.txt lists, else the usual places. Sorted, each once; for a page below the home page,
-/// the links under it only.
+/// the links under it only. With `since`, the entries last modified before that day are left
+/// out, child sitemaps too by the dates in the index (which some websites do not update).
 pub fn sitemap_search(
     url: &str,
     target_lang: Option<&str>,
@@ -364,11 +447,13 @@ pub fn sitemap_search(
     sleep_time: Option<f64>,
     max_sitemaps: usize,
     config: &Config,
+    since: Option<NaiveDate>,
 ) -> Vec<String> {
-    sitemap_search_sized(url, target_lang, external, sleep_time, max_sitemaps, config, MAX_SITEMAP_SIZE)
+    sitemap_search_sized(url, target_lang, external, sleep_time, max_sitemaps, config, MAX_SITEMAP_SIZE, since)
 }
 
-/// `sitemap_search` with the largest sitemap downloaded given.
+/// `sitemap_search` with the largest sitemap downloaded given (the fork's keyword arguments).
+#[allow(clippy::too_many_arguments)]
 pub fn sitemap_search_sized(
     url: &str,
     target_lang: Option<&str>,
@@ -377,6 +462,7 @@ pub fn sitemap_search_sized(
     max_sitemaps: usize,
     config: &Config,
     max_sitemap_size: usize,
+    since: Option<NaiveDate>,
 ) -> Vec<String> {
     let (domain, baseurl) = get_hostinfo(url);
     let Some(domain) = domain else { return Vec::new() };
@@ -385,22 +471,20 @@ pub fn sitemap_search_sized(
         return Vec::new();
     }
     let mut urlfilter = None;
-    let path = crate::urls::split(url).map(|parts| parts.path).unwrap_or_default();
-    let path = path.trim_end_matches('/');
-    let sitemapurls =
-        if [".gz", "sitemap", ".xml", ".txt"].iter().any(|end| path.ends_with(end)) || path.contains("/sitemap/") {
-            vec![url.to_owned()]
-        } else {
-            if url.chars().count() > baseurl.chars().count() + 2 {
-                urlfilter = Some(url.to_owned());
-            }
-            Vec::new()
-        };
+    let sitemapurls = if is_sitemap_url(url) {
+        vec![url.to_owned()]
+    } else {
+        if url.chars().count() > baseurl.chars().count() + 2 {
+            urlfilter = Some(url.to_owned());
+        }
+        Vec::new()
+    };
     let mut sitemap_config = config.clone();
     if config.get_int("MAX_FILE_SIZE").unwrap_or(20_000_000) < max_sitemap_size as i64 {
         sitemap_config.set("MAX_FILE_SIZE", &max_sitemap_size.to_string());
     }
     let mut sitemap = SitemapObject::new(&baseurl, &domain, sitemapurls, target_lang, external, sitemap_config);
+    sitemap.since = since;
     let prefix = urlfilter.as_ref().map(|filter| SCHEME_AND_WWW.replace_all(filter, "").into_owned());
     let mut guesses: Vec<String> = Vec::new();
     if sitemap.sitemap_urls.is_empty() {
@@ -415,7 +499,8 @@ pub fn sitemap_search_sized(
             sitemap.current_url = next;
         } else {
             let next_guess = guesses.by_ref().find(|guess| !sitemap.seen.contains(guess));
-            let found_under_prefix = sitemap.urls.iter().any(|link| {
+            // entries skipped by date also mean that a sitemap was found
+            let found_under_prefix = sitemap.urls.iter().chain(&sitemap.skipped).any(|link| {
                 prefix.as_ref().is_none_or(|prefix| SCHEME_AND_WWW.replace_all(link, "").starts_with(prefix.as_str()))
             });
             match next_guess {
@@ -431,17 +516,20 @@ pub fn sitemap_search_sized(
         let seen = sitemap.seen.clone();
         sitemap.sitemap_urls.retain(|link| !seen.contains(link));
     }
-    if let Some(prefix) = &prefix {
-        sitemap.urls.retain(|link| SCHEME_AND_WWW.replace_all(link, "").starts_with(prefix.as_str()));
-    }
-    filter_urls(&sitemap.urls, None)
+    let urls = filter_by_prefix(std::mem::take(&mut sitemap.urls), prefix.as_deref());
+    filter_urls(&urls, None)
 }
 
-/// Whether the text could be the sitemap at the URL: XML or text, no HTML page.
+/// Whether the text could be the sitemap at the URL: XML, text or a feed listed as a sitemap, no
+/// HTML page.
 pub fn is_plausible_sitemap(url: &str, contents: Option<&str>) -> bool {
     let Some(contents) = contents else { return false };
     let url = SCRUB.replace_all(url, "");
-    let contents = contents.trim_start_matches(LEADING_SPACE);
+    let contents = strip_leading_prolog(contents);
+    // an RSS, Atom or RDF document is usable even when it has no <urlset>
+    if has_root(contents, &FEED_ROOT) {
+        return true;
+    }
     let beginning: String = contents.chars().take(150).collect();
     !((POTENTIAL_SITEMAP.is_match(&url) && !SITEMAP_FORMAT.is_match(contents)) || HTML_START.is_match(&beginning))
 }
@@ -459,6 +547,8 @@ pub fn extract_robots_sitemaps(robotstxt: Option<&str>, baseurl: &str, config: &
     if robotstxt.chars().count() > max_size {
         return Vec::new();
     }
+    // a leading byte order mark is no space: it would hide a Sitemap line
+    let robotstxt = robotstxt.trim_start_matches('\u{feff}');
     let mut candidates: Vec<String> = Vec::new();
     for line in crate::utils::split_lines(robotstxt) {
         let line = line.split('#').next().unwrap_or("").trim_matches(crate::utils::py_isspace);
