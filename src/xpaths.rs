@@ -314,7 +314,8 @@ pub static OVERALL_DISCARD_XPATH: LazyLock<Vec<XPath>> = LazyLock::new(|| {
              ((@id or @style) and re:test(@id|@style, 'hidden')) or \
              contains(@style, 'display:none') or contains(@style, 'display: none') or \
              (@id and re:test(@id, 'reader-comments|akismet')) or \
-             (@class and re:test(@class, '^hide-|comments-title|nocomments|-reply-|message|akismet|suggest-links|-hide-|hide-print| hidden| hide|noprint|notloaded')) or @aria-hidden='true']",
+             (@class and re:test(@class, '^hide-|comments-title|nocomments|-reply-|message|akismet|suggest-links|-hide-|hide-print| hidden| hide|noprint|notloaded')) or \
+             (@aria-hidden='true' and not(@itemprop='articleBody'))]",
         ),
         XPath::compiled(&format!(".//quote[re:test(@class, '{}')]", alt(&RELATED_CLASS[..1]))),
     ]

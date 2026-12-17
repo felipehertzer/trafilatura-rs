@@ -7,8 +7,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use crate::htmlprocessing::{
-    delete_by_link_density, handle_textnode, link_density_test_tables, process_node, prune_related_lists,
-    prune_trailing_calls, prune_unwanted_nodes,
+    delete_by_link_density, handle_textnode, link_density_test_tables, link_text_share, page_link_texts, process_node,
+    prune_related_lists, prune_trailing_calls, prune_unwanted_nodes,
 };
 use crate::pattern::Pattern;
 use crate::settings::{
@@ -32,6 +32,10 @@ const KEEP_ATTRS: &[&str] = &["rend", "role", "target", "src", "alt", "title"];
 /// Blocks rebuilt as new elements, which leave the source tail behind.
 const REBUILT_BLOCKS: &[&str] = &["code", "quote", "list", "table"];
 const NOT_AT_THE_END: &[&str] = &["head", "ref"];
+/// A frame whose text is this much the text of links to other pages is a list of them (a tag
+/// column, a menu, a list of headlines), not the article: real link posts and show notes measure well
+/// below.
+const LINK_LIST_FRAME_SHARE: f64 = 0.9;
 /// Marks a list recovered after a colon paragraph.
 pub const DEFERRED_ATTR: &str = "deferred";
 
@@ -1130,6 +1134,7 @@ pub fn extract(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String, H
         potential.insert("ref".to_owned());
     }
     let result_body = dom.element("body");
+    let link_texts = page_link_texts(dom, tree, options.url.as_deref());
     for expression in BODY_XPATH.iter() {
         let found = expression.select(dom, tree).into_iter().find(|candidate| !in_page_chrome(dom, *candidate));
         let Some(subtree) = found else { continue };
@@ -1194,6 +1199,15 @@ pub fn extract(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String, H
         }
         while let Some(last) = dom.last_child(result_body).filter(|last| NOT_AT_THE_END.contains(&dom.tag(*last))) {
             delete_element(dom, last, false);
+        }
+        // a frame that gave only a list of links to other pages is no article: drop it, search on
+        let added: Vec<Node> = dom.children(result_body).get(start..).unwrap_or_default().to_vec();
+        let texts: Vec<String> = added.iter().map(|elem| elem_text(dom, *elem)).collect();
+        if !added.is_empty() && link_text_share(&texts, &link_texts) >= LINK_LIST_FRAME_SHARE {
+            for elem in added {
+                dom.remove(elem);
+            }
+            continue;
         }
         if dom.children(result_body).iter().filter(|elem| !dom.is(**elem, "graphic")).count() > 1 {
             if let Some(lead) = lead {

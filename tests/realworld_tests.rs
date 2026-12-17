@@ -577,6 +577,17 @@ const MOCK_PAGES: &[(&str, &str)] = &[
         "aol.com.pamela-anderson.html",
     ),
     ("https://alakoweyoruba.blogspot.com/2019/08/odun-tuntun-wole.html", "alakoweyoruba.blogspot.com.odun-tuntun.html"),
+    ("https://www.theregister.com/2023/10/11/uk_us_data_bridge/", "theregister.com.data_bridge.html"),
+    (
+        "https://www.dailymail.co.uk/lifestyle/article-15678899/Can-natural-deodorant-pits-dry-tested-13-3-actually-worked.html",
+        "dailymail.co.uk.deodorant.html",
+    ),
+    ("https://arr.news/2026/11/27/157th-kingston-show-5-6-december-2026/", "arr.news.kingston_show.html"),
+    (
+        "https://www.yarrawongachronicle.com.au/sport/pigeons-sign-key-forward/",
+        "yarrawongachronicle.com.au.pigeons.html",
+    ),
+    ("https://www.sheppnews.com.au/property/house/", "sheppnews.com.au.house.html"),
 ];
 
 fn extract_cases(xmloutput: bool, formatting: bool) {
@@ -2108,4 +2119,42 @@ fn pages() {
     let metadata = extract_metadata(load(url, true, false), &MetadataOptions::default());
     // the fork checks that extract_metadata returned at all; it always returns a document here
     let _ = metadata;
+}
+
+/// A tag column, a whole-page dump or a page's navigation is not taken for the story.
+#[test]
+fn test_text_of_links_to_other_pages_is_no_article() {
+    // the first content frame is a column of links to other stories, the story is in a later one
+    let text = load("https://www.theregister.com/2023/10/11/uk_us_data_bridge/", false, false);
+    assert!(text.starts_with("What to expect when the UK-US Data Bridge comes into force this week"));
+    assert!(!text.contains("OpenAI rolls out budget-priced"));
+    // an edition notice: the baseline rescue would add the site's lists of recent stories
+    let url = "https://arr.news/2026/11/27/157th-kingston-show-5-6-december-2026/";
+    let text = common::extract_bytes(&page(url), |args| {
+        args.url = Some(url.to_owned());
+        args.record_id = Some("0000".to_owned());
+        args.fast = false;
+    });
+    assert!(!text.unwrap_or_default().contains("137th Bridgetown Show"));
+    // the story body is marked aria-hidden, the frame's other text is mostly markup indentation
+    let text = load(
+        "https://www.dailymail.co.uk/lifestyle/article-15678899/Can-natural-deodorant-pits-dry-tested-13-3-actually-worked.html",
+        false,
+        false,
+    );
+    assert!(text.contains("natural deodorants"));
+    assert!(!text.contains("MOST READ IN DETAIL"));
+}
+
+/// McPherson mastheads: the rest of the story waits behind "Hold tight", a sidebar or a short lead
+/// around it.
+#[test]
+fn test_story_behind_a_loading_notice() {
+    let text = load("https://www.yarrawongachronicle.com.au/sport/pigeons-sign-key-forward/", false, false);
+    assert!(text.starts_with("The Yarrawonga Pigeons are continuing to build towards the 2027 season"));
+    assert!(!text.contains("Hold tight"));
+    let text = load("https://www.sheppnews.com.au/property/house/", false, false);
+    assert!(text.starts_with("At a glance:"));
+    assert!(text.contains("Agent: Big River Real Estate"));
+    assert!(!text.contains("Hold tight"));
 }

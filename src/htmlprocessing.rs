@@ -8,6 +8,7 @@ use crate::deduplication::duplicate_test;
 use crate::pattern::Pattern;
 use crate::settings::{CUT_EMPTY_ELEMS, Focus, Options};
 use crate::tree::{Dom, Node};
+use crate::urls::join;
 use crate::utils::{
     RE_FILTER, RELATED_LABEL, casefold, char_len, image_src, py_isspace, safe_relative_url, textfilter, trim,
 };
@@ -131,12 +132,13 @@ const UNDO_MAX_WORDS: usize = 50;
 static HIDDEN_CONTINUATION: LazyLock<XPath> = LazyLock::new(|| {
     XPath::compiled(
         ".//*[@hidden or @style][@hidden or contains(translate(@style, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ \t\r\n', 'abcdefghijklmnopqrstuvwxyz'),\
-         'display:none')][not(following-sibling::*)]\
-         [preceding-sibling::*[1][self::button or (.//button and normalize-space() = normalize-space(.//button[1]))\
-         or (not(.//a) and not(.//button) and string-length(normalize-space()) > 0 and string-length(normalize-space()) < 100\
-         and not(.//p[string-length(normalize-space()) > 80]))]]\
+         'display:none')]\
          [count(.//p[string-length(normalize-space()) > 80]) >= 2]\
-         [preceding-sibling::*[descendant-or-self::p[string-length(normalize-space()) > 80]]]",
+         [(preceding-sibling::*[1][self::button or (.//button and normalize-space() = normalize-space(.//button[1]))]\
+         and preceding-sibling::*[descendant-or-self::p[string-length(normalize-space()) > 80]])\
+         or (preceding-sibling::*[1][not(self::button) and not(.//a) and not(.//button) and string-length(normalize-space()) > 0\
+         and string-length(normalize-space()) < 100 and not(.//p[string-length(normalize-space()) > 80])]\
+         and preceding-sibling::*[position() > 1][descendant-or-self::p[normalize-space()]])]",
     )
 });
 static STAND_IN_NOTICE: LazyLock<XPath> = LazyLock::new(|| {
@@ -152,11 +154,26 @@ static NESTED_CONTINUATION: LazyLock<XPath> = LazyLock::new(|| {
     )
 });
 
+/// No content: what may follow the last block of an article in its container.
+const NO_CONTENT: &[&str] = &["style", "script", "noscript", "template", "link", "meta"];
+
+/// Only scripts, style sheets or page chrome (a sidebar the markup put there) follow it.
+fn ends_its_container(dom: &Dom, elem: Node) -> bool {
+    dom.following_siblings(elem).into_iter().all(|sibling| {
+        NO_CONTENT.contains(&dom.tag(sibling))
+            || CHROME_CLASS.is_match(dom.get_or_empty(sibling, "class"))
+            || CHROME_ID.is_match(dom.get_or_empty(sibling, "id"))
+    })
+}
+
 /// Un-hide the rest of an article kept behind a continue-reading control; the notice standing in
-/// for the text until a script loads it goes.
+/// for the text until a script loads it goes. The hidden block is the last in its container, a
+/// style sheet, a script or page chrome aside.
 pub fn reveal_hidden_continuation(dom: &mut Dom, tree: Node) {
     let mut revealed: HashSet<Node> = HashSet::new();
-    for elem in HIDDEN_CONTINUATION.select(dom, tree) {
+    let found: Vec<Node> =
+        HIDDEN_CONTINUATION.select(dom, tree).into_iter().filter(|elem| ends_its_container(dom, *elem)).collect();
+    for elem in found {
         let mut parts = vec![elem];
         parts.extend(NESTED_CONTINUATION.select(dom, elem));
         for part in parts {
@@ -459,6 +476,84 @@ fn collect_link_info(dom: &Dom, links: &[Node]) -> (usize, usize, usize, Vec<Str
 }
 
 /// A document listing (every link alone in its paragraph), not a farm (links running together).
+/// A link's text long enough to be a headline or a menu entry, not a linked word inside a sentence
+/// (counted without whitespace).
+pub const LINK_TEXT_MIN_CHARS: usize = 15;
+
+/// A link to another page: not to a place on this one, a script, an address or a phone number.
+fn links_elsewhere(target: &str, url: Option<&str>) -> bool {
+    let target = target.trim_matches(py_isspace);
+    if target.is_empty() || ["#", "javascript:", "mailto:", "tel:"].iter().any(|start| target.starts_with(start)) {
+        return false;
+    }
+    let Some(url) = url.filter(|url| !url.is_empty()) else { return true };
+    let defragged = |url: &str| url.split_once('#').map_or(url, |(base, _)| base).trim_end_matches('/').to_owned();
+    defragged(&join(url, target)) != defragged(url)
+}
+
+/// Text without its whitespace: a link's text and the extracted text break lines and join inline
+/// parts differently.
+fn unspaced(text: &str) -> String {
+    text.chars().filter(|ch| !py_isspace(*ch)).collect()
+}
+
+fn longest_first(left: &str, right: &str) -> std::cmp::Ordering {
+    char_len(right).cmp(&char_len(left)).then_with(|| left.cmp(right))
+}
+
+/// The texts of a tree's links to other pages (`href`, or `target` once converted) without
+/// whitespace, indexed by their first `LINK_TEXT_MIN_CHARS` characters, longest first.
+pub fn page_link_texts(dom: &Dom, tree: Node, url: Option<&str>) -> HashMap<String, Vec<String>> {
+    let mut texts: Vec<String> = dom
+        .iter_tags(tree, &["a", "ref"])
+        .into_iter()
+        .filter(|elem| {
+            let target = dom.get(*elem, "href").filter(|href| !href.is_empty()).or_else(|| dom.get(*elem, "target"));
+            links_elsewhere(target.unwrap_or(""), url)
+        })
+        .map(|elem| unspaced(&dom.text_content(elem)))
+        .filter(|text| char_len(text) >= LINK_TEXT_MIN_CHARS)
+        .collect::<HashSet<_>>()
+        .into_iter()
+        .collect();
+    texts.sort_by(|left, right| longest_first(left, right));
+    let mut index: HashMap<String, Vec<String>> = HashMap::new();
+    for text in texts {
+        index.entry(text.chars().take(LINK_TEXT_MIN_CHARS).collect()).or_default().push(text);
+    }
+    index
+}
+
+/// The share of the lines' characters (whitespace aside) that are the text of links to other
+/// pages: a list of headlines, a menu or a tag column reads as such once its links are gone. Each
+/// line is measured on its own, longest link texts first.
+pub fn link_text_share<S: AsRef<str>>(lines: &[S], link_texts: &HashMap<String, Vec<String>>) -> f64 {
+    let lines: Vec<String> = lines.iter().map(|line| unspaced(line.as_ref())).filter(|line| !line.is_empty()).collect();
+    let total: usize = lines.iter().map(|line| char_len(line)).sum();
+    if total == 0 || link_texts.is_empty() {
+        return 0.0;
+    }
+    let mut covered = 0;
+    for line in &lines {
+        let bounds: Vec<usize> = line.char_indices().map(|(at, _)| at).chain([line.len()]).collect();
+        let chars = bounds.len() - 1;
+        let mut found: HashSet<&str> = HashSet::new();
+        for start in 0..(chars + 1).saturating_sub(LINK_TEXT_MIN_CHARS) {
+            if let Some(texts) = link_texts.get(&line[bounds[start]..bounds[start + LINK_TEXT_MIN_CHARS]]) {
+                found.extend(texts.iter().map(String::as_str));
+            }
+        }
+        let mut found: Vec<&str> = found.into_iter().collect();
+        found.sort_by(|left, right| longest_first(left, right));
+        let mut rest = line.clone();
+        for text in found {
+            rest = rest.replace(text, "");
+        }
+        covered += chars - char_len(&rest);
+    }
+    covered as f64 / total as f64
+}
+
 fn is_paragraph_listing(dom: &Dom, links: &[Node]) -> bool {
     links.iter().all(|link| match dom.parent(*link) {
         Some(parent) => {

@@ -9,7 +9,7 @@ use crate::baseline::{baseline_tree, html2txt_tree};
 use crate::decoding::decode_file;
 use crate::deduplication::{SeenTexts, content_fingerprint, duplicate_test};
 use crate::external::{compare_extraction, justext_rescue};
-use crate::htmlprocessing::{convert_tags, prune_unwanted_nodes, tree_cleaning};
+use crate::htmlprocessing::{convert_tags, link_text_share, page_link_texts, prune_unwanted_nodes, tree_cleaning};
 use crate::main_extractor::{DEFERRED_ATTR, elem_text, extract_comments, extract_content};
 use crate::metadata::extract_metadata_tree;
 use crate::parse::load_html;
@@ -18,7 +18,7 @@ use crate::settings::{Document, ESCALATION_MAX_LENGTH, Focus, Format, Options};
 use crate::tree::{Dom, Node};
 use crate::utils::{
     LANGID, casefold, char_len, check_html_lang, document_base_url, language_classifier, language_filter,
-    normalize_unicode, py_isalpha, py_isspace,
+    normalize_unicode, py_isalpha, py_isspace, split_lines, trim,
 };
 use crate::xmlout::{
     META_ATTRIBUTES, build_html_output, build_json_output, control_xml_output, delete_element, format_references,
@@ -158,6 +158,21 @@ pub struct Extracted {
     pub comments: String,
 }
 
+/// The baseline rescue dumps the page's text: what it adds is the story when the frames missed it,
+/// but a page of menus, "you might also like" lists and video carousels when the story is short.
+const LINKED_RESCUE_SHARE: f64 = 0.5;
+
+/// The lines a rescue adds to the current extraction are mostly the text of links to other pages.
+fn adds_link_list(dom: &Dom, rescue: &str, current: &str, tree: Node, url: Option<&str>) -> bool {
+    let current = trim(current);
+    let added: Vec<String> = split_lines(rescue)
+        .into_iter()
+        .map(trim)
+        .filter(|line| !line.is_empty() && !current.contains(line.as_str()))
+        .collect();
+    !added.is_empty() && link_text_share(&added, &page_link_texts(dom, tree, url)) >= LINKED_RESCUE_SHARE
+}
+
 /// The main text and comments of a loaded page: the raw tree pruned (appended articles, page
 /// chrome, comment sections unless they are captured), then the cascade.
 pub fn trafilatura_sequence(dom: &mut Dom, tree: Node, options: &Options, url: Option<&str>) -> Extracted {
@@ -218,7 +233,9 @@ pub fn trafilatura_sequence_with(
             prune_unwanted_nodes(dom, copy, &REMOVE_COMMENTS_AND_LISTS_XPATH, false, 0, false)
         };
         let (baseline_body, baseline_text, baseline_len) = baseline_tree(dom, source);
-        if baseline_len > char_len(&text) {
+        if baseline_len > char_len(&text)
+            && !adds_link_list(dom, &baseline_text, &text, source, url.or(options.url.as_deref()))
+        {
             (body, text) = (baseline_body, baseline_text);
             // the dump saw the whole page: missing posts are page furniture, not lost
             forum_posts = None;

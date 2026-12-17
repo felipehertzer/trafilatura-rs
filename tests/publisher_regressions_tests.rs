@@ -11,7 +11,8 @@ use std::fmt::Write;
 use trafilatura::baseline;
 use trafilatura::external::wraps_own_extraction;
 use trafilatura::htmlprocessing::{
-    is_call_to_action, prune_trailing_calls, prune_unwanted_nodes, reveal_hidden_continuation,
+    is_call_to_action, link_text_share, page_link_texts, prune_trailing_calls, prune_unwanted_nodes,
+    reveal_hidden_continuation,
 };
 use trafilatura::json_metadata::normalize_authors;
 use trafilatura::justext::extract_paragraphs;
@@ -1431,5 +1432,76 @@ fn test_a_title_the_page_shows_whole_is_no_headline_plus_branding() {
             params["expected"].as_str(),
             "{id}"
         );
+    }
+}
+
+// Pages whose extracted text was the text of links to other pages (2026-12 scraper audit)
+const HEADLINES: [&str; 6] = [
+    "Council approves the new library budget after a long debate",
+    "Storm damage bill tops two million dollars across the region",
+    "Local team wins the grand final in a thrilling extra-time finish",
+    "School holiday programs open for bookings at the community centre",
+    "Hospital upgrade enters its final stage with the new wing opening",
+    "Farmers welcome the rain but warn the dry spell is not over yet",
+];
+
+fn headline_links() -> String {
+    HEADLINES.iter().enumerate().map(|(i, text)| format!(r#"<p><a href="/news/story-{i}">{text}</a></p>"#)).collect()
+}
+
+#[test]
+fn test_link_text_share() {
+    let mut dom = Dom::new();
+    let root = tree(
+        &mut dom,
+        &page("", &format!(r##"{}<p><a href="#top">Back to the top of the page</a></p>"##, headline_links())),
+    );
+    let links = page_link_texts(&dom, root, Some(URL));
+    let read_more = format!("Read more: {}", HEADLINES[0]);
+    let unspaced = |text: &str| text.chars().filter(|ch| !ch.is_whitespace()).count() as f64;
+    let cases: [(Vec<&str>, f64); 4] = [
+        (HEADLINES.to_vec(), 1.0),
+        (vec![PARAGRAPH], 0.0),
+        // a story's own line holding a headline link counts the link only
+        (vec![read_more.as_str()], 1.0 - unspaced("Read more:") / unspaced(&read_more)),
+        (vec![], 0.0),
+    ];
+    for (lines, share) in cases {
+        assert!((link_text_share(&lines, &links) - share).abs() < 1e-9, "{lines:?}");
+    }
+    // links to a place on the page, or to the page itself, are not links to other pages
+    let links = page_link_texts(&dom, root, Some("https://news.example.com/news/story-0"));
+    let texts: Vec<&String> = links.values().flatten().collect();
+    assert!(!texts.iter().any(|text| text.as_str() == HEADLINES[0].replace(' ', "")));
+    assert!(!texts.iter().any(|text| text.starts_with("Backtothetop")));
+}
+
+#[test]
+fn test_a_continuation_followed_by_page_chrome_is_revealed() {
+    let prose = format!("<p>{}</p>", p(2));
+    let hidden = format!("<div class=\"rest\" style=\"display:none\">{prose}{prose}</div>");
+    let notice = "<div><p>Hold tight - we're checking permissions before loading more content</p></div>";
+    let cases = [
+        // McPherson: a style sheet and the article sidebar after the hidden block, inside the same container
+        (
+            format!("{prose}{notice}{hidden}<style>.x{{}}</style><div class=\"article-page-sidebar\">Most read</div>"),
+            true,
+        ),
+        // a short lead before the notice (a listing's "At a glance:")
+        (format!("<p>At a glance:</p>{notice}{hidden}"), true),
+        // a short lead before a button is no article before it
+        (format!("<p>At a glance:</p><button>Show</button>{hidden}"), false),
+        // other content after it is not the end of the article
+        (format!("{prose}{notice}{hidden}<div>Related stories</div>"), false),
+    ];
+    for (body, revealed) in cases {
+        let mut dom = Dom::new();
+        let root = tree(&mut dom, &format!("<html><body><article>{body}</article></body></html>"));
+        reveal_hidden_continuation(&mut dom, root);
+        let rest = XPath::compiled(".//div[@class='rest']").select(&dom, root)[0];
+        assert_eq!(dom.get(rest, "style").is_none(), revealed, "{body}");
+        if revealed && body.contains("Hold tight") {
+            assert!(!dom.text_content(root).contains("Hold tight"));
+        }
     }
 }
