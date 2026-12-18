@@ -5,11 +5,14 @@
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-use crate::baseline::{baseline_tree, html2txt_tree};
+use serde_json::Value;
+
+use crate::baseline::{baseline_tree, html2txt_tree, json_paragraphs, parse_lenient_json};
 use crate::decoding::decode_file;
 use crate::deduplication::{SeenTexts, content_fingerprint, duplicate_test};
 use crate::external::{compare_extraction, justext_rescue};
 use crate::htmlprocessing::{convert_tags, link_text_share, page_link_texts, prune_unwanted_nodes, tree_cleaning};
+use crate::json_metadata::JSON_ARTICLE_SCHEMA;
 use crate::main_extractor::{DEFERRED_ATTR, elem_text, extract_comments, extract_content};
 use crate::metadata::extract_metadata_tree;
 use crate::parse::load_html;
@@ -22,7 +25,7 @@ use crate::utils::{
 };
 use crate::xmlout::{
     META_ATTRIBUTES, build_html_output, build_json_output, control_xml_output, delete_element, format_references,
-    json_string, keeps_empty, xml_to_csv, xml_to_text, xml_to_text_with,
+    json_string, keeps_empty, unescape_html, xml_to_csv, xml_to_text, xml_to_text_with,
 };
 use crate::xpath::XPath;
 use crate::xpaths::{
@@ -173,6 +176,199 @@ fn adds_link_list(dom: &Dom, rescue: &str, current: &str, tree: Node, url: Optio
     !added.is_empty() && link_text_share(&added, &page_link_texts(dom, tree, url)) >= LINKED_RESCUE_SHARE
 }
 
+/// The page's own schema.org article can carry the whole story while the page shows its beginning: a paywall serves
+/// the opening and the subscription offers, and the data the publisher writes for search engines holds the rest. Its
+/// articleBody is the story once the extraction shows less than this share of its words, with at least this much of
+/// it (characters of the words not shown) missing. Measured on the scraper corpus: a teaser shows up to half of the
+/// story (Gladstone News cuts it at about half), and a short regional story behind a gate misses 250 to 500 characters
+/// of it.
+const OWN_BODY_SHOWN_SHARE: f64 = 0.6;
+const OWN_BODY_MIN_MISSING: usize = 200;
+/// Words are compared in runs this long: the data's own punctuation, its cells run together ("62Prime:") or a caption
+/// between two paragraphs on the page break a run, not the comparison.
+const OWN_BODY_RUN: usize = 5;
+/// The schema.org types whose articleBody is no story: a forum thread's, a social post's or a live blog's is a post
+/// or a summary.
+const NOT_OWN_BODY_TYPES: &[&str] = &["discussionforumposting", "socialmediaposting", "liveblogposting"];
+/// A paragraph with this share of code punctuation, a statement's ";" and a block's "{" or an "=", is a script's text
+/// the CMS left in the body when it took the <script> tags out: such a body is not the publisher's story alone.
+const CODE_SYMBOLS: &[char] = &['{', '}', '(', ')', ';', '=', '[', ']'];
+const CODE_SHARE: f64 = 0.05;
+
+/// A paragraph that reads as a script statement rather than prose.
+fn is_code(paragraph: &str) -> bool {
+    let share = paragraph.chars().filter(|ch| CODE_SYMBOLS.contains(ch)).count() as f64 / char_len(paragraph) as f64;
+    share >= CODE_SHARE && paragraph.contains(';') && (paragraph.contains('{') || paragraph.contains('='))
+}
+
+/// A headline that short ("News", "Home") names no one story.
+const OWN_TITLE_MIN_LENGTH: usize = 15;
+static NOT_WORD: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"\W+"));
+static PAGE_TITLES: LazyLock<XPath> = LazyLock::new(|| {
+    XPath::compiled("//meta[@property=\"og:title\" or @name=\"twitter:title\"]/@content|//title/text()")
+});
+static H1: LazyLock<XPath> = LazyLock::new(|| XPath::compiled("//h1"));
+
+/// Text compared by its words alone: case, punctuation and quote styles set aside.
+fn words(text: &str) -> String {
+    casefold(&NOT_WORD.replace_all(text, " ").split_whitespace().collect::<Vec<_>>().join(" "))
+}
+
+/// Every object in parsed JSON-LD, @graph and nested ones included, but a live blog's updates: each is a post of the
+/// page, not its article.
+fn json_nodes(value: &Value) -> Vec<&serde_json::Map<String, Value>> {
+    let mut nodes = Vec::new();
+    let mut stack = vec![value];
+    while let Some(node) = stack.pop() {
+        match node {
+            Value::Array(items) => stack.extend(items.iter().rev()),
+            Value::Object(map) => {
+                nodes.push(map);
+                stack.extend(
+                    map.iter()
+                        .filter(|(key, item)| key.as_str() != "liveBlogUpdate" && (item.is_array() || item.is_object()))
+                        .map(|(_, item)| item),
+                );
+            }
+            _ => {}
+        }
+    }
+    nodes
+}
+
+/// For each word of the body, whether the extraction shows it, within a run of OWN_BODY_RUN words.
+fn shown_words(body: &[&str], shown: &[&str]) -> Vec<bool> {
+    let runs: HashSet<&[&str]> = shown.windows(OWN_BODY_RUN).collect();
+    let mut covered = vec![false; body.len()];
+    for (index, window) in body.windows(OWN_BODY_RUN).enumerate() {
+        if runs.contains(window) {
+            covered[index..index + OWN_BODY_RUN].fill(true);
+        }
+    }
+    covered
+}
+
+/// The page a schema.org node says it describes: its url, its @id, its mainEntityOfPage.
+fn node_url_keys(node: &serde_json::Map<String, Value>) -> HashSet<String> {
+    let mut values = vec![node.get("url"), node.get("@id")];
+    match node.get("mainEntityOfPage") {
+        Some(Value::Object(main)) => values.extend([main.get("@id"), main.get("url")]),
+        main => values.push(main),
+    }
+    values
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|value| url_key(Some(value)))
+        .filter(|key| !key.is_empty())
+        .collect()
+}
+
+/// The page's titles by their words: its <h1> headings, its og:/twitter: titles, its <title>.
+fn page_title_keys(dom: &Dom, tree: Node) -> HashSet<String> {
+    let mut titles: Vec<String> = H1.select(dom, tree).into_iter().map(|h1| trim(&dom.text_content(h1))).collect();
+    titles.extend(PAGE_TITLES.strings(dom, tree));
+    titles.iter().map(|title| words(title)).filter(|key| char_len(key) >= OWN_TITLE_MIN_LENGTH).collect()
+}
+
+/// The paragraphs of the page's own schema.org article body: an article node whose URL is the page's (its canonical
+/// link or the given URL), or whose headline is one of the page's titles. The longest when several qualify; an empty
+/// list when none does. Another story's data (a page that embeds a wire story's schema) names neither. A body that
+/// carries a script's text is not taken.
+pub fn own_article_body(dom: &Dom, tree: Node, url: Option<&str>) -> Vec<String> {
+    let mut page_keys: HashSet<String> =
+        CANONICAL_HREFS.strings(dom, tree).iter().map(|href| url_key(Some(href))).collect();
+    page_keys.insert(url_key(url));
+    page_keys.remove("");
+    let mut titles: Option<HashSet<String>> = None;
+    let mut best: Vec<String> = Vec::new();
+    for script in LD_JSON.select(dom, tree) {
+        let text = dom.text_or_empty(script);
+        if !text.contains("articleBody") {
+            continue;
+        }
+        let Some(data) = parse_lenient_json(text) else { continue };
+        for node in json_nodes(&data) {
+            let Some(body) = node.get("articleBody").and_then(Value::as_str) else { continue };
+            let kinds: Vec<String> = match node.get("@type") {
+                Some(Value::Array(items)) => items.iter().filter_map(Value::as_str).map(casefold).collect(),
+                Some(Value::String(kind)) => vec![casefold(kind)],
+                _ => Vec::new(),
+            };
+            if !kinds.iter().any(|kind| {
+                JSON_ARTICLE_SCHEMA.contains(&kind.as_str()) && !NOT_OWN_BODY_TYPES.contains(&kind.as_str())
+            }) {
+                continue;
+            }
+            let mut own = !node_url_keys(node).is_disjoint(&page_keys);
+            if !own {
+                let headline = node.get("headline").and_then(Value::as_str).filter(|value| !value.is_empty());
+                let headline = headline.or_else(|| node.get("name").and_then(Value::as_str)).unwrap_or("");
+                // a headline written with character references ("US&#39;s") reads as the page's title
+                own =
+                    titles.get_or_insert_with(|| page_title_keys(dom, tree)).contains(&words(&unescape_html(headline)));
+            }
+            if own && char_len(body) > best.iter().map(|paragraph| char_len(paragraph)).sum::<usize>() {
+                let paragraphs = json_paragraphs(body);
+                if !paragraphs.iter().any(|paragraph| is_code(paragraph)) {
+                    best = paragraphs;
+                }
+            }
+        }
+    }
+    best
+}
+
+/// The page's own article body in place of an extraction that holds only its beginning.
+///
+/// The body must be longer than the extraction, which must show less than OWN_BODY_SHOWN_SHARE of its words and miss
+/// at least OWN_BODY_MIN_MISSING characters of them. A full extraction is left alone, whatever the data's own wording.
+/// What the extraction shows before the body's opening (a picture's caption, a summary box) stays; the opening and
+/// everything after it (the gate, the offers) give way to the body. An extraction that shows no part of the story
+/// (the subscription offer itself) gives way whole. None when the page has no such body.
+pub fn own_body_for_beginning(
+    dom: &mut Dom,
+    body: Node,
+    text: &str,
+    tree: Node,
+    url: Option<&str>,
+) -> Option<(Node, String)> {
+    let paragraphs = own_article_body(dom, tree, url);
+    let joined = paragraphs.join(" ");
+    if paragraphs.is_empty() || char_len(&joined) <= char_len(text) {
+        return None;
+    }
+    let body_words = words(&joined);
+    let body_words: Vec<&str> = body_words.split(' ').filter(|word| !word.is_empty()).collect();
+    let shown = words(text);
+    let shown: Vec<&str> = shown.split(' ').filter(|word| !word.is_empty()).collect();
+    let covered = shown_words(&body_words, &shown);
+    let missing: usize =
+        body_words.iter().zip(&covered).filter(|(_, shown)| !**shown).map(|(word, _)| char_len(word) + 1).sum();
+    let shown_count = covered.iter().filter(|shown| **shown).count();
+    if shown_count as f64 >= OWN_BODY_SHOWN_SHARE * body_words.len() as f64 || missing < OWN_BODY_MIN_MISSING {
+        return None;
+    }
+    let opening: String = body_words.join(" ").chars().take(80).collect();
+    let children: Vec<Node> = dom.children(body).to_vec();
+    let kept: Vec<Node> =
+        match children.iter().position(|child| words(&dom.itertext(*child).join(" ")).contains(&opening)) {
+            Some(index) => children[..index].to_vec(),
+            None => Vec::new(),
+        };
+    let own = dom.element("body");
+    for child in kept {
+        let copy = dom.deep_copy(child);
+        dom.append(own, copy);
+    }
+    for paragraph in paragraphs {
+        let element = dom.sub_element(own, "p");
+        dom.set_text(element, Some(paragraph));
+    }
+    let own_text = dom.itertext(own).join(" ").trim().to_owned();
+    Some((own, own_text))
+}
+
 /// The main text and comments of a loaded page: the raw tree pruned (appended articles, page
 /// chrome, comment sections unless they are captured), then the cascade.
 pub fn trafilatura_sequence(dom: &mut Dom, tree: Node, options: &Options, url: Option<&str>) -> Extracted {
@@ -223,8 +419,17 @@ pub fn trafilatura_sequence_with(
 
     let (mut body, mut text) = extract_and_compare(dom, cleaned_tree, tree, options, &mut stages.content);
 
-    // 3. the baseline on the raw tree, taken only when it has more text
-    if char_len(&text) < options.min_extracted_size && options.focus != Focus::Precision {
+    // 3. the page's own article body, when the extraction shows only its beginning (a paywall): it is the story, so
+    // the rescues below, which look for more of the page, have nothing to add
+    let own = own_body_for_beginning(dom, body, &text, tree, url.or(options.url.as_deref()));
+    let has_own = own.is_some();
+    if let Some((own_body, own_text)) = own {
+        (body, text) = (own_body, own_text);
+        forum_posts = None;
+    }
+
+    // 4. the baseline on the raw tree, taken only when it has more text
+    if !has_own && char_len(&text) < options.min_extracted_size && options.focus != Focus::Precision {
         // captured comments come apart: out of the dump
         let source = if comments.is_empty() {
             tree
@@ -242,9 +447,10 @@ pub fn trafilatura_sequence_with(
         }
     }
 
-    // 4. a short text covering little of the page: jusText, then (balanced) a recall retry
+    // 5. a short text covering little of the page: jusText, then (balanced) a recall retry
     let len_text = char_len(&text);
-    if options.focus != Focus::Precision
+    if !has_own
+        && options.focus != Focus::Precision
         && (options.focus == Focus::Balanced || !options.fast)
         && 0 < len_text
         && len_text < ESCALATION_MAX_LENGTH

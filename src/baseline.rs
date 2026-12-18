@@ -12,7 +12,7 @@ use crate::parse::{copy_clean_tree, load_html};
 use crate::pattern::Pattern;
 use crate::settings::{BASELINE_INTERFACE_XPATH, BASIC_CLEAN_XPATH, DEDUPE_SCAN_CAP, MIN_DUPLICATE_LENGTH};
 use crate::tree::{Dom, Node};
-use crate::utils::{char_len, remove_control_characters, trim};
+use crate::utils::{char_len, remove_control_characters, split_lines, trim};
 use crate::xmlout::{delete_element, unescape_html};
 use crate::xpath::XPath;
 
@@ -389,6 +389,61 @@ pub fn html2txt_tree(dom: &mut Dom, tree: Node, clean: bool) -> String {
 }
 
 /// text_content() with word boundaries at block tags, on a copy of `element`.
+/// A sentence end glued to the capital of the next: paragraphs a CMS joined without a separator.
+static GLUED_SENTENCES: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::compiled("(?<=[a-z0-9][.!?])(?=[A-Z][a-z])|(?<=[a-z0-9][.!?][\"”’)])(?=[A-Z][a-z])"));
+
+static VALUE_SCRIPTS: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(".//script|.//style|.//noscript|.//template"));
+
+/// An HTML character reference, left by a value escaped twice ("&amp;nbsp;" is "&nbsp;" once read).
+static ENTITY: LazyLock<Pattern> =
+    LazyLock::new(|| Pattern::compiled(r"&(?:[a-zA-Z][a-zA-Z0-9]{1,31}|#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6});"));
+
+/// The paragraphs of an embedded-JSON text value: its block elements when it carries markup, else
+/// its lines. A value of one line whose sentences touch ("equipment.The firm") is a text whose
+/// paragraph breaks were dropped: it comes apart at those joins. A value that is itself a JSON
+/// string (quoted, with escaped newlines and closing tags) is read once more, and one whose
+/// character references were escaped twice is unescaped twice. Scripts and styles in the markup are
+/// left out.
+pub fn json_paragraphs(raw: &str) -> Vec<String> {
+    let mut raw = raw.trim().to_owned();
+    if raw.len() > 1
+        && raw.starts_with('"')
+        && raw.ends_with('"')
+        && let Some(Value::String(decoded)) = parse_lenient_json(&raw)
+    {
+        raw = decoded;
+    }
+    let mut raw = unescape_html(&raw);
+    if ENTITY.is_match(&raw) {
+        raw = unescape_html(&raw);
+    }
+    let mut raw = remove_control_characters(&raw);
+    if HTML_MARKUP.is_match(&raw) {
+        let mut dom = Dom::new();
+        if let Some(root) = load_html(&mut dom, &format!("<html><body>{raw}</body></html>"))
+            && let Some(body) = dom.children(root).iter().copied().find(|child| dom.is(*child, "body"))
+        {
+            // a script's or a style's text is no part of the value's prose
+            for elem in VALUE_SCRIPTS.select(&dom, body) {
+                delete_element(&mut dom, elem, true);
+            }
+            for elem in dom.iter_tags(body, BLOCK_ELEMS) {
+                let text = format!("\n{}", dom.text(elem).unwrap_or_default());
+                dom.set_text(elem, Some(text));
+                let tail = format!("\n{}", dom.tail(elem).unwrap_or_default());
+                dom.set_tail(elem, Some(tail));
+            }
+            raw = dom.text_content(body);
+        }
+    }
+    let lines: Vec<String> = split_lines(&raw).into_iter().map(trim).filter(|line| !line.is_empty()).collect();
+    if lines.len() == 1 {
+        return GLUED_SENTENCES.split(&lines[0]).into_iter().map(trim).filter(|part| !part.is_empty()).collect();
+    }
+    lines
+}
+
 pub fn block_text(dom: &mut Dom, element: Node) -> String {
     let copy = dom.deep_copy(element);
     spaced_text(dom, copy)

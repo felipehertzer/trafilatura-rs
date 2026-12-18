@@ -1,7 +1,7 @@
 {
   "floors": {
-    "fast": 0.9147,
-    "fallback": 0.9272
+    "fast": 0.9183,
+    "fallback": 0.9285
   },
   "evaldata_sha": "d6587e1f961498b944d9bf2016525ebed5624800e24ff41743fac0e5dd834f6d",
   "entries": 1018,
