@@ -928,6 +928,85 @@ fn test_a_hidden_block_behind_a_subscription_link_stays_hidden() {
     assert!(dom.text_content(root).contains("Subscribers only"));
 }
 
+#[test]
+fn test_page_chrome_after_the_inner_hidden_part_does_not_keep_it_hidden() {
+    // McPherson: div#pianoArticleContentFooter follows #lockable-2 inside #lockable-1
+    let short = "FRV said it responded with police after a Triple Zero call.";
+    let html = locked_page(HOLD_TIGHT).replace(
+        &format!("<p>{}</p></div></div>", LOCKED[2]),
+        &format!(r#"<p>{short}</p></div><div id="pianoArticleContentFooter"></div></div>"#),
+    );
+    assert!(html.contains("pianoArticleContentFooter"));
+    let mut dom = Dom::new();
+    let root = tree(&mut dom, &html);
+    reveal_hidden_continuation(&mut dom, root);
+    assert!(XPath::compiled("//*[contains(@style, 'display:none')]").select(&dom, root).is_empty());
+    assert!(!dom.text_content(root).contains("Hold tight"));
+}
+
+#[test]
+fn test_a_story_in_short_paragraphs_behind_a_loading_notice_is_read_whole() {
+    // police news: one sentence a paragraph, only one of them over 80 characters
+    let short = [
+        "Police arrested the 32-year-old in the town centre on Monday afternoon.",
+        LOCKED[1],
+        "He was bailed to appear at the magistrates court in March next year.",
+    ];
+    let mut html = locked_page(HOLD_TIGHT);
+    for (old, new) in LOCKED.iter().zip(short) {
+        html = html.replace(old, new);
+    }
+    let text = plain_text(&html);
+    for sentence in short {
+        assert!(text.contains(sentence), "{sentence}");
+    }
+    assert!(!text.contains("Hold tight"));
+}
+
+#[test]
+fn test_a_story_behind_a_notice_needs_a_full_sentence_and_more_than_one_paragraph() {
+    let notice = "<div><p>Hold tight - we're checking permissions before loading more content</p></div>";
+    let lead = format!("<p>{}</p>", p(2));
+    let hidden = |paragraphs: &[&str]| {
+        let inner: String = paragraphs.iter().map(|text| format!("<p>{text}</p>")).collect();
+        format!("<div class=\"rest\" style=\"display:none\">{inner}</div>")
+    };
+    let cases = [
+        // short lines only: nothing says it is a story
+        (hidden(&["Opening hours: 9am to 5pm.", "Closed on public holidays."]), false),
+        // one full sentence alone is not a story told in paragraphs
+        (hidden(&[LOCKED[0]]), false),
+        // a full sentence and a short one
+        (hidden(&[LOCKED[0], "He said so on Monday."]), true),
+    ];
+    for (block, revealed) in cases {
+        let mut dom = Dom::new();
+        let root = tree(&mut dom, &format!("<html><body><article>{lead}{notice}{block}</article></body></html>"));
+        reveal_hidden_continuation(&mut dom, root);
+        let rest = XPath::compiled(".//div[@class='rest']").select(&dom, root)[0];
+        assert_eq!(dom.get(rest, "style").is_none(), revealed, "{block}");
+    }
+}
+
+#[test]
+fn test_after_a_script_only_prose_shows_a_hidden_part_is_the_story() {
+    // React streams parts hidden after the script that moves them: Yahoo's story, APDR's subscription box
+    let streamed = |paragraphs: &[&str]| {
+        let inner: String = paragraphs.iter().map(|text| format!("<p>{text}</p>")).collect();
+        let body = format!(
+            r#"<p>{}</p><script>$RC("B:1","S:1")</script><div class="rest" hidden id="S:2">{inner}</div>"#,
+            p(2)
+        );
+        let mut dom = Dom::new();
+        let root = tree(&mut dom, &format!("<html><body><article>{body}</article></body></html>"));
+        reveal_hidden_continuation(&mut dom, root);
+        let rest = XPath::compiled(".//div[@class='rest']").select(&dom, root)[0];
+        dom.get(rest, "hidden").is_none()
+    };
+    assert!(streamed(&[LOCKED[0], LOCKED[1]]));
+    assert!(!streamed(&[LOCKED[0], "Subscribe to the Daily Bulletin.", "Free aviation news and analysis."]));
+}
+
 fn newsletter_modal() -> String {
     let labels: String = ["Weekly", "Daily", "Funny", "Animals", "Politics"]
         .iter()

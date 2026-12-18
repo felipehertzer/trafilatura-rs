@@ -129,17 +129,29 @@ const ALTERNATE_CONTENT: &[&str] = &["noscript", "fencedframe"];
 const ALWAYS_CLEANED: &[&str] = &["head", "noscript", "script", "style"];
 const UNDO_MAX_WORDS: usize = 50;
 
+/// A short status notice standing in for the text: no link, no button, no paragraph of prose. A
+/// script moving a streamed part into place counts too (Yahoo: `$RC("B:1","S:1")` before
+/// `<div hidden id="S:2">`), but only prose then shows the hidden part is the story.
+const STATUS_NOTICE: &str = "not(self::button) and not(.//a) and not(.//button) and string-length(normalize-space()) > 0 \
+     and string-length(normalize-space()) < 100 and not(.//p[string-length(normalize-space()) > 80])";
+const VISIBLE_TEXT: &str = ".//text()[normalize-space()][not(ancestor::script or ancestor::style)]";
+
+/// The rest of an article that a "continue reading" control reveals, hidden right after it. Behind a
+/// notice of visible text the story may be told in short paragraphs, one sentence each, as long as one
+/// of them is a full one (McPherson's police and court news).
 static HIDDEN_CONTINUATION: LazyLock<XPath> = LazyLock::new(|| {
-    XPath::compiled(
+    XPath::compiled(&format!(
         ".//*[@hidden or @style][@hidden or contains(translate(@style, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ \t\r\n', 'abcdefghijklmnopqrstuvwxyz'),\
          'display:none')]\
-         [count(.//p[string-length(normalize-space()) > 80]) >= 2]\
-         [(preceding-sibling::*[1][self::button or (.//button and normalize-space() = normalize-space(.//button[1]))]\
+         [(count(.//p[string-length(normalize-space()) > 80]) >= 2 \
+         and ((preceding-sibling::*[1][self::button or (.//button and normalize-space() = normalize-space(.//button[1]))]\
          and preceding-sibling::*[descendant-or-self::p[string-length(normalize-space()) > 80]])\
-         or (preceding-sibling::*[1][not(self::button) and not(.//a) and not(.//button) and string-length(normalize-space()) > 0\
-         and string-length(normalize-space()) < 100 and not(.//p[string-length(normalize-space()) > 80])]\
+         or (preceding-sibling::*[1][{STATUS_NOTICE}]\
+         and preceding-sibling::*[position() > 1][descendant-or-self::p[normalize-space()]])))\
+         or (.//p[string-length(normalize-space()) > 80] and count(.//p[normalize-space()]) >= 2 \
+         and preceding-sibling::*[1][{STATUS_NOTICE} and not(self::script or self::style) and {VISIBLE_TEXT}]\
          and preceding-sibling::*[position() > 1][descendant-or-self::p[normalize-space()]])]",
-    )
+    ))
 });
 static STAND_IN_NOTICE: LazyLock<XPath> = LazyLock::new(|| {
     XPath::compiled(
@@ -150,7 +162,7 @@ static STAND_IN_NOTICE: LazyLock<XPath> = LazyLock::new(|| {
 static NESTED_CONTINUATION: LazyLock<XPath> = LazyLock::new(|| {
     XPath::compiled(
         ".//*[@hidden or contains(translate(@style, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ \t\r\n', 'abcdefghijklmnopqrstuvwxyz'),\
-         'display:none')][not(following-sibling::*)][.//p]",
+         'display:none')][.//p]",
     )
 });
 
@@ -175,7 +187,9 @@ pub fn reveal_hidden_continuation(dom: &mut Dom, tree: Node) {
         HIDDEN_CONTINUATION.select(dom, tree).into_iter().filter(|elem| ends_its_container(dom, *elem)).collect();
     for elem in found {
         let mut parts = vec![elem];
-        parts.extend(NESTED_CONTINUATION.select(dom, elem));
+        // its own last block hidden again is the rest of the same story (McPherson's #lockable-2, which
+        // div#pianoArticleContentFooter may follow)
+        parts.extend(NESTED_CONTINUATION.select(dom, elem).into_iter().filter(|part| ends_its_container(dom, *part)));
         for part in parts {
             if revealed.contains(&part) {
                 continue;
