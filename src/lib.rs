@@ -46,3 +46,8 @@ pub use deduplication::reset_caches;
 pub use metadata::{MetadataOptions, extract_metadata};
 pub use parse::load_html;
 pub use settings::{Args, Format, Options};
+
+/// The README's example, run with the documentation tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct Readme;
