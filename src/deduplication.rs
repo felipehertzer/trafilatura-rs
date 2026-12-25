@@ -195,25 +195,6 @@ pub fn content_fingerprint(content: &str) -> String {
     Simhash::new(content, 64).to_hex()
 }
 
-/// A BLAKE2b digest `length` bytes long (1 to 64).
-fn blake2b(data: &[u8], length: usize) -> Vec<u8> {
-    use blake2::digest::consts::*;
-    macro_rules! sized {
-        ($($size:literal => $kind:ident),*) => {
-            match length {
-                $($size => Blake2b::<$kind>::digest(data).to_vec(),)*
-                _ => panic!("a BLAKE2b digest is 1 to 64 bytes long, not {length}"),
-            }
-        };
-    }
-    sized!(1 => U1, 2 => U2, 3 => U3, 4 => U4, 5 => U5, 6 => U6, 7 => U7, 8 => U8, 9 => U9, 10 => U10, 11 => U11, 12 => U12, 13 => U13, 14 => U14, 15 => U15, 16 => U16, 17 => U17, 18 => U18, 19 => U19, 20 => U20, 21 => U21, 22 => U22, 23 => U23, 24 => U24, 25 => U25, 26 => U26, 27 => U27, 28 => U28, 29 => U29, 30 => U30, 31 => U31, 32 => U32, 33 => U33, 34 => U34, 35 => U35, 36 => U36, 37 => U37, 38 => U38, 39 => U39, 40 => U40, 41 => U41, 42 => U42, 43 => U43, 44 => U44, 45 => U45, 46 => U46, 47 => U47, 48 => U48, 49 => U49, 50 => U50, 51 => U51, 52 => U52, 53 => U53, 54 => U54, 55 => U55, 56 => U56, 57 => U57, 58 => U58, 59 => U59, 60 => U60, 61 => U61, 62 => U62, 63 => U63, 64 => U64)
-}
-
-/// A hash of the text's word sample, `length` bytes long (BLAKE2b, 1 to 64 bytes).
-pub fn generate_bow_hash(text: &str, length: usize) -> Vec<u8> {
-    blake2b(sample_tokens(text, SAMPLE_LENGTH).join(" ").as_bytes(), length)
-}
-
 /// The texts seen and how often: the least recently used one leaves when the cache is full.
 #[derive(Debug)]
 pub struct LruCache {

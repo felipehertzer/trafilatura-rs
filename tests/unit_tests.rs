@@ -16,7 +16,6 @@
 mod common;
 
 use trafilatura::config::Config;
-use trafilatura::decoding::{detect_encoding, encoding_name};
 use trafilatura::main_extractor::handle_textelem;
 use trafilatura::parse::{is_dubious_html, load_html, repair_faulty_html};
 use trafilatura::settings::{Document, Options};
@@ -171,12 +170,6 @@ fn line_processing_cases() {
 
 #[test]
 fn input_is_loaded_and_repaired() {
-    let names = |bytes: &[u8]| detect_encoding(bytes).into_iter().map(encoding_name).collect::<Vec<_>>();
-    assert_eq!(names("高山云雾出好茶".as_bytes()), ["utf-8"]);
-    let (gb18030, _, _) = encoding_rs::GB18030.encode("高山云雾出好茶");
-    assert!(names(&gb18030).contains(&"gb18030".to_owned()));
-    assert!(names(&gb18030.repeat(1000)).contains(&"gb18030".to_owned()));
-
     assert!(is_dubious_html("This is a string."));
     let repaired = |html: &str| repair_faulty_html(html, &html.chars().take(50).collect::<String>().to_lowercase());
     assert_eq!(repaired("<!DOCTYPE html PUBLIC />\n<html></html>"), "\n<html></html>");
@@ -569,7 +562,7 @@ fn exotic_tags() {
     assert!(result.contains("My new car is silver."));
     let mut dom = Dom::new();
     let content = xmlread::fromstring(&mut dom, &resource("exotic_tags_tei.html"), false).unwrap();
-    let checked = trafilatura::xmlout::check_tei(&mut dom, content, Some("http://dummy"));
+    let checked = trafilatura::xmlout::check_tei(&mut dom, content);
     let written = dom.to_xml(checked);
     assert!(
         written.starts_with("<html>\n<text>\n<body>\n<div>\n\n<hi rend=\"uppercase\">Hello</hi>\n<p>Teletype text</p>"),
@@ -1205,7 +1198,7 @@ fn check_tei_merged_element_in_paragraph() {
         let tei =
             xmlread::fromstring(&mut dom, &format!("<TEI><text><body><div>{body}</div></body></text></TEI>"), false)
                 .unwrap();
-        let cleaned = trafilatura::xmlout::check_tei(&mut dom, tei, None);
+        let cleaned = trafilatura::xmlout::check_tei(&mut dom, tei);
         let para = dom.iter_tags(cleaned, &["p"])[0];
         assert!(dom.iter_tags(para, &["list", "item", "header"]).is_empty(), "{}", dom.to_xml(para));
         assert_eq!(trim(&dom.itertext(para).concat()), text);
@@ -2276,7 +2269,7 @@ fn check_tei_loose_text() {
     for (div, expected) in cases {
         let mut dom = Dom::new();
         let doc = xml_body(&mut dom, &format!("<TEI><text><body><div>{div}</div></body></text></TEI>"));
-        let cleaned = trafilatura::xmlout::check_tei(&mut dom, doc, Some("fake_url"));
+        let cleaned = trafilatura::xmlout::check_tei(&mut dom, doc);
         let body = find(&dom, cleaned, "body").unwrap();
         let first_div = child(&dom, body, "div").unwrap();
         assert_eq!(dom.to_xml(first_div), format!("<div>{expected}</div>"), "{div}");
@@ -2297,7 +2290,7 @@ fn htmlprocessing() {
         convert_tags, handle_textnode, link_density_test_tables, process_node, prune_html, prune_unwanted_nodes,
         tree_cleaning,
     };
-    use trafilatura::xmlout::{delete_element, merge_with_parent, replace_element_text, xml_to_text};
+    use trafilatura::xmlout::{merge_with_parent, replace_element_text, xml_to_text};
     let mut dom = Dom::new();
     assert_eq!(xml_to_text(&mut dom, None, false), "");
     let mut options = Options { tables: true, ..options() };
@@ -2341,7 +2334,7 @@ fn htmlprocessing() {
 
     // merging with the parent
     let element = dom.element("test");
-    delete_element(&mut dom, element, true);
+    dom.drop_tree(element);
     assert_eq!(dom.to_xml(element), "<test/>");
     let element = dom.element("test");
     merge_with_parent(&mut dom, element, false);

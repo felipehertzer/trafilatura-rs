@@ -36,13 +36,6 @@ pub struct Dom {
     nodes: Vec<Data>,
 }
 
-fn join(existing: Option<&str>, added: &str) -> Option<String> {
-    match existing {
-        Some(existing) => Some(format!("{existing}{added}")),
-        None => Some(added.to_owned()),
-    }
-}
-
 impl Dom {
     pub fn new() -> Dom {
         Dom::default()
@@ -160,6 +153,14 @@ impl Dom {
         match &mut self.data_mut(node).tail {
             Some(existing) => existing.push_str(&text),
             empty => *empty = Some(text),
+        }
+    }
+
+    /// Add text at the end of the element's content: after its last child, or in its text when it has no child.
+    pub fn append_content(&mut self, node: Node, text: String) {
+        match self.last_child(node) {
+            Some(last) => self.append_tail(last, text),
+            None => self.append_text(node, text),
         }
     }
 
@@ -372,23 +373,25 @@ impl Dom {
     /// Remove `node` and its subtree, keeping its tail in the document: on the previous sibling's
     /// tail, or the parent's text.
     pub fn drop_tree(&mut self, node: Node) {
-        let Some((parent, index)) = self.position(node) else { return };
-        if let Some(tail) = self.data_mut(node).tail.take() {
-            self.attach_text_before(parent, index, &tail);
-        }
+        self.lift_tail(node);
         self.detach(node);
+    }
+
+    /// Move the element's tail to the text right before the element: the previous sibling's tail, or
+    /// the parent's text.
+    pub fn lift_tail(&mut self, node: Node) {
+        let Some((parent, index)) = self.position(node) else { return };
+        if let Some(tail) = self.data_mut(node).tail.take().filter(|tail| !tail.is_empty()) {
+            self.attach_text_before(parent, index, tail);
+        }
     }
 
     /// Add `text` where the content at `index` of `parent` starts: the previous child's tail, or
     /// the parent's text.
-    fn attach_text_before(&mut self, parent: Node, index: usize, text: &str) {
-        if index == 0 {
-            let joined = join(self.text(parent), text);
-            self.data_mut(parent).text = joined;
-        } else {
-            let previous = self.children(parent)[index - 1];
-            let joined = join(self.tail(previous), text);
-            self.data_mut(previous).tail = joined;
+    fn attach_text_before(&mut self, parent: Node, index: usize, text: String) {
+        match index.checked_sub(1).map(|before| self.children(parent)[before]) {
+            Some(previous) => self.append_tail(previous, text),
+            None => self.append_text(parent, text),
         }
     }
 
@@ -399,7 +402,7 @@ impl Dom {
         let tail = self.data_mut(node).tail.take();
         let children = std::mem::take(&mut self.data_mut(node).children);
         if let Some(text) = text {
-            self.attach_text_before(parent, index, &text);
+            self.attach_text_before(parent, index, text);
         }
         let parent_children = &mut self.nodes[parent.0 as usize].children;
         parent_children.splice(index..=index, children.iter().copied());
@@ -409,7 +412,7 @@ impl Dom {
         self.data_mut(node).parent = None;
         if let Some(tail) = tail {
             let after = index + children.len();
-            self.attach_text_before(parent, after, &tail);
+            self.attach_text_before(parent, after, tail);
         }
     }
 

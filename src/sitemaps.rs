@@ -18,6 +18,7 @@ use crate::htmldate::iso_date;
 use crate::pattern::Pattern;
 use crate::tree::{Dom, Node};
 use crate::utils::safe_relative_url;
+use crate::xmlread::resolve_reference;
 
 /// The most links read from a sitemap.
 pub const MAX_LINKS: usize = 1_000_000;
@@ -38,7 +39,6 @@ static WHITELISTED_PLATFORMS: LazyLock<Pattern> = LazyLock::new(|| {
         r"(?:blogger|blogpost|ghost|hubspot|livejournal|medium|typepad|squarespace|tumblr|weebly|wix|wordpress)\.",
     )
 });
-/// The byte order mark and the spaces before the XML declaration or root element.
 /// A byte order mark, spaces and comments before the XML declaration or the root element.
 static LEADING_PROLOG: LazyLock<Pattern> =
     LazyLock::new(|| Pattern::compiled(r"(?s)^(?:[\x{feff}\s]*<!--.*?-->)*[\x{feff}\s]*"));
@@ -99,16 +99,8 @@ fn read_xml(dom: &mut Dom, text: &str) -> Option<(Node, Vec<String>)> {
     let mut root: Option<(Node, Vec<String>)> = None;
     let mut errors = 0;
     let add_text = |dom: &mut Dom, stack: &[Node], text: &str| {
-        let Some(&current) = stack.last() else { return };
-        match dom.last_child(current) {
-            Some(last) => {
-                let joined = format!("{}{text}", dom.tail_or_empty(last));
-                dom.set_tail(last, Some(joined));
-            }
-            None => {
-                let joined = format!("{}{text}", dom.text_or_empty(current));
-                dom.set_text(current, Some(joined));
-            }
+        if let Some(&current) = stack.last() {
+            dom.append_content(current, text.to_owned());
         }
     };
     loop {
@@ -176,19 +168,7 @@ fn read_xml(dom: &mut Dom, text: &str) -> Option<(Node, Vec<String>)> {
             Event::Text(content) => add_text(dom, &stack, &content.xml_content(XmlVersion::Implicit1_0)),
             Event::CData(content) => add_text(dom, &stack, &content.xml_content(XmlVersion::Implicit1_0)),
             Event::GeneralRef(reference) => {
-                let resolved = if reference.is_char_ref() {
-                    reference.resolve_char_ref().ok().flatten().map(String::from)
-                } else {
-                    match reference.xml_content(XmlVersion::Implicit1_0).as_ref() {
-                        "amp" => Some("&".to_owned()),
-                        "lt" => Some("<".to_owned()),
-                        "gt" => Some(">".to_owned()),
-                        "quot" => Some("\"".to_owned()),
-                        "apos" => Some("'".to_owned()),
-                        _ => None,
-                    }
-                };
-                match resolved {
+                match resolve_reference(&reference).ok().flatten() {
                     Some(resolved) => add_text(dom, &stack, &resolved),
                     // an entity not resolved stays a node of its own, as in libxml2's tree
                     None => {
@@ -427,13 +407,8 @@ pub fn is_sitemap_url(url: &str) -> bool {
 }
 
 /// The links starting with the prefix, whatever their scheme and www.
-pub fn filter_by_prefix(links: Vec<String>, prefix: Option<&str>) -> Vec<String> {
-    match prefix {
-        None => links,
-        Some(prefix) => {
-            links.into_iter().filter(|link| SCHEME_AND_WWW.replace_all(link, "").starts_with(prefix)).collect()
-        }
-    }
+pub fn filter_by_prefix(links: &[String], prefix: &str) -> Vec<String> {
+    links.iter().filter(|link| SCHEME_AND_WWW.replace_all(link, "").starts_with(prefix)).cloned().collect()
 }
 
 /// The links of a site found through its sitemaps: the URL itself when it is one, else the ones
@@ -516,8 +491,10 @@ pub fn sitemap_search_sized(
         let seen = sitemap.seen.clone();
         sitemap.sitemap_urls.retain(|link| !seen.contains(link));
     }
-    let urls = filter_by_prefix(std::mem::take(&mut sitemap.urls), prefix.as_deref());
-    filter_urls(&urls, None)
+    match prefix {
+        Some(prefix) => filter_urls(&filter_by_prefix(&sitemap.urls, &prefix), None),
+        None => filter_urls(&sitemap.urls, None),
+    }
 }
 
 /// Whether the text could be the sitemap at the URL: XML, text or a feed listed as a sitemap, no

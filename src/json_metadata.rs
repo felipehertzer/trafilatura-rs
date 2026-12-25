@@ -620,6 +620,14 @@ fn name_key(author: &str) -> String {
     casefold(&words(&straightened).concat())
 }
 
+/// Whether `other` holds `name` as whole words: "Smith" in "John Smith", not "Rob Lee" in "Rob Leeson".
+fn holds_name(other: &str, name: &str) -> bool {
+    other.match_indices(name).any(|(start, found)| {
+        !other[..start].chars().next_back().is_some_and(char::is_alphanumeric)
+            && !other[start + found.len()..].chars().next().is_some_and(char::is_alphanumeric)
+    })
+}
+
 /// `current` with the names of `author_string` added: what is no name (prefixes, roles, places,
 /// companies, sentences) left out, each name once.
 pub fn normalize_authors(current: Option<&str>, author_string: &str) -> Option<String> {
@@ -627,8 +635,12 @@ pub fn normalize_authors(current: Option<&str>, author_string: &str) -> Option<S
     if lowered.starts_with("http") || lowered.starts_with("www.") {
         return current.map(str::to_owned);
     }
-    let mut new_authors: Vec<String> =
-        current.map(|current| current.split("; ").map(str::to_owned).collect()).unwrap_or_default();
+    let mut new_authors: Vec<String> = current
+        .into_iter()
+        .flat_map(|names| names.split("; "))
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned)
+        .collect();
     let mut text = author_string.to_owned();
     if text.contains("\\u") {
         text = decode_unicode_escapes(&text);
@@ -688,7 +700,7 @@ pub fn normalize_authors(current: Option<&str>, author_string: &str) -> Option<S
     }
     let fullest: Vec<String> = new_authors
         .iter()
-        .filter(|name| !new_authors.iter().any(|other| other != *name && other.contains(name.as_str())))
+        .filter(|name| !new_authors.iter().any(|other| other != *name && holds_name(other, name)))
         .cloned()
         .collect();
     if fullest.is_empty() {

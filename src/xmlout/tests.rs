@@ -49,7 +49,7 @@ fn tei_helpers_leave_bare_elements_sound() {
     assert_eq!(dom.to_xml(new_elem), "<div><p/></div>");
 
     let head = dom.element("head");
-    assert_eq!(check_tei(&mut dom, head, Some("")), head);
+    assert_eq!(check_tei(&mut dom, head), head);
 }
 
 /// `test_wrap_unwanted_siblings_of_div_runs`: each run of block siblings after a div gets its

@@ -1,7 +1,6 @@
 //! The main extractor: the frame that holds the story, the elements in it converted and probed,
-//! and the wild text recovered from the rest of the page when the frame gives too little.
-//!
-//! Not yet: tables (the callers so far leave them out), comments.
+//! and the wild text recovered from the rest of the page when the frame gives too little; the
+//! comments under it.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -20,7 +19,7 @@ use crate::utils::{
     FORMATTING_PROTECTED, SPACING_PROTECTED, char_len, image_src, py_isspace, safe_relative_url, sanitize_tree,
     text_chars_test, trim,
 };
-use crate::xmlout::{delete_element, separates_inline, strip_block_whitespace};
+use crate::xmlout::{separates_inline, strip_block_whitespace};
 use crate::xpath::XPath;
 use crate::xpaths::{
     BODY_XPATH, COMMENTS_DISCARD_XPATH, COMMENTS_DIV_TEXT_XPATH, COMMENTS_XPATH, DISCARD_IMAGE_ELEMENTS,
@@ -111,8 +110,8 @@ fn process_nested_elements(dom: &mut Dom, child: Node, new_child: Node, options:
         } else {
             if !dom.is_empty(sub) && text_chars_test(dom.tail(sub)) {
                 let last = dom.last_child(sub).expect("children");
-                let joined = format!("{}{}", dom.tail_or_empty(last), dom.tail_or_empty(sub));
-                dom.set_tail(last, Some(joined));
+                let tail = dom.tail_or_empty(sub).to_owned();
+                dom.append_tail(last, tail);
                 dom.set_tail(sub, None);
             }
             let processed = handle_textnode(dom, sub, options, false, false);
@@ -350,7 +349,7 @@ pub fn handle_paragraphs(
     if !options.images {
         let figures: Vec<Node> = dom.descendants(element).into_iter().filter(|sub| dom.is(*sub, "figure")).collect();
         for figure in figures {
-            delete_element(dom, figure, true);
+            dom.drop_tree(figure);
         }
     }
     let unexpected: HashSet<String> = dom
@@ -411,7 +410,7 @@ pub fn handle_paragraphs(
     }
     if let Some(last) = dom.last_child(processed) {
         if dom.is(last, "lb") && dom.tail(last).is_none() {
-            delete_element(dom, last, true);
+            dom.drop_tree(last);
         }
         return Some(processed);
     }
@@ -495,29 +494,10 @@ fn define_cell_type(dom: &mut Dom, is_header: bool) -> Node {
     cell
 }
 
-/// The value of a decimal digit of any script.
-fn decimal_value(ch: char) -> Option<u32> {
-    use crate::category::{GeneralCategory, get_general_category};
-    if get_general_category(ch) != GeneralCategory::DecimalNumber {
-        return None;
-    }
-    // the digits of a script run from 0 to 9 without a gap
-    let mut value = 0;
-    let mut code = ch as u32;
-    while value < 9
-        && let Some(previous) = char::from_u32(code - 1)
-        && get_general_category(previous) == GeneralCategory::DecimalNumber
-    {
-        value += 1;
-        code -= 1;
-    }
-    Some(value)
-}
-
 /// A cell's colspan or rowspan: 1 unless a decimal number, at most `MAX_SPAN`.
 pub fn span(dom: &Dom, cell: Node, attr: &str) -> usize {
     let value = dom.get(cell, attr).unwrap_or("1");
-    let digits: Option<Vec<u32>> = value.chars().map(decimal_value).collect();
+    let digits: Option<Vec<u32>> = value.chars().map(crate::category::decimal_value).collect();
     match digits {
         Some(digits) if !digits.is_empty() => {
             let number =
@@ -746,7 +726,7 @@ pub fn extract_comments(dom: &mut Dom, tree: Node, options: &Options) -> (Node, 
             }
         }
         if !dom.is_empty(comments_body) {
-            delete_element(dom, subtree, false);
+            dom.remove(subtree);
             break;
         }
     }
@@ -930,7 +910,7 @@ pub fn recover_wild_text_with_cap(
                 let spaced = format!(" {tail}");
                 dom.set_tail(twin, Some(spaced));
             }
-            delete_element(dom, twin, true);
+            dom.drop_tree(twin);
         }
     }
     let subelems = search.select(dom, search_tree);
@@ -1032,12 +1012,12 @@ pub fn prune_unwanted_sections(
         let tables: Vec<Node> =
             dom.iter_tags(tree, &["table"]).into_iter().filter(|table| link_density_test_tables(dom, *table)).collect();
         for table in tables {
-            delete_element(dom, table, false);
+            dom.remove(table);
         }
     }
     if precision {
         while let Some(last) = dom.last_child(tree).filter(|last| dom.is(*last, "head")) {
-            delete_element(dom, last, false);
+            dom.remove(last);
         }
         delete_by_link_density(dom, tree, "head", false, true);
         delete_by_link_density(dom, tree, "quote", false, true);
@@ -1198,7 +1178,7 @@ pub fn extract(dom: &mut Dom, tree: Node, options: &Options) -> (Node, String, H
             }
         }
         while let Some(last) = dom.last_child(result_body).filter(|last| NOT_AT_THE_END.contains(&dom.tag(*last))) {
-            delete_element(dom, last, false);
+            dom.remove(last);
         }
         // a frame that gave only a list of links to other pages is no article: drop it, search on
         let added: Vec<Node> = dom.children(result_body).get(start..).unwrap_or_default().to_vec();
@@ -1231,18 +1211,11 @@ pub fn extract_content(dom: &mut Dom, cleaned_tree: Node, options: &Options) -> 
         let pairs: Vec<(Node, Node)> = order.iter().copied().zip(dom.iter(backup)).collect();
         result_body = recover_wild_text(dom, backup, result_body, options, Some(&potential), &pairs);
         text = dom.itertext(result_body).join(" ").trim().to_owned();
-        let deferred: Vec<Node> = dom
-            .children(result_body)
-            .iter()
-            .copied()
-            .filter(|el| dom.is(*el, "list") && dom.has(*el, DEFERRED_ATTR))
-            .collect();
+        let deferred = deferred_lists(dom, result_body);
         if !deferred.is_empty() {
             let gated = dom.deep_copy(result_body);
-            for elem in dom.children(gated).to_vec() {
-                if dom.is(elem, "list") && dom.has(elem, DEFERRED_ATTR) {
-                    delete_element(dom, elem, false);
-                }
+            for elem in deferred_lists(dom, gated) {
+                dom.remove(elem);
             }
             let gated_text = dom.itertext(gated).join(" ").trim().to_owned();
             if char_len(&gated_text) >= options.min_extracted_size {
@@ -1261,7 +1234,7 @@ pub fn extract_content(dom: &mut Dom, cleaned_tree: Node, options: &Options) -> 
             && previous.as_deref() == Some(current.as_str())
             && char_len(&current) > MIN_DUPLICATE_LENGTH
         {
-            delete_element(dom, el, false);
+            dom.remove(el);
         } else {
             previous = Some(current);
         }
@@ -1280,7 +1253,7 @@ pub fn extract_content(dom: &mut Dom, cleaned_tree: Node, options: &Options) -> 
 }
 
 /// The lists recovered after a colon, deferred from the lengths that gate the rescues.
-pub fn deferred_lists(dom: &Dom, body: Node) -> Vec<Node> {
+fn deferred_lists(dom: &Dom, body: Node) -> Vec<Node> {
     dom.children(body).iter().copied().filter(|el| dom.is(*el, "list") && dom.has(*el, DEFERRED_ATTR)).collect()
 }
 

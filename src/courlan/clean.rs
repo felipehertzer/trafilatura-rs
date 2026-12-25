@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use super::settings::{ALLOWED_PARAMS, LANG_PARAMS, target_langs};
 use crate::pattern::Pattern;
 use crate::urls::{
-    Parts, TRACKERS, canonical_ip, form_decode, form_encode, is_valid_url, normalize_path, percent_encode,
+    PART_SAFE, Parts, TRACKERS, canonical_ip, form_decode, form_encode, is_valid_url, normalize_path, percent_encode,
     split_markup_url, split_port, strip_trailing_dot, unicode_host,
 };
 
@@ -104,8 +104,6 @@ pub fn clean_query(query: &str, strict: bool, language: Option<&str>) -> Result<
     Ok(params.join("&"))
 }
 
-const PART_SAFE: &[u8] = b"/%!=:,-";
-
 /// A fragment without trackers, encoded alike.
 pub fn normalize_fragment(fragment: &str, language: Option<&str>) -> Result<String, Refused> {
     let mut fragment = fragment.to_owned();
@@ -173,8 +171,10 @@ pub fn rebuild_url(
         .unsplit())
 }
 
-/// The URL in one form, with its scheme and network location.
-fn normalized(
+/// The URL in one form, with its scheme and network location: scheme and host in small letters, punycode
+/// decoded, no default port, the path's slashes single and its characters encoded alike, the query
+/// without trackers and sorted.
+pub(crate) fn normalized(
     parts: &Parts,
     strict: bool,
     language: Option<&str>,
@@ -211,7 +211,7 @@ pub fn normalize_and_split(
     Ok((url, format!("{scheme}://{host}"), path))
 }
 
-/// A URL in one form (see `urls::normalize_url`), with courlan's options.
+/// A URL in one form (see `normalized`).
 pub fn normalize_url(url: &str, strict: bool, language: Option<&str>, trailing_slash: bool) -> Result<String, Refused> {
     normalized(&split_markup_url(url), strict, language, trailing_slash).map(|(url, _, _)| url)
 }
@@ -220,3 +220,6 @@ pub fn normalize_url(url: &str, strict: bool, language: Option<&str>, trailing_s
 pub fn clean_url(url: &str, language: Option<&str>) -> Option<String> {
     normalize_url(&scrub_url(url), false, language, true).ok()
 }
+
+#[cfg(test)]
+mod tests;

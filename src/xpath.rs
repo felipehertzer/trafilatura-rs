@@ -605,31 +605,31 @@ impl Parser<'_> {
                     }
                 }
                 self.expect(&Token::RightParen)?;
-                let function = match name.as_str() {
-                    "last" => Function::Last,
-                    "position" => Function::Position,
-                    "count" => Function::Count,
-                    "local-name" => Function::LocalName,
-                    "name" => Function::Name,
-                    "string" => Function::String,
-                    "concat" => Function::Concat,
-                    "starts-with" => Function::StartsWith,
-                    "contains" => Function::Contains,
-                    "substring-before" => Function::SubstringBefore,
-                    "substring-after" => Function::SubstringAfter,
-                    "substring" => Function::Substring,
-                    "string-length" => Function::StringLength,
-                    "normalize-space" => Function::NormalizeSpace,
-                    "translate" => Function::Translate,
-                    "boolean" => Function::Boolean,
-                    "not" => Function::Not,
-                    "true" => Function::True,
-                    "false" => Function::False,
-                    "number" => Function::Number,
-                    "sum" => Function::Sum,
-                    "floor" => Function::Floor,
-                    "ceiling" => Function::Ceiling,
-                    "round" => Function::Round,
+                let (function, accepted) = match name.as_str() {
+                    "last" => (Function::Last, 0..=0),
+                    "position" => (Function::Position, 0..=0),
+                    "count" => (Function::Count, 1..=1),
+                    "local-name" => (Function::LocalName, 0..=1),
+                    "name" => (Function::Name, 0..=1),
+                    "string" => (Function::String, 0..=1),
+                    "concat" => (Function::Concat, 2..=usize::MAX),
+                    "starts-with" => (Function::StartsWith, 2..=2),
+                    "contains" => (Function::Contains, 2..=2),
+                    "substring-before" => (Function::SubstringBefore, 2..=2),
+                    "substring-after" => (Function::SubstringAfter, 2..=2),
+                    "substring" => (Function::Substring, 2..=3),
+                    "string-length" => (Function::StringLength, 0..=1),
+                    "normalize-space" => (Function::NormalizeSpace, 0..=1),
+                    "translate" => (Function::Translate, 3..=3),
+                    "boolean" => (Function::Boolean, 1..=1),
+                    "not" => (Function::Not, 1..=1),
+                    "true" => (Function::True, 0..=0),
+                    "false" => (Function::False, 0..=0),
+                    "number" => (Function::Number, 0..=1),
+                    "sum" => (Function::Sum, 1..=1),
+                    "floor" => (Function::Floor, 1..=1),
+                    "ceiling" => (Function::Ceiling, 1..=1),
+                    "round" => (Function::Round, 1..=1),
                     "re:test" => {
                         let flags = match arguments.get(2) {
                             Some(Expr::Literal(flags)) => flags.clone(),
@@ -639,10 +639,15 @@ impl Parser<'_> {
                             Some(Expr::Literal(pattern)) => Some(Pattern::new(pattern, flags.contains('i'))?),
                             _ => None,
                         };
-                        Function::ReTest(pattern)
+                        (Function::ReTest(pattern), 2..=3)
                     }
                     other => return Err(format!("unsupported function {other}() in {}", self.source)),
                 };
+                // libxml2 refuses a call with the wrong number of arguments when it runs it. A source's own
+                // expression is checked here instead, before any page meets it.
+                if !accepted.contains(&arguments.len()) {
+                    return Err(format!("wrong number of arguments for {name}() in {}", self.source));
+                }
                 Ok(Expr::Call(function, arguments))
             }
             found => Err(format!("unexpected {found:?} in {}", self.source)),
@@ -764,7 +769,7 @@ impl<'a> Evaluator<'a> {
         }
     }
 
-    /// The string value of a function's argument; the context node's when the argument is not given.
+    /// The string value of a function's argument; the context node's when the function was given none.
     fn argument_string<'x>(
         &mut self,
         arguments: &'x [Expr],
@@ -792,20 +797,20 @@ impl<'a> Evaluator<'a> {
             Expr::And(left, right) => {
                 self.truth(left, context, position, size) && self.truth(right, context, position, size)
             }
-            Expr::Call(Function::Contains, arguments) if arguments.len() == 2 => {
+            Expr::Call(Function::Contains, arguments) => {
                 let text = self.string_of(&arguments[0], context, position, size);
                 let part = self.string_of(&arguments[1], context, position, size);
                 text.contains(&*part)
             }
-            Expr::Call(Function::StartsWith, arguments) if arguments.len() == 2 => {
+            Expr::Call(Function::StartsWith, arguments) => {
                 let text = self.string_of(&arguments[0], context, position, size);
                 let prefix = self.string_of(&arguments[1], context, position, size);
                 text.starts_with(&*prefix)
             }
-            Expr::Call(Function::Not, arguments) if arguments.len() == 1 && !is_numeric(&arguments[0]) => {
+            Expr::Call(Function::Not, arguments) if !is_numeric(&arguments[0]) => {
                 !self.truth(&arguments[0], context, position, size)
             }
-            Expr::Call(Function::Boolean, arguments) if arguments.len() == 1 && !is_numeric(&arguments[0]) => {
+            Expr::Call(Function::Boolean, arguments) if !is_numeric(&arguments[0]) => {
                 self.truth(&arguments[0], context, position, size)
             }
             Expr::Call(Function::True, _) => true,

@@ -41,13 +41,12 @@ fn a_bad_or_oversized_stream_stays_as_it_is() {
 
 #[test]
 fn the_encoding_is_detected() {
-    let names = |bytes: &[u8]| detect_encoding(bytes).into_iter().map(encoding_name).collect::<Vec<_>>();
-    assert_eq!(names("高山云雾出好茶".as_bytes()), ["utf-8"]);
-    let (gb18030, _, _) = GB18030.encode("高山云雾出好茶");
-    assert!(names(&gb18030).contains(&"gb18030".to_owned()));
-    assert!(names(&gb18030.repeat(1000)).contains(&"gb18030".to_owned()));
+    let text = "高山云雾出好茶";
+    assert_eq!(decode_file(text.as_bytes(), None), text);
+    let (gb18030, _, _) = GB18030.encode(text);
+    assert_eq!(decode_file(&gb18030, None), text);
+    assert_eq!(decode_file(&gb18030.repeat(1000), None), text.repeat(1000));
     let latin = b"<html><head><meta charset=\"iso-8859-1\"></head><body>F\xfcr die Stra\xdfe</body></html>";
-    assert_eq!(names(latin)[0], "windows-1252");
     assert!(decode_file(latin, None).contains("Für die Straße"));
 }
 
@@ -62,4 +61,15 @@ fn a_page_declaring_utf8_stays_utf8() {
 fn undecodable_bytes_are_replaced() {
     let bytes = b"<html><body>\xff\xfe\xfd</body></html>";
     assert!(decode_file(bytes, None).starts_with("<html>"));
+}
+
+#[test]
+fn a_text_that_reads_as_a_short_brotli_stream_stays_as_it_is() {
+    // the first byte alone is a whole empty brotli stream
+    for text in ["?><!DOCTYPE html><html><body>Text</body></html>", "5 things to know", "= a =", ";;", "9"] {
+        let whole_stream = text.len() == 1;
+        assert_eq!(decode_file(text.as_bytes(), None), if whole_stream { "" } else { text }, "{text}");
+    }
+    // in a body declared as brotli, what follows the stream is ignored
+    assert_eq!(decode_content(Some("br"), b"?rest".to_vec(), 100), Some(Vec::new()));
 }

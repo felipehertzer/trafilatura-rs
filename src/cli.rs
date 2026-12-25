@@ -16,7 +16,7 @@ use std::sync::{Arc, LazyLock, Mutex, mpsc};
 use crate::config::Config;
 use crate::courlan::{UrlStore, get_base_url};
 use crate::downloads::{
-    add_to_compressed_dict, buffered_downloads, buffered_response_downloads, filter_blacklist, is_acceptable_length,
+    buffered_downloads, buffered_response_downloads, filter_blacklist, input_url_store, is_acceptable_length,
     load_download_buffer, pause,
 };
 use crate::pattern::Pattern;
@@ -754,7 +754,7 @@ fn arguments_from(given: &[(&'static Spec, Given)]) -> (Arguments, Vec<(&'static
 }
 
 /// The keys the extraction and the downloads read, with the kind of value each takes.
-const TYPED_SETTINGS: [(&str, &str); 16] = [
+const TYPED_SETTINGS: [(&str, &str); 15] = [
     ("MIN_EXTRACTED_SIZE", "int"),
     ("MIN_OUTPUT_SIZE", "int"),
     ("MIN_OUTPUT_COMM_SIZE", "int"),
@@ -769,7 +769,6 @@ const TYPED_SETTINGS: [(&str, &str); 16] = [
     ("SSRF_PROTECTION", "bool"),
     ("INSECURE_SSL_FALLBACK", "bool"),
     ("EXTERNAL_URLS", "bool"),
-    ("MIN_EXTRACTED_COMM_SIZE", "int"),
     ("MAX_TREE_SIZE", "optional"),
 ];
 
@@ -1023,13 +1022,7 @@ pub fn load_blacklist(filename: &str) -> std::io::Result<HashSet<String>> {
 /// The input URLs in a store by host, after the blacklist and the URL filter.
 pub fn load_input_dict(args: &Arguments, console: &Console) -> Result<UrlStore, String> {
     let inputlist = load_input_urls(args, console)?;
-    let store = add_to_compressed_dict(
-        &inputlist,
-        args.blacklist.as_ref(),
-        args.url_filter.as_deref(),
-        None,
-        args.sitemap && !args.list,
-    );
+    let store = input_url_store(&inputlist, args.blacklist.as_ref(), args.url_filter.as_deref());
     if !inputlist.is_empty() && store.total_url_number() == 0 {
         console.warning("No input URL left after validation, blacklist and URL filter");
     }
@@ -1463,16 +1456,16 @@ pub fn download_queue_processing(
     let sleep_time = options.config.get_float("SLEEP_TIME").unwrap_or(5.0);
     while !url_store.done() {
         let bufferlist = load_download_buffer(url_store, sleep_time);
-        for (url, result) in buffered_downloads(&bufferlist, args.parallel, Some(options)) {
+        buffered_downloads(&bufferlist, args.parallel, options, |url, result| {
             match result.filter(|result| !result.is_empty()) {
-                Some(result) => counter = process_result(&result, args, counter, options, Some(&url), console),
+                Some(result) => counter = process_result(&result, args, counter, options, Some(url), console),
                 None => {
                     console.warning(&format!("No result for URL: {url}"));
-                    errors.push(url);
+                    errors.push(url.to_owned());
                 }
             }
             progress.update();
-        }
+        });
     }
     (errors, counter)
 }
@@ -1487,14 +1480,14 @@ pub fn process_website_urls(
     sleep_time: f64,
     once: bool,
 ) -> Vec<(String, Vec<String>)> {
-    let pages: Vec<&String> = urls.iter().filter(|url| !crate::sitemaps::is_sitemap_url(url)).collect();
-    let once = once && pages.len() > 1;
+    let is_page = |url: &String| !crate::sitemaps::is_sitemap_url(url);
+    let once = once && urls.iter().filter(|url| is_page(url)).count() > 1;
     let mut links: Option<Vec<String>> = None;
     let mut results = Vec::new();
     let mut searched = false;
     for url in urls {
         // a page URL is first looked up in the links of the home page
-        if once && pages.contains(&url) {
+        if once && is_page(url) {
             let baseurl = get_base_url(url);
             let is_home = url.chars().count() <= baseurl.chars().count() + 2;
             if links.is_none() {
@@ -1504,12 +1497,11 @@ pub fn process_website_urls(
                 links = Some(func(&format!("{baseurl}/")));
                 searched = true;
             }
-            let all = links.clone().unwrap_or_default();
+            let all = links.as_deref().unwrap_or_default();
             let found = if is_home {
-                all
+                all.to_vec()
             } else {
-                let prefix = crate::sitemaps::SCHEME_AND_WWW.replace_all(url, "").into_owned();
-                crate::sitemaps::filter_by_prefix(all, Some(&prefix))
+                crate::sitemaps::filter_by_prefix(all, &crate::sitemaps::SCHEME_AND_WWW.replace_all(url, ""))
             };
             if !found.is_empty() || is_home {
                 results.push((url.clone(), found));
@@ -1565,14 +1557,7 @@ pub fn cli_discovery(args: &Arguments, console: &Console) -> i32 {
         }
     };
     // the URLs of a website go to the same thread
-    let mut websites: Vec<(String, Vec<String>)> = Vec::new();
-    for url in input_urls {
-        let base = get_base_url(&url);
-        match websites.iter_mut().find(|(known, _)| *known == base) {
-            Some((_, urls)) => urls.push(url),
-            None => websites.push((base, vec![url])),
-        }
-    }
+    let websites = crate::utils::group_by_key(input_urls.into_iter().map(|url| (get_base_url(&url), url)));
     let mut no_links: Vec<String> = Vec::new();
     let queue = Mutex::new(websites.into_iter().map(|(_, urls)| urls).collect::<Vec<_>>());
     let (sender, receiver) = mpsc::channel::<Vec<(String, Vec<String>)>>();
@@ -1611,7 +1596,7 @@ pub fn cli_discovery(args: &Arguments, console: &Console) -> i32 {
     let exit_code = url_processing_pipeline(args, &url_store, console);
     // the crawler takes the seeds without links, the worse exit code kept
     if args.explore && !no_links.is_empty() {
-        let seeds = add_to_compressed_dict(&no_links, None, None, None, false);
+        let seeds = input_url_store(&no_links, None, None);
         return exit_code.max(cli_crawler(args, 30, Some(seeds), Some(&options), console));
     }
     // missing links are no download failures
@@ -1678,14 +1663,14 @@ pub fn cli_crawler(
     }
     while !store.done() {
         let bufferlist = load_download_buffer(&store, sleep_time);
-        for (url, result) in buffered_response_downloads(&bufferlist, args.parallel, Some(options)) {
-            let Some(result) = result else { continue };
+        buffered_response_downloads(&bufferlist, args.parallel, &options.config, |url, result| {
+            let Some(result) = result else { return };
             // not always one of the crawls, e.g. after a home page moved to another host
-            match by_base.get(&get_base_url(&url)) {
+            match by_base.get(&get_base_url(url)) {
                 Some(&index) => spider::process_response(Some(&result), &starts[index]),
                 None => console.warning(&format!("no crawl parameters for {url}")),
             }
-        }
+        });
         if store.get_all_counts().iter().any(|count| *count >= n) {
             break;
         }
@@ -1715,10 +1700,10 @@ pub fn probe_homepage(args: &Arguments, console: &Console) -> i32 {
     let options = args_to_extractor(args);
     let available = crate::utils::detectable_languages();
     let mut errors = 0;
-    for (url, result) in buffered_downloads(&input_urls, args.parallel, Some(&options)) {
+    buffered_downloads(&input_urls, args.parallel, &options, |url, result| {
         let Some(result) = result else {
             errors += 1;
-            continue;
+            return;
         };
         let text = crate::baseline::html2txt(result.as_bytes(), true);
         if !text.is_empty()
@@ -1735,7 +1720,7 @@ pub fn probe_homepage(args: &Arguments, console: &Console) -> i32 {
                 console.print(&format!("{url}\n"));
             }
         }
-    }
+    });
     define_exit_code(errors, input_urls.len())
 }
 
@@ -1767,7 +1752,7 @@ pub fn url_processing_pipeline(args: &Arguments, url_store: &UrlStore, console: 
     };
     console.debug(&format!("{} / {url_count} URLs could not be found", errors.len()));
     if args.archived && !errors.is_empty() {
-        let archive = UrlStore::new(false, None, false, true);
+        let archive = UrlStore::default();
         let archived: Vec<String> = errors.iter().map(|url| format!("https://web.archive.org/web/20/{url}")).collect();
         archive.add_urls(&archived, &[], false);
         let mut progress = Progress::new(console, args.progress, Some(archive.total_url_number()), "URL");
@@ -1866,6 +1851,13 @@ pub fn process_args(mut args: Arguments, console: &Console) -> i32 {
                 return 1;
             }
         }
+    }
+    let downloads = args.explore || args.feed || args.sitemap || args.crawl || args.probe;
+    if (downloads || (!args.list && (args.input_file.is_some() || args.url.is_some())))
+        && let Err(message) = crate::downloads::proxy()
+    {
+        console.eprint(&format!("ERROR: {message}\n"));
+        return 1;
     }
     // the crawl, the probe and URL lists print to the output
     if !(args.crawl || args.probe || (args.list && args.input_dir.is_none())) {

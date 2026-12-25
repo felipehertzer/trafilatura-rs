@@ -21,8 +21,8 @@ use extractors::{
 };
 pub use stamp::{Stamp, end_of_iso_day, iso_date, read_iso};
 use validators::{
-    check_extracted_reference, correct_year, filter_ymd_candidate, in_range, is_valid_ymd, plausible_year_filter,
-    update_reference, validate_and_convert,
+    correct_year, filter_ymd_candidate, in_range, is_valid_ymd, plausible_year_filter, update_reference,
+    validate_and_convert,
 };
 
 use crate::pattern::Pattern;
@@ -294,7 +294,7 @@ pub fn find_date(dom: &mut Dom, tree: Node, params: &DateParams, url: Option<&st
         }
         reference = compare_reference(reference, segment, &settings);
     }
-    check_extracted_reference(reference, &settings).or_else(|| search_page(&htmlstring, &settings))
+    validate_and_convert(reference, &settings).or_else(|| search_page(&htmlstring, &settings))
 }
 
 /// Inline markup: a line's text inside it belongs to the element around it.
@@ -546,7 +546,7 @@ fn examine_abbr_elements(dom: &Dom, tree: Node, settings: &Settings) -> Option<S
             }
         }
     }
-    check_extracted_reference(reference, settings).or_else(|| examine_elements(dom, &elements, settings))
+    validate_and_convert(reference, settings).or_else(|| examine_elements(dom, &elements, settings))
 }
 
 /// The date in the `time` elements: the newest (oldest for the original date), unless one is
@@ -579,7 +579,7 @@ fn examine_time_elements(dom: &Dom, tree: Node, settings: &Settings) -> Option<S
             reference = compare_reference(reference, text, settings);
         }
     }
-    check_extracted_reference(reference, settings)
+    validate_and_convert(reference, settings)
 }
 
 /// Year, month and day of a `DD-MM-YYYY` or `DD/MM/YY` match, as `YYYY-MM-DD`.

@@ -59,6 +59,6 @@ cargo test --release --test eval_gate_tests -- --ignored eval_gate --exact
 ## Layout
 
 - `src/core.rs` runs an extraction. `main_extractor.rs`, `readability.rs`, `justext.rs` and `baseline.rs` are its stages.
-- `src/metadata.rs`, `json_metadata.rs`, `htmldate.rs` and `dateparser.rs` read the metadata.
+- `src/metadata.rs`, `json_metadata.rs`, `htmldate/` and `dateparser/` read the metadata.
 - `src/downloads.rs`, `feeds.rs`, `sitemaps.rs` and `spider.rs` find and fetch pages.
 - `data` holds the language model, the date formats and the TEI schema, compiled into the library.

@@ -1,10 +1,11 @@
 //! The extracted tree's output: plain text or Markdown, XML, XML-TEI, JSON and CSV, and the tree
 //! helpers they share (deleting, emptiness, merging).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 use std::sync::LazyLock;
 
+use crate::category::is_decimal;
 use crate::parse::is_invalid_xml_char;
 use crate::pattern::Pattern;
 use crate::settings::{Document, Format, INLINE_CARRIED, INLINE_CONSUMING, INLINE_FORMATTABLE, Options};
@@ -13,25 +14,6 @@ use crate::utils::{is_preformatted, py_isspace, sanitize, sanitize_tree, split_l
 
 const NEWLINE_ELEMS: &[&str] = &["graphic", "head", "lb", "list", "p", "quote", "row", "table"];
 const SPECIAL_FORMATTING: &[&str] = &["code", "del", "head", "hi", "ref", "item", "cell"];
-
-/// Remove the element and its subtree; its tail joins the previous element's tail or the
-/// parent's text unless `keep_tail` is false.
-pub fn delete_element(dom: &mut Dom, element: Node, keep_tail: bool) {
-    let Some(parent) = dom.parent(element) else { return };
-    if keep_tail && let Some(tail) = dom.tail(element).filter(|tail| !tail.is_empty()).map(str::to_owned) {
-        match dom.previous(element) {
-            None => {
-                let joined = format!("{}{tail}", dom.text_or_empty(parent));
-                dom.set_text(parent, Some(joined));
-            }
-            Some(previous) => {
-                let joined = format!("{}{tail}", dom.tail_or_empty(previous));
-                dom.set_tail(previous, Some(joined));
-            }
-        }
-    }
-    dom.remove(element);
-}
 
 /// Whether the element is a line break before inline content.
 pub fn separates_inline(dom: &Dom, element: Node) -> bool {
@@ -66,7 +48,7 @@ pub fn remove_empty_elements(dom: &mut Dom, tree: Node) -> Node {
             && !text_chars_test(dom.tail(element))
             && !keeps_empty(dom, element)
         {
-            delete_element(dom, element, false);
+            dom.remove(element);
         }
     }
     tree
@@ -194,7 +176,7 @@ const WITH_ATTRIBUTES: &[&str] = &["cell", "row", "del", "graphic", "head", "hi"
 /// The attributes the extraction sets itself; the source's are dropped.
 const XML_VALID_ATTRS: &[&str] = &["alt", "rend", "role", "src", "target", "title"];
 const NESTING_WHITELIST: &[&str] = &["cell", "figure", "item", "note", "quote"];
-const TEI_VALID_TAGS: &[&str] = &[
+pub(crate) const TEI_VALID_TAGS: &[&str] = &[
     "ab", "body", "cell", "code", "del", "div", "graphic", "head", "hi", "item", "lb", "list", "p", "quote", "ref",
     "row", "table",
 ];
@@ -284,8 +266,7 @@ pub fn merge_with_parent(dom: &mut Dom, element: Node, include_formatting: bool)
     }
     if let Some(&last) = children.last() {
         if let Some(tail) = dom.tail(element).map(str::to_owned) {
-            let joined = format!("{}{tail}", dom.tail_or_empty(last));
-            dom.set_tail(last, Some(joined));
+            dom.append_tail(last, tail);
         }
         for child in children {
             dom.add_previous(element, child);
@@ -389,7 +370,7 @@ fn escape_and_convert_math_tree(dom: &mut Dom, element: Node) {
 /// A leading heading, quote or list marker escaped, so that a fresh line is not read as one.
 fn escape_block_start(text: &str) -> String {
     let first = text.trim_start_matches(' ').chars().next();
-    if first.is_some_and(|first| !"#>-+".contains(first) && decimal_digit(first).is_none()) {
+    if first.is_some_and(|first| !"#>-+".contains(first) && !is_decimal(first)) {
         return text.to_owned();
     }
     for pattern in [&*HEADING_START, &*QUOTE_START, &*BULLET_START, &*ORDERED_START] {
@@ -400,11 +381,6 @@ fn escape_block_start(text: &str) -> String {
         }
     }
     text.to_owned()
-}
-
-fn decimal_digit(ch: char) -> Option<u32> {
-    use crate::category::{GeneralCategory, get_general_category};
-    (get_general_category(ch) == GeneralCategory::DecimalNumber).then_some(0)
 }
 
 /// The shortest run of backticks, at least `min_len` long, that the text does not hold.
@@ -1274,7 +1250,7 @@ pub fn validate_tei(dom: &Dom, tree: Node) -> bool {
 /// The TEI output tree, conformed.
 pub fn build_tei_output(dom: &mut Dom, document: &Document) -> Node {
     let tree = write_teitree(dom, document);
-    check_tei(dom, tree, document.url.as_deref())
+    check_tei(dom, tree)
 }
 
 /// The extracted text and comments in a TEI document.
@@ -1407,8 +1383,7 @@ pub fn write_fullheader(dom: &mut Dom, tei: Node, document: &Document) -> Node {
 
 /// The TEI tree conformed: headings as `ab`, loose line breaks as paragraphs, other elements merged
 /// into their parent, attributes outside TEI's dropped.
-pub fn check_tei(dom: &mut Dom, tree: Node, url: Option<&str>) -> Node {
-    let _ = url;
+pub fn check_tei(dom: &mut Dom, tree: Node) -> Node {
     let mut walk = LiveIter::with_self(dom, tree, &["head"]);
     while let Some(mut elem) = walk.next(dom) {
         dom.set_tag(elem, "ab");
@@ -1472,15 +1447,9 @@ fn tei_body_elements(dom: &Dom, tree: Node) -> Vec<Node> {
         .into_iter()
         .filter(|elem| dom.is(*elem, "body") && dom.parent(*elem).is_some_and(|parent| dom.is(parent, "text")))
         .collect();
-    let mut found = Vec::new();
-    for body in bodies {
-        for elem in dom.descendants(body) {
-            if !found.contains(&elem) {
-                found.push(elem);
-            }
-        }
-    }
-    found
+    // a body inside another one has its elements listed already
+    let mut seen = HashSet::new();
+    bodies.into_iter().flat_map(|body| dom.descendants(body)).filter(|elem| seen.insert(*elem)).collect()
 }
 
 /// Put `new` where `old` is (the old one leaves the tree).
@@ -1612,7 +1581,9 @@ fn wrap_unwanted_siblings_of_div(dom: &mut Dom, div: Node) {
 /// A heading in a paragraph moved after it; what follows it goes in a new paragraph.
 fn move_element_one_level_up(dom: &mut Dom, element: Node) {
     let Some(parent) = dom.parent(element) else { return };
-    let Some(grand_parent) = dom.parent(parent) else { return };
+    if dom.parent(parent).is_none() {
+        return;
+    }
     let new_elem = dom.element("p");
     for sibling in dom.following_siblings(element) {
         dom.append(new_elem, sibling);
@@ -1632,7 +1603,6 @@ fn move_element_one_level_up(dom: &mut Dom, element: Node) {
     if dom.is_empty(parent) && dom.text(parent).is_none_or(str::is_empty) {
         dom.remove(parent);
     }
-    let _ = grand_parent;
 }
 
 // ---- HTML ----

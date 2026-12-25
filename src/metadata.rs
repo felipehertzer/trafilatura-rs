@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use crate::baseline::{block_text, parse_lenient_json};
+use crate::courlan::clean::normalized;
 use crate::decoding::decode_file;
 use crate::htmldate::{end_of_iso_day, find_date};
 use crate::json_metadata::{
@@ -18,7 +19,7 @@ use crate::settings::{DateParams, Document};
 use crate::tree::{Dom, Node};
 use crate::urls;
 use crate::utils::{casefold, char_len, line_processing, trim};
-use crate::xmlout::{delete_element, unescape_html};
+use crate::xmlout::unescape_html;
 use crate::xpath::XPath;
 use crate::xpaths::{AUTHOR_DISCARD_XPATHS, AUTHOR_XPATHS, CATEGORIES_XPATHS, TAGS_XPATHS, TITLE_XPATHS};
 use serde_json::Value;
@@ -464,7 +465,6 @@ fn extract_breadcrumbs(dom: &Dom, tree: Node, metadata: &Document) -> Vec<String
     results
 }
 
-/// JSON-LD metadata, over what the meta tags gave.
 /// JSON text without the spaces outside its strings.
 pub fn minify_json(text: &str) -> String {
     JSON_MINIFY.replace_with(text, |groups| match groups[1] {
@@ -589,7 +589,7 @@ fn extract_author(dom: &mut Dom, tree: Node, discarded: &HashSet<Node>) -> Optio
     let pairs: Vec<(Node, Node)> = dom.iter(tree).into_iter().zip(dom.iter(copy)).collect();
     for (original, twin) in pairs {
         if discarded.contains(&original) {
-            delete_element(dom, twin, true);
+            dom.drop_tree(twin);
         }
     }
     let author = extract_metainfo(dom, AUTHOR_XPATHS.iter().map(|expression| expression(dom, copy)), 120)?;
@@ -848,7 +848,8 @@ pub fn extract_url(dom: &Dom, tree: Node, default_url: Option<&str>) -> Option<S
         }
     }
     url.and_then(|url| urls::validate(&url))
-        .map(|parts| urls::normalize_url(&parts))
+        .and_then(|parts| normalized(&parts, false, None, true).ok())
+        .map(|(url, ..)| url)
         .or_else(|| default_url.map(str::to_owned))
 }
 

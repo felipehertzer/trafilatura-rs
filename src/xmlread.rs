@@ -4,7 +4,7 @@
 //! tails kept.
 
 use quick_xml::XmlVersion;
-use quick_xml::events::Event;
+use quick_xml::events::{BytesRef, Event};
 use quick_xml::reader::Reader;
 
 use crate::tree::{Dom, Node};
@@ -51,19 +51,7 @@ pub fn fromstring(dom: &mut Dom, text: &str, remove_blank: bool) -> Result<Node,
             Event::Text(content) => add_text(dom, &stack, root, &content.xml_content(XmlVersion::Implicit1_0))?,
             Event::CData(content) => add_text(dom, &stack, root, &content.xml_content(XmlVersion::Implicit1_0))?,
             Event::GeneralRef(reference) => {
-                let resolved = if reference.is_char_ref() {
-                    reference.resolve_char_ref().map_err(|error| error.to_string())?.map(String::from)
-                } else {
-                    match reference.xml_content(XmlVersion::Implicit1_0).as_ref() {
-                        "amp" => Some("&".to_owned()),
-                        "lt" => Some("<".to_owned()),
-                        "gt" => Some(">".to_owned()),
-                        "quot" => Some("\"".to_owned()),
-                        "apos" => Some("'".to_owned()),
-                        _ => None,
-                    }
-                };
-                let resolved = resolved.ok_or("an undeclared entity")?;
+                let resolved = resolve_reference(&reference)?.ok_or("an undeclared entity")?;
                 add_text(dom, &stack, root, &resolved)?;
             }
             Event::Eof => break,
@@ -92,17 +80,25 @@ fn add_text(dom: &mut Dom, stack: &[Node], root: Option<Node>, text: &str) -> Re
             Err("text before the root element".to_owned())
         };
     };
-    match dom.last_child(current) {
-        Some(last) => {
-            let joined = format!("{}{text}", dom.tail_or_empty(last));
-            dom.set_tail(last, Some(joined));
-        }
-        None => {
-            let joined = format!("{}{text}", dom.text_or_empty(current));
-            dom.set_text(current, Some(joined));
-        }
-    }
+    dom.append_content(current, text.to_owned());
     Ok(())
+}
+
+/// The text a character or entity reference stands for: None for an entity that is not one of XML's own, an
+/// error for a character that does not exist.
+pub(crate) fn resolve_reference(reference: &BytesRef<'_>) -> Result<Option<String>, String> {
+    if reference.is_char_ref() {
+        return Ok(reference.resolve_char_ref().map_err(|error| error.to_string())?.map(String::from));
+    }
+    let text = match reference.xml_content(XmlVersion::Implicit1_0).as_ref() {
+        "amp" => "&",
+        "lt" => "<",
+        "gt" => ">",
+        "quot" => "\"",
+        "apos" => "'",
+        _ => return Ok(None),
+    };
+    Ok(Some(text.to_owned()))
 }
 
 #[cfg(test)]

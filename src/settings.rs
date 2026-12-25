@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use crate::config::Config;
-use crate::tree::{Dom, Node};
+use crate::tree::Node;
 use crate::xpath::XPath;
 
 /// What the extraction favours when it is unsure.
@@ -490,8 +490,3 @@ pub const INLINE_CONSUMING: &[&str] = &["hi", "ref", "del"];
 pub const INLINE_FORMATTABLE: &[&str] = &["hi", "ref", "del", "code"];
 /// Those, and graphic: no text, rendered as image markup.
 pub const INLINE_CARRIED: &[&str] = &["hi", "ref", "del", "code", "graphic"];
-
-/// A new empty `<body>` for a document's main text.
-pub fn new_body(dom: &mut Dom) -> Node {
-    dom.element("body")
-}

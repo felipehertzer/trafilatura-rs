@@ -17,10 +17,15 @@ fn bylines_become_names() {
         ("CITY BEATChris Herde", Some("Chris Herde")),
         ("\\u00c9mile Zola", Some("Émile Zola")),
         ("Dr. Kate Lee, PhD", Some("Dr Kate Lee")),
+        // a name another one holds as whole words is the same person, one that only starts alike is not
+        ("Smith and John Smith", Some("John Smith")),
+        ("Rob Lee and Rob Leeson", Some("Rob Lee; Rob Leeson")),
+        ("Emma Row, Emma Rowe", Some("Emma Row; Emma Rowe")),
     ] {
         assert_eq!(normalize_authors(None, byline).as_deref(), names, "{byline}");
     }
     assert_eq!(normalize_authors(Some("Jane Doe"), "John Roe").as_deref(), Some("Jane Doe; John Roe"));
+    assert_eq!(normalize_authors(Some(""), "John Roe").as_deref(), Some("John Roe"));
 }
 
 #[test]

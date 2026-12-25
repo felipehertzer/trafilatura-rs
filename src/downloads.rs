@@ -10,7 +10,6 @@
 //! MAX_FILE_SIZE, and with SSRF_PROTECTION no connection to an address that is not public. A
 //! SOCKS or HTTP proxy is taken from the `http_proxy` environment variable.
 
-use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::io::Read;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -19,6 +18,7 @@ use std::time::Duration;
 
 use crate::config::Config;
 use crate::courlan::UrlStore;
+use crate::courlan::urlutils::get_ascii_url;
 use crate::decoding::{decode_content, decode_file};
 use crate::pattern::Pattern;
 use crate::settings::Options;
@@ -148,14 +148,11 @@ pub fn pause(seconds: f64) {
     transport().pause(seconds);
 }
 
-/// The proxy requests go through, from the `http_proxy` environment variable.
-fn proxy_url() -> Option<String> {
-    std::env::var("http_proxy").ok().filter(|url| !url.is_empty())
-}
-
-/// Whether the SSRF guard applies: with a proxy, the address vetted would be the proxy's.
-fn ssrf_active(config: &Config) -> bool {
-    proxy_url().is_none() && config.get_bool("SSRF_PROTECTION").unwrap_or(true)
+/// The proxy requests go through, from the `http_proxy` environment variable; an error, without its value (it may
+/// hold a password), when that is no proxy's address.
+pub fn proxy() -> Result<Option<ureq::Proxy>, String> {
+    let Some(url) = std::env::var("http_proxy").ok().filter(|url| !url.is_empty()) else { return Ok(None) };
+    ureq::Proxy::new(&url).map(Some).map_err(|_| "http_proxy is not the address of a proxy".to_owned())
 }
 
 fn config_int(config: &Config, key: &str, default: i64) -> i64 {
@@ -405,11 +402,14 @@ impl ureq::unversioned::resolver::Resolver for PublicOnly {
 }
 
 /// An agent for the settings: certificate verification, the SSRF guard, the timeouts (to connect
-/// and for each read and write), the proxy. Redirects are followed by `Network::exchange`.
-fn agent(config: &Config, no_ssl: bool) -> ureq::Agent {
+/// and for each read and write), the proxy. Redirects are followed by `Network::exchange`. An error when the
+/// proxy asked for cannot be used: a request never leaves without it.
+fn agent(config: &Config, no_ssl: bool) -> Result<ureq::Agent, String> {
     let timeout = Duration::from_secs(config_int(config, "DOWNLOAD_TIMEOUT", 30).max(1) as u64);
     let tls = ureq::tls::TlsConfig::builder().disable_verification(no_ssl).build();
-    let proxy = proxy_url().and_then(|url| ureq::Proxy::new(&url).ok());
+    let proxy = proxy()?;
+    // with a proxy, the address vetted would be the proxy's
+    let guarded = proxy.is_none() && config.get_bool("SSRF_PROTECTION").unwrap_or(true);
     let built = ureq::Agent::config_builder()
         .http_status_as_error(false)
         .max_redirects(0)
@@ -422,11 +422,11 @@ fn agent(config: &Config, no_ssl: bool) -> ureq::Agent {
         .tls_config(tls)
         .proxy(proxy)
         .build();
-    if ssrf_active(config) {
+    Ok(if guarded {
         ureq::Agent::with_parts(built, ureq::unversioned::transport::DefaultConnector::default(), PublicOnly::default())
     } else {
         ureq::Agent::new_with_config(built)
-    }
+    })
 }
 
 /// Whether an error is a failure of the secure connection (rustls hands its errors over inside
@@ -764,7 +764,8 @@ const PATH_CHARS: &str = "!$&'()*+,;=:@/";
 const QUERY_CHARS: &str = "!$&'()*+,;=:@/?";
 
 /// The URL a request goes to, as urllib3 makes it: the dot segments of an HTTP path removed, the
-/// path (a slash when empty) and the query percent-encoded, no fragment; and the request URI.
+/// path (a slash when empty) and the query percent-encoded, the host in ASCII, no fragment; and the
+/// request URI.
 fn request_target(url: &str) -> (String, String) {
     let Some(parts) = crate::urls::split_components(url) else { return (url.to_owned(), "/".to_owned()) };
     let scheme = parts.scheme.clone().unwrap_or_default().to_lowercase();
@@ -781,7 +782,7 @@ fn request_target(url: &str) -> (String, String) {
         uri = format!("{uri}?{}", encode_invalid_chars(query, QUERY_CHARS));
     }
     let target = crate::urls::Components { path: String::new(), query: None, fragment: None, ..parts }.unsplit();
-    (format!("{target}{uri}"), uri)
+    (format!("{}{uri}", get_ascii_url(&target)), uri)
 }
 
 /// The headers not sent to another host after a redirect.
@@ -817,7 +818,7 @@ impl Network {
         mut retries: Retries,
         keep_redirect: bool,
     ) -> Exchange {
-        let agent = agent(config, no_ssl);
+        let Ok(agent) = agent(config, no_ssl) else { return Exchange::Failed };
         let mut headers = determine_headers(config, Some(url));
         let mut current = url.to_owned();
         let mut head = head;
@@ -1032,16 +1033,13 @@ pub fn filter_blacklist(urls: &[String], blacklist: Option<&std::collections::Ha
     urls.iter().filter(|url| !keys.contains(URL_BLACKLIST.replace_all(url, "").as_ref())).cloned().collect()
 }
 
-/// The input URLs (each once, not blacklisted, holding one of the filters' texts) added to a store
-/// of URLs by host (a new one unless given).
-pub fn add_to_compressed_dict(
+/// The input URLs (each once, not blacklisted, holding one of the filters' texts) in a store by host.
+pub fn input_url_store(
     inputlist: &[String],
     blacklist: Option<&std::collections::HashSet<String>>,
     url_filter: Option<&[String]>,
-    url_store: Option<UrlStore>,
-    compression: bool,
 ) -> UrlStore {
-    let store = url_store.unwrap_or_else(|| UrlStore::new(compression, None, false, true));
+    let store = UrlStore::default();
     let mut seen = std::collections::HashSet::new();
     let unique: Vec<String> = inputlist.iter().filter(|url| seen.insert(url.as_str())).cloned().collect();
     let mut kept = filter_blacklist(&unique, blacklist);
@@ -1064,61 +1062,54 @@ pub fn load_download_buffer(url_store: &UrlStore, sleep_time: f64) -> Vec<String
     }
 }
 
-/// Each URL with what `worker` makes of it, the work spread over `threads` threads, in the order
-/// the results come.
-fn buffered<T: Send>(bufferlist: &[String], threads: usize, worker: impl Fn(&str) -> T + Sync) -> Vec<(String, T)> {
+/// What `worker` makes of each URL, the work spread over `threads` threads; `handle` gets each result as it comes,
+/// on the calling thread.
+fn buffered<T: Send>(
+    bufferlist: &[String],
+    threads: usize,
+    worker: impl Fn(&str) -> T + Sync,
+    mut handle: impl FnMut(&str, T),
+) {
+    let threads = threads.max(1);
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let results = Mutex::new(Vec::with_capacity(bufferlist.len()));
+    // Bounded: the downloads wait when the results are handled more slowly.
+    let (sender, receiver) = std::sync::mpsc::sync_channel(threads);
     std::thread::scope(|scope| {
-        for _ in 0..threads.max(1) {
-            scope.spawn(|| {
-                loop {
-                    let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                    let Some(url) = bufferlist.get(index) else { break };
-                    let result = worker(url);
-                    results.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).push((url.clone(), result));
+        for _ in 0..threads {
+            let (sender, next, worker) = (sender.clone(), &next, &worker);
+            scope.spawn(move || {
+                while let Some(url) = bufferlist.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    if sender.send((url, worker(url))).is_err() {
+                        break;
+                    }
                 }
             });
         }
+        drop(sender);
+        for (url, result) in receiver {
+            handle(url, result);
+        }
     });
-    results.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-/// The URLs downloaded on `threads` threads, each with its text (see `fetch_url`).
+/// The URLs downloaded on `threads` threads, each handed over with its text (see `fetch_url`) as it comes.
 pub fn buffered_downloads(
     bufferlist: &[String],
     threads: usize,
-    options: Option<&Options>,
-) -> Vec<(String, Option<String>)> {
-    let config = options.map_or_else(Config::default, |options| options.config.clone());
-    buffered(bufferlist, threads, |url| fetch_url(url, false, &config, options))
+    options: &Options,
+    handle: impl FnMut(&str, Option<String>),
+) {
+    buffered(bufferlist, threads, |url| fetch_url(url, false, &options.config, Some(options)), handle);
 }
 
-/// The URLs downloaded on `threads` threads, each with its whole response.
+/// The URLs downloaded on `threads` threads, each handed over with its whole response as it comes.
 pub fn buffered_response_downloads(
     bufferlist: &[String],
     threads: usize,
-    options: Option<&Options>,
-) -> Vec<(String, Option<Response>)> {
-    let config = options.map_or_else(Config::default, |options| options.config.clone());
-    buffered(bufferlist, threads, |url| fetch_response(url, false, false, &config))
-}
-
-/// The headers of the last response in raw header bytes (a redirect chain's earlier ones left
-/// out), later names winning.
-pub fn parse_curl_headers(raw: &[u8]) -> HashMap<String, String> {
-    let text: String = raw.iter().map(|byte| *byte as char).collect();
-    let mut headers = HashMap::new();
-    for line in crate::utils::split_lines(&text) {
-        if line.starts_with("HTTP/") {
-            headers.clear();
-            continue;
-        }
-        if let Some((name, value)) = line.split_once(':') {
-            headers.insert(name.trim().to_owned(), value.trim().to_owned());
-        }
-    }
-    headers
+    config: &Config,
+    handle: impl FnMut(&str, Option<Response>),
+) {
+    buffered(bufferlist, threads, |url| fetch_response(url, false, false, config), handle);
 }
 
 #[cfg(test)]

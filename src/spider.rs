@@ -30,7 +30,7 @@ static META_OUTSIDE_NOSCRIPT: LazyLock<XPath> = LazyLock::new(|| XPath::compiled
 static URL_STORE: LazyLock<RwLock<Arc<UrlStore>>> = LazyLock::new(|| RwLock::new(Arc::new(new_store())));
 
 fn new_store() -> UrlStore {
-    UrlStore::new(false, None, false, true)
+    UrlStore::default()
 }
 
 /// The URL store the crawls share.

@@ -18,11 +18,11 @@ use crate::settings::{Document, ESCALATION_MAX_LENGTH, Focus, Format, Options};
 use crate::tree::{Dom, Node};
 use crate::utils::{
     LANGID, casefold, char_len, check_html_lang, document_base_url, language_classifier, language_filter,
-    normalize_unicode, py_isalpha, py_isspace, split_lines, trim,
+    normalize_unicode, py_isspace, split_lines, trim,
 };
 use crate::xmlout::{
-    META_ATTRIBUTES, build_html_output, build_json_output, control_xml_output, delete_element, format_references,
-    json_string, keeps_empty, xml_to_csv, xml_to_text, xml_to_text_with,
+    META_ATTRIBUTES, build_html_output, build_json_output, control_xml_output, format_references, json_string,
+    keeps_empty, xml_to_csv, xml_to_text, xml_to_text_with,
 };
 use crate::xpath::XPath;
 use crate::xpaths::{
@@ -503,7 +503,7 @@ pub fn determine_returnstring(dom: &mut Dom, document: &mut Document, options: &
                     && dom.tail(element).is_none_or(str::is_empty)
                     && !keeps_empty(dom, element)
                 {
-                    delete_element(dom, element, false);
+                    dom.remove(element);
                 }
             }
             control_xml_output(dom, document, options)
@@ -580,7 +580,7 @@ const YAML_RESERVED: &[&str] = &["true", "false", "yes", "no", "on", "off", "y",
 pub fn yaml_scalar(value: &str) -> String {
     let plain = !value.is_empty()
         && value == value.trim_matches(py_isspace)
-        && value.chars().next().is_some_and(py_isalpha)
+        && value.chars().next().is_some_and(crate::category::is_alpha)
         && !value.contains(": ")
         && !value.contains(" #")
         && !value.ends_with(':')

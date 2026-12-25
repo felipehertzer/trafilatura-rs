@@ -14,7 +14,7 @@ use crate::readability;
 use crate::settings::{COOKIE_CONSENT_XPATH, Focus, Options};
 use crate::tree::{Dom, Node};
 use crate::utils::{char_len, trim};
-use crate::xmlout::delete_element;
+use crate::xmlout::TEI_VALID_TAGS;
 use crate::xpath::XPath;
 use crate::xpaths::OVERALL_DISCARD_XPATH;
 
@@ -28,14 +28,6 @@ static SANITIZED: LazyLock<XPath> = LazyLock::new(|| {
 const JUSTEXT_OVERRIDE_RATIO: usize = 3;
 /// Headings and list items readability holds between the own paragraphs, against the own text.
 const MISSED_STRUCTURE_RATIO: f64 = 0.5;
-const TEI_VALID_TAGS: &[&str] = &[
-    "ab", "body", "cell", "code", "del", "div", "graphic", "head", "hi", "item", "lb", "list", "p", "quote", "ref",
-    "row", "table",
-];
-
-fn spaced(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
-}
 
 /// The character offset of `needle` in `haystack`, as str.find counts.
 fn find_chars(haystack: &str, needle: &str) -> Option<usize> {
@@ -58,13 +50,13 @@ pub fn wraps_own_extraction(
     let paragraphs: Vec<String> = dom
         .iter_tags(body, &["p"])
         .into_iter()
-        .map(|p| spaced(&dom.itertext(p).concat()))
+        .map(|p| trim(&dom.itertext(p).concat()))
         .filter(|p| char_len(p) >= 40)
         .collect();
     if paragraphs.len() < 3 {
         return false;
     }
-    let normalized = spaced(algo_text);
+    let normalized = trim(algo_text);
     let starts: Vec<Option<usize>> = paragraphs.iter().map(|p| find_chars(&normalized, p)).collect();
     if starts.iter().any(Option::is_none) {
         return false;
@@ -72,10 +64,10 @@ pub fn wraps_own_extraction(
     let starts: Vec<usize> = starts.into_iter().flatten().collect();
     let first = *starts.iter().min().expect("paragraphs");
     let last = starts.iter().zip(&paragraphs).map(|(start, p)| start + char_len(p)).max().expect("paragraphs");
-    let own = spaced(&dom.itertext(body).join(" "));
+    let own = trim(&dom.itertext(body).join(" "));
     let mut missed = 0;
     for elem in dom.iter_tags(algo_body, &["h1", "h2", "h3", "h4", "h5", "h6", "li"]) {
-        let text = spaced(&dom.itertext(elem).concat());
+        let text = trim(&dom.itertext(elem).concat());
         if !text.is_empty()
             && !own.contains(&text)
             && find_chars(&normalized, &text).is_some_and(|at| first < at && at < last)
@@ -191,8 +183,7 @@ pub fn compare_extraction_with(
     (body, text)
 }
 
-/// Readability's article from a copy of the tree, as the extraction takes it over (see
-/// `handed_over`).
+/// Readability's article as the extraction takes it over (see `handed_over`); the tree is used up.
 pub fn try_readability(dom: &mut Dom, tree: Node) -> Node {
     let summary = readability::summary(dom, tree);
     handed_over(dom, summary)
@@ -281,7 +272,7 @@ pub fn convert_markup(dom: &mut Dom, tree: Node, options: &Options) -> Node {
     let tree = convert_tags(dom, tree, options, options.url.as_deref());
     for elem in dom.iter_tags(tree, &["graphic"]) {
         match handle_image(dom, elem, Some(options)) {
-            None => delete_element(dom, elem, true),
+            None => dom.drop_tree(elem),
             Some(image) => {
                 let attrs = dom.attrs(image).to_vec();
                 dom.set_attrs(elem, attrs);

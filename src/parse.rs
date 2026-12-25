@@ -202,20 +202,7 @@ fn restore_head_metadata(dom: &mut Dom, tree: Node) {
         }
     };
     for child in moved {
-        if let Some(tail) = dom.tail(child).filter(|tail| !tail.is_empty()).map(str::to_owned) {
-            match dom.previous(child) {
-                Some(previous) => {
-                    let joined = format!("{}{tail}", dom.tail_or_empty(previous));
-                    dom.set_tail(previous, Some(joined));
-                }
-                None => {
-                    let joined = format!("{}{tail}", dom.text_or_empty(body));
-                    dom.set_text(body, Some(joined));
-                }
-            }
-            dom.set_tail(child, None);
-        }
-        dom.detach(child);
+        dom.lift_tail(child);
         dom.append(head, child);
     }
 }
@@ -262,16 +249,7 @@ pub fn fromstring(dom: &mut Dom, markup: &str) -> Option<Node> {
     if let Some((&body, others)) = bodies.split_first() {
         for &other in others {
             if let Some(text) = dom.text(other).map(str::to_owned) {
-                match dom.last_child(body) {
-                    Some(last) => {
-                        let joined = format!("{}{text}", dom.tail_or_empty(last));
-                        dom.set_tail(last, Some(joined));
-                    }
-                    None => {
-                        let joined = format!("{}{text}", dom.text_or_empty(body));
-                        dom.set_text(body, Some(joined));
-                    }
-                }
+                dom.append_content(body, text);
             }
             for child in dom.children(other).to_vec() {
                 dom.append(body, child);
@@ -593,11 +571,7 @@ impl Builder<'_> {
             self.check_implied("p");
         }
         let Some(&element) = self.state.borrow().open.last() else { return };
-        let mut dom = self.dom.borrow_mut();
-        match dom.last_child(element) {
-            Some(last) => dom.append_tail(last, text),
-            None => dom.append_text(element, text),
-        }
+        self.dom.borrow_mut().append_content(element, text);
     }
 
     fn start_tag(&self, tag: html5ever::tokenizer::Tag) -> TokenSinkResult<()> {

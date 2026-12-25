@@ -32,7 +32,7 @@ use trafilatura::spider::{
 };
 
 fn fresh_store() {
-    replace_url_store(UrlStore::new(false, None, false, true));
+    replace_url_store(UrlStore::default());
 }
 
 fn params(start: &str) -> CrawlParameters {
@@ -269,7 +269,7 @@ fn test_process_links_fragments() {
     let unvisited = url_store().find_unvisited_urls(base);
     assert_eq!(unvisited.len(), expected.len());
     assert_eq!(unvisited.into_iter().collect::<HashSet<_>>(), expected);
-    let store = UrlStore::new(false, None, false, true);
+    let store = UrlStore::default();
     store.add_urls(&[format!("{base}/page")], &[], true);
     replace_url_store(store);
     process_links(&html, &crawl, Some(base));
@@ -283,7 +283,7 @@ fn test_process_links_fragment_navigation() {
     let network = Network::canned();
     network.answer_all(None);
     let base = "https://example.org";
-    let store = UrlStore::new(false, None, false, true);
+    let store = UrlStore::default();
     store.add_urls(&[format!("{base}/")], &[], true);
     replace_url_store(store);
     let crawl = params(base);
@@ -566,7 +566,8 @@ fn test_response_redirect_links() {
         process_response(page(r#"<a href="/about">About</a>"#, 200, &final_url).as_ref(), &crawl);
         let expected = if should_queue { vec![format!("{start}/about")] } else { vec![] };
         assert_eq!(url_store().find_unvisited_urls(&crawl.base), expected, "{id}");
-        assert!(url_store().has_been_visited(&final_url), "{id}");
+        assert!(url_store().dump_urls().contains(&final_url), "{id}");
+        assert!(!url_store().unvisited_urls_text().lines().any(|url| url == final_url), "{id}");
     }
 }
 
@@ -789,7 +790,7 @@ fn test_robots_custom_user_agents() {
             ),
             !expected
         );
-        let store = UrlStore::new(false, None, false, true);
+        let store = UrlStore::default();
         store.add_urls(&[url.to_owned()], &[], false);
         replace_url_store(store);
         network.answer_all(None);

@@ -346,16 +346,7 @@ fn build(dom: &mut Dom, text: &str, kind: &str, pieces: &[Piece]) -> Node {
             Piece::Text(text) => {
                 let text = xml_text(text);
                 let current = *stack.last().expect("the block");
-                match dom.last_child(current) {
-                    Some(last) => {
-                        let joined = format!("{}{text}", dom.tail_or_empty(last));
-                        dom.set_tail(last, Some(joined));
-                    }
-                    None => {
-                        let joined = format!("{}{text}", dom.text_or_empty(current));
-                        dom.set_text(current, Some(joined));
-                    }
-                }
+                dom.append_content(current, text);
             }
             Piece::Open(node) => {
                 let tag = local_name(dom.tag(*node)).to_owned();

@@ -254,31 +254,6 @@ pub(crate) fn canonical_ip(candidate: &str) -> Option<String> {
 
 static NUMERIC_LABEL: LazyLock<Pattern> = LazyLock::new(|| Pattern::whole("[0-9]+|0[xX][0-9a-fA-F]*", false));
 
-/// The registrable domain of a host by the ICANN section of the public suffix list
-/// ("edition.cnn.com" gives "cnn.com", "foo.blogspot.com" gives "blogspot.com"); a host that is
-/// itself a public suffix is its own domain.
-pub fn registrable_domain(host: &str) -> Option<String> {
-    if host.is_empty() || host.contains(':') || host.contains("..") {
-        return None;
-    }
-    let labels: Vec<&str> = host.trim_matches('.').split('.').collect();
-    if labels.len() < 2 || NUMERIC_LABEL.is_match(labels[labels.len() - 1]) {
-        return None;
-    }
-    let ascii: Vec<String> = labels
-        .iter()
-        .map(|label| {
-            let lowered = label.to_lowercase();
-            if lowered.is_ascii() { lowered } else { idna::domain_to_ascii(&lowered).unwrap_or(lowered) }
-        })
-        .collect();
-    let suffix_labels = icann_suffix_labels(&ascii);
-    if suffix_labels >= labels.len() {
-        return Some(labels.join("."));
-    }
-    Some(labels[labels.len() - suffix_labels - 1..].join("."))
-}
-
 /// The domain label and the registrable domain of a host ("www.example.co.uk": "example" and
 /// "example.co.uk"); a host that is itself a public suffix is both.
 pub fn registrable_parts(host: &str) -> Option<(String, String)> {
@@ -303,6 +278,13 @@ pub fn registrable_parts(host: &str) -> Option<(String, String)> {
     }
     let start = labels.len() - suffix_labels - 1;
     Some((labels[start].to_owned(), labels[start..].join(".")))
+}
+
+/// The registrable domain of a host by the ICANN section of the public suffix list
+/// ("edition.cnn.com" gives "cnn.com", "foo.blogspot.com" gives "blogspot.com"); a host that is
+/// itself a public suffix is its own domain.
+pub fn registrable_domain(host: &str) -> Option<String> {
+    registrable_parts(host).map(|(_, domain)| domain)
 }
 
 /// How many labels the longest ICANN public suffix of a host takes; a private rule (a hosting
@@ -422,48 +404,8 @@ pub(crate) static TRACKERS: LazyLock<Pattern> = LazyLock::new(|| {
     )
 });
 
-/// A query without its trackers, its keys sorted, every key and value encoded alike.
-fn clean_query(query: &str) -> String {
-    let mut keys: Vec<(Vec<u8>, Vec<Vec<u8>>)> = Vec::new();
-    for segment in query.split('&').filter(|segment| !segment.is_empty()) {
-        let (key, value) = segment.split_once('=').map_or((segment, ""), |(key, value)| (key, value));
-        let (key, value) = (form_decode(key), form_decode(value));
-        if !value.is_empty() || !segment.contains('=') {
-            match keys.iter_mut().find(|(existing, _)| *existing == key) {
-                Some((_, values)) => values.push(value),
-                None => keys.push((key, vec![value])),
-            }
-        }
-    }
-    keys.sort_by(|a, b| String::from_utf8_lossy(&a.0).cmp(&String::from_utf8_lossy(&b.0)));
-    let mut params = Vec::new();
-    for (key, values) in keys {
-        if TRACKERS.is_match(&String::from_utf8_lossy(&key).to_lowercase()) {
-            continue;
-        }
-        let key = form_encode(&key);
-        params.extend(
-            values
-                .iter()
-                .map(|value| if value.is_empty() { key.clone() } else { format!("{key}={}", form_encode(value)) }),
-        );
-    }
-    params.join("&")
-}
-
-const PART_SAFE: &[u8] = b"/%!=:,-";
-
-fn normalize_fragment(fragment: &str) -> String {
-    let mut fragment = fragment.to_owned();
-    if fragment.contains('=') {
-        if fragment.contains('&') {
-            fragment = clean_query(&fragment);
-        } else if TRACKERS.is_match(&fragment) {
-            fragment.clear();
-        }
-    }
-    percent_encode(fragment.as_bytes(), PART_SAFE)
-}
+/// The characters a path or fragment keeps as they are.
+pub(crate) const PART_SAFE: &[u8] = b"/%!=:,-";
 
 static REPEATED_SLASHES: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled("/+"));
 
@@ -509,43 +451,6 @@ pub(crate) fn split_port(hostport: &str) -> (&str, &str) {
         }
         _ => (hostport, ""),
     }
-}
-
-/// A URL in one form: scheme and host in small letters, punycode decoded, no default port, the
-/// path's slashes single and its characters encoded alike, the query without trackers and sorted.
-pub fn normalize_url(parts: &Parts) -> String {
-    let (userinfo, hostport) =
-        parts.netloc.rsplit_once('@').map_or(("", parts.netloc.as_str()), |(user, host)| (user, host));
-    let hostport = hostport.to_lowercase();
-    let (host, written_port) = split_port(&hostport);
-    let mut port = written_port.trim_start_matches('0').to_owned();
-    if port.is_empty() && !written_port.is_empty() {
-        port = "0".to_owned();
-    }
-    let host = match host.strip_prefix('[').and_then(|inner| inner.strip_suffix(']')).and_then(canonical_ip) {
-        Some(address) => format!("[{address}]"),
-        None => unicode_host(&strip_trailing_dot(host)),
-    };
-    let scheme = parts.scheme.to_lowercase();
-    let default_port = match scheme.as_str() {
-        "http" => Some("80"),
-        "https" => Some("443"),
-        _ => None,
-    };
-    if default_port == Some(port.as_str()) {
-        port.clear();
-    }
-    let hostport = if port.is_empty() { host } else { format!("{host}:{port}") };
-    let netloc = if userinfo.is_empty() { hostport } else { format!("{userinfo}@{hostport}") };
-    let query = clean_query(&parts.query);
-    let fragment = normalize_fragment(&parts.fragment);
-    let mut path = normalize_path(&parts.path);
-    if !query.is_empty() && path.is_empty() {
-        path = "/".to_owned();
-    } else if path == "/" && query.is_empty() && fragment.is_empty() {
-        path.clear();
-    }
-    Parts { scheme, netloc, path, query, fragment }.unsplit()
 }
 
 /// The path without its `.` and `..` segments (RFC 3986, 5.2.4).

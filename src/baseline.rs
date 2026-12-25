@@ -12,8 +12,8 @@ use crate::parse::{copy_clean_tree, load_html};
 use crate::pattern::Pattern;
 use crate::settings::{BASELINE_INTERFACE_XPATH, BASIC_CLEAN_XPATH, DEDUPE_SCAN_CAP, MIN_DUPLICATE_LENGTH};
 use crate::tree::{Dom, Node};
-use crate::utils::{char_len, remove_control_characters, trim};
-use crate::xmlout::{delete_element, unescape_html};
+use crate::utils::{char_len, remove_control_characters, trim, trimmed_len};
+use crate::xmlout::unescape_html;
 use crate::xpath::XPath;
 
 const HTML_TAG_NAMES: &str = "a|abbr|address|article|aside|b|blockquote|body|br|caption|cite|code|dd|del|div|dl|dt|\
@@ -30,7 +30,7 @@ static HTML_MARKUP: LazyLock<Pattern> = LazyLock::new(|| {
 /// Remove the sections baseline() and html2txt() leave out.
 pub fn basic_cleaning(dom: &mut Dom, tree: Node) -> Node {
     for elem in BASIC_CLEAN_XPATH.select(dom, tree) {
-        delete_element(dom, elem, true);
+        dom.drop_tree(elem);
     }
     tree
 }
@@ -167,34 +167,39 @@ fn render_text(raw: &str) -> String {
     trim(&raw)
 }
 
-/// One paragraph per text in a new body, long repeats dropped when `dedupe` (while the text
+/// One paragraph per text in a new body, the texts joined and their length; long repeats dropped when `dedupe` (while the text
 /// gathered is under `scan_cap` characters).
-fn build_body(dom: &mut Dom, texts: impl IntoIterator<Item = String>, dedupe: bool, scan_cap: usize) -> (Node, String) {
+fn build_body(
+    dom: &mut Dom,
+    texts: impl IntoIterator<Item = String>,
+    dedupe: bool,
+    scan_cap: usize,
+) -> (Node, String, usize) {
     let body = dom.element("body");
     let mut joined = String::new();
+    let mut length = 0;
     for text in texts {
         let text = remove_control_characters(&text);
+        let own_length = char_len(&text);
         if !text.is_empty()
-            && (!dedupe
-                || char_len(&text) <= MIN_DUPLICATE_LENGTH
-                || char_len(&joined) > scan_cap
-                || !joined.contains(&text))
+            && (!dedupe || own_length <= MIN_DUPLICATE_LENGTH || length > scan_cap || !joined.contains(&text))
         {
             let paragraph = dom.sub_element(body, "p");
             dom.set_text(paragraph, Some(text.clone()));
             if !joined.is_empty() {
                 joined.push('\n');
+                length += 1;
             }
             joined.push_str(&text);
+            length += own_length;
         }
     }
-    (body, joined)
+    (body, joined, length)
 }
 
 /// The body built from the texts, if it carries enough content.
 fn attempt(dom: &mut Dom, texts: impl IntoIterator<Item = String>, dedupe: bool) -> Option<(Node, String, usize)> {
-    let (body, text) = build_body(dom, texts, dedupe, DEDUPE_SCAN_CAP);
-    let length = char_len(&text);
+    let (body, text, length) = build_body(dom, texts, dedupe, DEDUPE_SCAN_CAP);
     (length > MIN_CONTENT_LENGTH).then_some((body, text, length))
 }
 
@@ -222,10 +227,6 @@ const LABEL_MAX_TEXT: usize = 40;
 const LABEL_STOP: &[&str] = &["article", "main", "body", "html"];
 static MEDIA: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(".//img|.//picture|.//video|.//figure|.//iframe"));
 
-fn spaced_len(dom: &Dom, node: Node) -> usize {
-    char_len(&dom.text_content(node).split_whitespace().collect::<Vec<_>>().join(" "))
-}
-
 /// Delete the interface controls: a toolbar or navigation is not the text of a page without its
 /// body.
 fn drop_interface(dom: &mut Dom, tree: Node) {
@@ -233,12 +234,12 @@ fn drop_interface(dom: &mut Dom, tree: Node) {
         if dom.root(elem) != tree {
             continue;
         }
-        let text = spaced_len(dom, elem);
-        let links: usize = dom.iter_tags(elem, &["a"]).into_iter().map(|a| spaced_len(dom, a)).sum();
+        let text = trimmed_len(dom, elem);
+        let links: usize = dom.iter_tags(elem, &["a"]).into_iter().map(|a| trimmed_len(dom, a)).sum();
         if text as isize - links as isize <= INTERFACE_MAX_TEXT as isize {
             let parent = dom.parent(elem);
             let choice = dom.is(elem, "input") && dom.get_or_empty(elem, "type").to_lowercase() == "radio";
-            delete_element(dom, elem, true);
+            dom.drop_tree(elem);
             if !choice {
                 drop_lone_label(dom, parent);
             }
@@ -254,11 +255,11 @@ fn drop_lone_label(dom: &mut Dom, start: Option<Node>) {
         if LABEL_STOP.contains(&dom.tag(elem)) {
             return;
         }
-        if spaced_len(dom, elem) > LABEL_MAX_TEXT || !MEDIA.select(dom, elem).is_empty() {
+        if trimmed_len(dom, elem) > LABEL_MAX_TEXT || !MEDIA.select(dom, elem).is_empty() {
             return;
         }
         let parent = dom.parent(elem);
-        delete_element(dom, elem, false);
+        dom.remove(elem);
         current = parent;
     }
 }
@@ -266,7 +267,6 @@ fn drop_lone_label(dom: &mut Dom, start: Option<Node>) {
 static TOP_ARTICLES: LazyLock<XPath> = LazyLock::new(|| XPath::compiled(".//article[not(ancestor::article)]"));
 const SCRAPED_TAGS: &[&str] = &["blockquote", "code", "p", "pre", "q", "quote"];
 
-/// The baseline rescue on a copy of `tree`: a body with the text found, the text and its length.
 /// The page's text by the simplest means: embedded JSON content (schema.org properties, Discourse
 /// posts), article elements, text paragraphs, teaser descriptions, then the whole body's text,
 /// the first that holds enough. A `<body>` of paragraphs in its own tree, the text and its length;
@@ -367,8 +367,6 @@ const BLOCK_ELEMS: &[&str] = &[
     "ul",
 ];
 
-/// The page's text with word boundaries kept at block tags, from the copy of `tree`'s body
-/// html2txt() measures (cleaned when `clean`).
 /// The text of a page's body, block boundaries spaced; with `clean`, without what is no text
 /// (scripts, styles, navigation...). Empty for no HTML and for a document without a body (a feed).
 pub fn html2txt(html: impl AsRef<[u8]>, clean: bool) -> String {
@@ -407,7 +405,7 @@ fn spaced_text(dom: &mut Dom, element: Node) -> String {
         };
         dom.set_tail(elem, Some(tail));
     }
-    dom.text_content(element).split_whitespace().collect::<Vec<_>>().join(" ")
+    trim(&dom.text_content(element))
 }
 
 #[cfg(test)]

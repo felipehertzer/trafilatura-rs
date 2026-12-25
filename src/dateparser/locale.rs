@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
-use fancy_regex::Regex as FancyRegex;
+use fancy_regex::{Captures, Match, Regex as FancyRegex};
 use regex::Regex;
 use serde_json::{Map, Value};
 use unicode_normalization::UnicodeNormalization;
@@ -174,31 +174,36 @@ pub(super) fn expand(template: &str, captures: &fancy_regex::Captures<'_, str>) 
     out
 }
 
-/// Every match of `pattern` replaced with the template, the text between kept (Python's
-/// `pattern.sub`: after an empty match, the next one may not be empty at the same place).
+/// Every match of `pattern`, as Python's `re` finds them: after an empty match, the next one may not be empty at
+/// the same place.
+fn matches<'t>(pattern: &FancyRegex, text: &'t str) -> impl Iterator<Item = (Match<'t>, Captures<'t, str>)> {
+    let mut position = 0;
+    let mut must_advance = false;
+    std::iter::from_fn(move || {
+        if position > text.len() {
+            return None;
+        }
+        let mut captures = pattern.captures_from_pos(text, position).ok()??;
+        let mut whole = captures.get(0).expect("the whole match");
+        if must_advance && whole.start() == position && whole.end() == position {
+            let ch = text[position..].chars().next()?;
+            captures = pattern.captures_from_pos(text, position + ch.len_utf8()).ok()??;
+            whole = captures.get(0).expect("the whole match");
+        }
+        must_advance = whole.start() == whole.end();
+        position = whole.end();
+        Some((whole, captures))
+    })
+}
+
+/// Every match of `pattern` replaced with the template, the text between kept (Python's `pattern.sub`).
 pub(super) fn sub(pattern: &FancyRegex, template: &str, text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut last = 0;
-    let mut position = 0;
-    let mut must_advance = false;
-    while position <= text.len() {
-        let Ok(Some(mut captures)) = pattern.captures_from_pos(text, position) else { break };
-        let mut whole = captures.get(0).expect("the whole match");
-        if must_advance && whole.start() == position && whole.end() == position {
-            let Some(ch) = text[position..].chars().next() else { break };
-            match pattern.captures_from_pos(text, position + ch.len_utf8()) {
-                Ok(Some(next)) => {
-                    captures = next;
-                    whole = captures.get(0).expect("the whole match");
-                }
-                _ => break,
-            }
-        }
+    for (whole, captures) in matches(pattern, text) {
         out.push_str(&text[last..whole.start()]);
         out.push_str(&expand(template, &captures));
         last = whole.end();
-        must_advance = whole.start() == whole.end();
-        position = whole.end();
     }
     out.push_str(&text[last..]);
     out
@@ -443,26 +448,10 @@ impl Dictionary {
         match self.split_relative() {
             Some(pattern) => {
                 let mut last = 0;
-                let mut position = 0;
-                let mut must_advance = false;
-                while position <= text.len() {
-                    let Ok(Some(mut captures)) = pattern.captures_from_pos(text, position) else { break };
-                    let mut whole = captures.get(0).expect("the whole match");
-                    if must_advance && whole.start() == position && whole.end() == position {
-                        let Some(ch) = text[position..].chars().next() else { break };
-                        match pattern.captures_from_pos(text, position + ch.len_utf8()) {
-                            Ok(Some(next)) => {
-                                captures = next;
-                                whole = captures.get(0).expect("the whole match");
-                            }
-                            _ => break,
-                        }
-                    }
+                for (whole, captures) in matches(pattern, text) {
                     pieces.push(text[last..whole.start()].to_owned());
                     pieces.push(captures.get(1).map_or("", |group| group.as_str()).to_owned());
                     last = whole.end();
-                    must_advance = whole.start() == whole.end();
-                    position = whole.end();
                 }
                 pieces.push(text[last..].to_owned());
             }

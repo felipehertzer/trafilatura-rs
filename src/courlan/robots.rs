@@ -1,5 +1,4 @@
-//! robots.txt rules (RFC 9309): which paths an agent may fetch, its crawl delay and request rate,
-//! the sitemaps listed.
+//! robots.txt rules (RFC 9309): which paths an agent may fetch and its crawl delay.
 
 use std::sync::LazyLock;
 
@@ -120,7 +119,6 @@ struct Entry {
     useragents: Vec<String>,
     rulelines: Vec<RuleLine>,
     delay: Option<u64>,
-    req_rate: Option<(u64, u64)>,
 }
 
 impl Entry {
@@ -154,7 +152,6 @@ impl Entry {
             useragents: first.useragents.iter().filter(|agent| second.useragents.contains(agent)).cloned().collect(),
             rulelines: first.rulelines.iter().chain(&second.rulelines).cloned().collect(),
             delay: second.delay.or(first.delay),
-            req_rate: second.req_rate.or(first.req_rate),
         }
     }
 }
@@ -165,7 +162,6 @@ pub struct RobotRules {
     url: String,
     /// The entries by agent (lower-cased), in the order first seen.
     groups: Vec<(String, Entry)>,
-    sitemaps: Vec<String>,
     pub disallow_all: bool,
     pub allow_all: bool,
     /// Whether rules were read: without any, nothing may be fetched.
@@ -229,21 +225,8 @@ impl RobotRules {
                         state = 2;
                     }
                 }
-                "request-rate" => {
-                    if state != 0 {
-                        let numbers: Vec<&str> = value.split('/').map(str::trim).collect();
-                        let decimal = |text: &str| !text.is_empty() && text.chars().all(|ch| ch.is_ascii_digit());
-                        if let [requests, seconds] = numbers.as_slice()
-                            && decimal(requests)
-                            && decimal(seconds)
-                            && let (Ok(requests), Ok(seconds)) = (requests.parse(), seconds.parse())
-                        {
-                            entry.req_rate = Some((requests, seconds));
-                        }
-                        state = 2;
-                    }
-                }
-                "sitemap" => self.sitemaps.push(value.to_owned()),
+                // the rate is not used, the line still belongs to the agents above it
+                "request-rate" if state != 0 => state = 2,
                 _ => {}
             }
         }
@@ -293,18 +276,5 @@ impl RobotRules {
             return None;
         }
         self.find_entry(useragent).and_then(|entry| entry.delay)
-    }
-
-    /// The agent's request rate (requests, seconds), if the rules give one.
-    pub fn request_rate(&self, useragent: &str) -> Option<(u64, u64)> {
-        if !self.checked {
-            return None;
-        }
-        self.find_entry(useragent).and_then(|entry| entry.req_rate)
-    }
-
-    /// The sitemaps the rules list, or None.
-    pub fn site_maps(&self) -> Option<&[String]> {
-        (!self.sitemaps.is_empty()).then_some(self.sitemaps.as_slice())
     }
 }

@@ -108,12 +108,8 @@ fn test_atom_link_attributes() {
 
 #[test]
 fn test_atom_related_link() {
-    let base = params("https://example.org", "example.org", "");
     let feed = "<feed><entry><link rel=\"alternate\" type=\"text/html\" href=\"https://news.example.net/story\"/>\n<link rel=\"shorturl\" type=\"text/html\" href=\"https://example.com/s/ab1\"/>\n<link rel=\"related\" type=\"text/html\" href=\"https://example.org/linked/2026/10/29/story\"/></entry></feed>";
-    assert_eq!(
-        find_links(feed, &base),
-        ["https://news.example.net/story", "https://example.org/linked/2026/10/29/story"]
-    );
+    assert_eq!(find_links(feed), ["https://news.example.net/story", "https://example.org/linked/2026/10/29/story"]);
 }
 
 #[test]
@@ -206,7 +202,7 @@ fn test_feeds_helpers() {
     assert_eq!(domain.as_deref(), Some(own.domain.as_str()));
     assert_eq!(baseurl, own.base);
     // empty page
-    assert!(find_links("<feed></feed>", &own).is_empty());
+    assert!(find_links("<feed></feed>").is_empty());
     // nothing useful
     assert!(determine_feed("", &own).is_empty());
     assert!(

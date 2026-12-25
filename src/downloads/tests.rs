@@ -1,14 +1,6 @@
 use super::*;
 
 #[test]
-fn curl_headers_keep_the_last_response() {
-    let raw = b"HTTP/1.1 301 Moved Permanently\r\nLocation: /final\r\n\r\nHTTP/2 200\r\nContent-Type: text/html\r\nX-Colon: a:b:c\r\njunk\r\n\r\n";
-    let headers = parse_curl_headers(raw);
-    assert_eq!(headers.len(), 2);
-    assert_eq!(headers["X-Colon"], "a:b:c");
-}
-
-#[test]
 fn public_addresses() {
     for (address, global) in [
         ("8.8.8.8", true),
@@ -58,8 +50,10 @@ fn public_addresses() {
 fn certificates_are_checked_unless_no_ssl() {
     // the fork's test_no_ssl_pool: the unverified pool for no_ssl, the verifying one by default
     let config = Config::default();
-    assert!(agent(&config, true).config().tls_config().disable_verification());
-    assert!(!agent(&config, false).config().tls_config().disable_verification());
+    with_proxy(None, || {
+        assert!(agent(&config, true).unwrap().config().tls_config().disable_verification());
+        assert!(!agent(&config, false).unwrap().config().tls_config().disable_verification());
+    });
 }
 
 /// The environment is the process's: the tests that change `http_proxy` take turns.
@@ -91,19 +85,61 @@ fn the_proxy_comes_from_the_environment() {
     // the fork's test_import_without_pysocks, test_import_with_pysocks and test_proxy_plumbing
     let config = Config::default();
     with_proxy(None, || {
-        assert_eq!(proxy_url(), None);
-        assert!(agent(&config, false).config().proxy().is_none());
-        assert!(ssrf_active(&config));
+        assert!(proxy().unwrap().is_none());
+        let agent = agent(&config, false).unwrap();
+        assert!(agent.config().proxy().is_none());
+        // the guard keeps public addresses only
+        assert!(matches!(agent.get("http://127.0.0.1:9/").call(), Err(ureq::Error::HostNotFound)));
     });
     with_proxy(Some("socks5://user:pass@localhost:1080"), || {
-        assert_eq!(proxy_url().as_deref(), Some("socks5://user:pass@localhost:1080"));
-        let agent = agent(&config, false);
+        let agent = agent(&config, false).unwrap();
         let proxy = agent.config().proxy().expect("a proxy");
         assert_eq!(proxy.uri().host(), Some("localhost"));
         assert_eq!(proxy.uri().port_u16(), Some(1080));
-        // behind a proxy the address checked would be the proxy's
-        assert!(!ssrf_active(&config));
     });
+}
+
+#[test]
+fn an_unusable_proxy_fails_the_request_instead_of_being_left_out() {
+    let config = Config::default();
+    for value in ["http://user:pa^ss@proxy.example:8080", "gopher://proxy.example:70"] {
+        with_proxy(Some(value), || {
+            let error = agent(&config, false).unwrap_err();
+            assert_eq!(error, "http_proxy is not the address of a proxy");
+            assert!(matches!(Network::new().send("http://127.0.0.1:9/", false, &config), Ok(None)));
+        });
+    }
+}
+
+#[test]
+fn a_host_outside_ascii_is_requested_in_punycode() {
+    for (url, target) in [
+        ("https://bücher.de/über uns?q=ä", "https://xn--bcher-kva.de/%C3%BCber%20uns?q=%C3%A4"),
+        ("https://xn--bcher-kva.de/a", "https://xn--bcher-kva.de/a"),
+        ("http://user:pass@Bücher.de:8080/", "http://user:pass@xn--bcher-kva.de:8080/"),
+        ("https://example.org/a", "https://example.org/a"),
+    ] {
+        assert_eq!(request_target(url).0, target);
+        assert!(request_target(url).0.parse::<ureq::http::Uri>().is_ok());
+    }
+}
+
+#[test]
+fn results_are_handed_over_while_the_others_download() {
+    let urls: Vec<String> = ["a", "b", "c", "d", "e"].map(str::to_owned).to_vec();
+    let (seen, first) = std::sync::mpsc::channel();
+    let first = Mutex::new(first);
+    // the last download only ends once the first result was handled
+    let worker = |url: &str| {
+        url != "e" || first.lock().unwrap().recv_timeout(Duration::from_secs(10)).is_ok_and(|url: String| url == "a")
+    };
+    let mut handled = Vec::new();
+    buffered(&urls, 1, worker, |url, in_time| {
+        assert!(in_time, "{url}");
+        handled.push(url.to_owned());
+        let _ = seen.send(url.to_owned());
+    });
+    assert_eq!(handled, urls);
 }
 
 #[test]

@@ -6,8 +6,7 @@ use std::sync::LazyLock;
 
 use crate::pattern::Pattern;
 use crate::urls::{
-    Parts, base_url, canonical_ip, registrable_parts, split, split_markup_url, split_port, strip_trailing_dot,
-    unicode_host,
+    base_url, canonical_ip, registrable_parts, split, split_markup_url, split_port, strip_trailing_dot, unicode_host,
 };
 
 static FEED_WHITELIST: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled_i("(?:feed(?:burner|proxy))"));
@@ -58,44 +57,17 @@ pub fn get_base_url(url: &str) -> String {
     base_url(url)
 }
 
-/// The URL with its host in punycode, as HTTP clients fetch it.
+/// The URL with its host in ASCII (punycode), as HTTP clients fetch it; a host that has no such form stays.
 pub fn get_ascii_url(url: &str) -> String {
-    let Some(parts) = split(url) else { return url.to_owned() };
-    let netloc = parts.netloc;
-    let (userinfo, hostport) = match netloc.rsplit_once('@') {
+    let Some(parts) = split(url).filter(|parts| !parts.netloc.is_ascii()) else { return url.to_owned() };
+    let (userinfo, hostport) = match parts.netloc.rsplit_once('@') {
         Some((user, host)) => (format!("{user}@"), host),
-        None => (String::new(), netloc.as_str()),
+        None => (String::new(), parts.netloc.as_str()),
     };
-    let (host, port) = split_port(hostport);
-    let colon = if hostport.len() > host.len() { ":" } else { "" };
-    let ascii = if host.is_ascii() {
-        host.to_owned()
-    } else {
-        host.to_lowercase()
-            .split('.')
-            .map(|label| {
-                if label.is_ascii() {
-                    label.to_owned()
-                } else {
-                    idna::punycode::encode_str(label).map_or_else(|| label.to_owned(), |code| format!("xn--{code}"))
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(".")
-    };
-    url.replacen(&netloc, &format!("{userinfo}{ascii}{colon}{port}"), 1)
-}
-
-/// The scheme with the host, and the path with its query and fragment ("/" for the home page).
-pub fn get_host_and_path(url: &str) -> Option<(String, String)> {
-    let parts = split_markup_url(url);
-    let hostname =
-        if parts.scheme.is_empty() { parts.netloc.clone() } else { format!("{}://{}", parts.scheme, parts.netloc) };
-    if hostname.is_empty() {
-        return None;
-    }
-    let path = Parts { path: parts.path, query: parts.query, fragment: parts.fragment, ..Parts::default() }.unsplit();
-    Some((hostname, if path.is_empty() { "/".to_owned() } else { path }))
+    let (host, _) = split_port(hostport);
+    let Ok(ascii) = idna::domain_to_ascii(host) else { return url.to_owned() };
+    let netloc = format!("{userinfo}{ascii}{}", &hostport[host.len()..]);
+    url.replacen(&parts.netloc, &netloc, 1)
 }
 
 /// The registrable domain and the scheme with the host of a URL.
@@ -124,13 +96,6 @@ pub fn filter_urls(links: &[String], urlfilter: Option<&str>) -> Vec<String> {
 /// A host in the form hosts are compared in (punycode decoded).
 pub fn compared_host(host: Option<&str>) -> Option<String> {
     host.filter(|host| !host.is_empty()).map(unicode_host)
-}
-
-/// Whether the link leads to another host than the reference: another domain label, or another
-/// registrable domain when the suffix counts.
-pub fn is_external(url: &str, reference: &str, ignore_suffix: bool) -> bool {
-    let pick = |info: (Option<String>, Option<String>)| if ignore_suffix { info.0 } else { info.1 };
-    compared_host(pick(get_tldinfo(url)).as_deref()) != compared_host(pick(get_tldinfo(reference)).as_deref())
 }
 
 /// The URL with the other of http and https.

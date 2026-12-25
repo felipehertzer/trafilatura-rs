@@ -154,7 +154,7 @@ impl Dtd {
                 Content::Mixed(names)
             }
             spec => {
-                let mut parser = ModelParser { text: spec, position: 0 };
+                let mut parser = Tokens { text: spec, position: 0 };
                 let expression = parser.particle(self)?;
                 Content::Children { expression: format!("^{expression}$"), compiled: OnceLock::new() }
             }
@@ -449,7 +449,7 @@ fn read_declaration(
     }
 }
 
-/// The words, groups and quoted strings of a declaration.
+/// The words, groups, quoted strings and content models of a declaration.
 struct Tokens<'a> {
     text: &'a str,
     position: usize,
@@ -495,26 +495,9 @@ impl<'a> Tokens<'a> {
         self.position += end + 2;
         Ok(rest[..end].split('|').map(|part| part.trim_matches(is_blank).to_owned()).collect())
     }
-}
 
-/// An element content model as a regular expression over the symbols of element names.
-struct ModelParser<'a> {
-    text: &'a str,
-    position: usize,
-}
-
-impl ModelParser<'_> {
-    fn skip_blanks(&mut self) {
-        let rest = &self.text[self.position..];
-        self.position += rest.len() - rest.trim_start_matches(is_blank).len();
-    }
-
-    fn peek(&mut self) -> Option<char> {
-        self.skip_blanks();
-        self.text[self.position..].chars().next()
-    }
-
-    /// A particle: a name or a group, and its occurrence.
+    /// A particle of a content model: a name or a group, and its occurrence, as a regular expression over the
+    /// symbols of element names.
     fn particle(&mut self, dtd: &mut Dtd) -> Result<String, String> {
         let base = if self.peek() == Some('(') {
             self.position += 1;

@@ -16,8 +16,7 @@ mod common;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 
 use trafilatura::deduplication::{
-    LruCache, Simhash, content_fingerprint, duplicate_test, generate_bow_hash, hash_filename, replace_shared_cache,
-    sample_tokens,
+    LruCache, Simhash, content_fingerprint, duplicate_test, hash_filename, replace_shared_cache, sample_tokens,
 };
 use trafilatura::htmlprocessing::process_node;
 use trafilatura::settings::Options;
@@ -266,7 +265,7 @@ fn test_stories_in_unspaced_scripts_hash_by_their_text() {
     );
     let story_b =
         format!("{share}【本報訊】康樂及文化事務署弘揚中華文化辦公室策劃的首屆「中華文化節」，在沙田舉辦嘉年華。");
-    assert_ne!(generate_bow_hash(&story_a, 24), generate_bow_hash(&story_b, 24));
+    assert_ne!(sample_tokens(&story_a, 64), sample_tokens(&story_b, 64));
     assert!(sample_tokens(&story_a, 64).iter().any(|token| token == "端午佳節之際"));
     // Latin text keeps its tokens, so existing fingerprints are unchanged
     let english = "Brisbane's council (finally) approved the U.S.-style plan: rents rise again.";
@@ -316,13 +315,6 @@ fn test_fingerprint_combining_marks() {
     assert_ne!(hindi, "ffffffffffffffff");
     let decomposed = "cafe\u{301} re\u{301}sume\u{301} nai\u{308}ve";
     assert_ne!(content_fingerprint(decomposed), content_fingerprint("cafe\u{301} sold out"));
-}
-
-#[test]
-fn test_generate_bow_hash() {
-    assert_eq!(generate_bow_hash("Hello world this is a test", 12).len(), 12);
-    assert_eq!(generate_bow_hash("", 24).len(), 24);
-    assert_eq!(generate_bow_hash("", 24), generate_bow_hash("   ", 24));
 }
 
 #[test]

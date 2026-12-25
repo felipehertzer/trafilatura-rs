@@ -78,6 +78,35 @@ fn functions_comparisons_and_axes() {
 }
 
 #[test]
+fn a_call_with_the_wrong_number_of_arguments_does_not_compile() {
+    for source in [
+        "//section[not()]",
+        "//section[not(@id, @class)]",
+        "//aside[count() > 1]",
+        "//aside[contains(@class)]",
+        "//aside[contains(@class, 'a', 'b')]",
+        "//p[substring('x')]",
+        "//p[translate(@id, 'a')]",
+        "//p[concat('x')]",
+        "//p[last(1)]",
+        "//p[re:test(@id)]",
+        "//p[string(@id, @class)]",
+    ] {
+        let error = XPath::new(source).err().unwrap_or_else(|| panic!("{source} compiles"));
+        assert!(error.contains("wrong number of arguments"), "{source}: {error}");
+    }
+    for source in [
+        "//p[string()]",
+        "//p[normalize-space()]",
+        "//p[string-length() > 3]",
+        "//*[name() = 'p']",
+        "//p[number() = 1]",
+    ] {
+        XPath::new(source).unwrap();
+    }
+}
+
+#[test]
 fn sources_prune_expressions_compile() {
     for source in [
         "//header | //footer | //nav",

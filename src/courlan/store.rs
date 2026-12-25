@@ -4,23 +4,22 @@
 //!
 //! Hosts are keyed in one form: small letters, unicode host, no user information or default port,
 //! under https when both forms are known. Every method takes the store's lock, so each call is
-//! atomic (a series of calls is not). The store keeps its paths as they are (courlan compresses
-//! them in its `compressed` mode to save memory; the flag is kept, the paths read alike).
+//! atomic (a series of calls is not).
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::clean::{normalize_and_split, normalize_netloc_parts};
-use super::core::filter_links;
 use super::filters::lang_filter;
 use super::robots::RobotRules;
-use super::urlutils::{get_base_url, slash_variant, swap_scheme};
+use super::urlutils::{slash_variant, swap_scheme};
 use crate::urls::{split_markup_url, validate};
+use crate::utils::group_by_key;
 
 /// Where a host stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum State {
+enum State {
     /// URLs are left to visit.
     Open,
     /// Every URL was visited.
@@ -37,6 +36,8 @@ struct UrlPath {
 
 #[derive(Clone, Debug)]
 struct DomainEntry {
+    /// The host's place in `Inner::order`.
+    rank: usize,
     count: usize,
     /// Every URL before it was visited.
     cursor: usize,
@@ -54,6 +55,7 @@ struct DomainEntry {
 impl DomainEntry {
     fn new(state: State) -> DomainEntry {
         DomainEntry {
+            rank: 0,
             count: 0,
             cursor: 0,
             rules: None,
@@ -121,14 +123,11 @@ fn host_key(domain: &str) -> String {
     format!("{scheme}://{hostport}")
 }
 
-/// A URL and, when it splits, its host key and path parts.
-type UrlSplit = (String, Option<(String, String, String)>);
-
 #[derive(Debug)]
 struct Inner {
     done: bool,
-    /// The hosts in the order first stored.
-    order: Vec<String>,
+    /// The hosts in the order first stored, by rank.
+    order: BTreeMap<usize, String>,
     entries: HashMap<String, DomainEntry>,
     /// Where the next round of downloads starts.
     offset: usize,
@@ -137,7 +136,6 @@ struct Inner {
 /// URLs by host, for crawling and downloads.
 #[derive(Debug)]
 pub struct UrlStore {
-    pub compressed: bool,
     pub language: Option<String>,
     pub strict: bool,
     pub trailing_slash: bool,
@@ -146,7 +144,7 @@ pub struct UrlStore {
 
 impl Default for UrlStore {
     fn default() -> UrlStore {
-        UrlStore::new(false, None, false, true)
+        UrlStore::new(None, false, true)
     }
 }
 
@@ -164,15 +162,16 @@ impl Inner {
         None
     }
 
-    fn insert(&mut self, key: &str, entry: DomainEntry) {
-        if self.entries.insert(key.to_owned(), entry).is_none() {
-            self.order.push(key.to_owned());
-        }
+    /// Store a host that is not known yet, after the others.
+    fn insert(&mut self, key: &str, mut entry: DomainEntry) {
+        entry.rank = self.order.last_key_value().map_or(0, |(last, _)| last + 1);
+        self.order.insert(entry.rank, key.to_owned());
+        self.entries.insert(key.to_owned(), entry);
     }
 
     fn remove(&mut self, key: &str) -> Option<DomainEntry> {
         let entry = self.entries.remove(key)?;
-        self.order.retain(|known| known != key);
+        self.order.remove(&entry.rank);
         Some(entry)
     }
 
@@ -199,7 +198,7 @@ impl Inner {
 
     fn bust(&mut self, key: &str) {
         if let Some(entry) = self.entries.get_mut(key) {
-            *entry = DomainEntry::new(State::Busted);
+            *entry = DomainEntry { rank: entry.rank, ..DomainEntry::new(State::Busted) };
         }
     }
 
@@ -267,25 +266,6 @@ impl Inner {
         self.update(&domain);
     }
 
-    /// The URLs not stored (not visited, with `visited`), in input order.
-    fn search_urls(&self, splits: &[UrlSplit], visited: bool) -> Vec<String> {
-        let mut remaining = Vec::new();
-        for (url, split) in splits {
-            if let Some((_, key, path)) = split
-                && let Some(stored) = self.find(key)
-            {
-                let entry = &self.entries[&stored];
-                if let Some(known) = entry.lookup(path)
-                    && (!visited || entry.paths[known].visited)
-                {
-                    continue;
-                }
-            }
-            remaining.push(url.clone());
-        }
-        remaining
-    }
-
     fn unvisited(&self, key: &str) -> Vec<String> {
         let entry = &self.entries[key];
         if entry.state != State::Open {
@@ -329,9 +309,11 @@ impl Inner {
     fn rotated(&self) -> Vec<(usize, String)> {
         let count = self.order.len();
         let start = if count > 0 { self.offset % count } else { 0 };
-        self.order[start..]
-            .iter()
-            .chain(&self.order[..start])
+        let hosts = self.order.values();
+        hosts
+            .clone()
+            .skip(start)
+            .chain(hosts.take(start))
             .cloned()
             .enumerate()
             .map(|(i, key)| (i + start, key))
@@ -340,13 +322,12 @@ impl Inner {
 }
 
 impl UrlStore {
-    pub fn new(compressed: bool, language: Option<&str>, strict: bool, trailing_slash: bool) -> UrlStore {
+    pub fn new(language: Option<&str>, strict: bool, trailing_slash: bool) -> UrlStore {
         UrlStore {
-            compressed,
             language: language.map(str::to_owned),
             strict,
             trailing_slash,
-            inner: Mutex::new(Inner { done: false, order: Vec::new(), entries: HashMap::new(), offset: 0 }),
+            inner: Mutex::new(Inner { done: false, order: BTreeMap::new(), entries: HashMap::new(), offset: 0 }),
         }
     }
 
@@ -367,25 +348,13 @@ impl UrlStore {
 
     /// The URLs by host, the ones not to store (or in another language) left out.
     fn buffer_urls(&self, data: &[String], visited: bool) -> Vec<(String, Vec<UrlPath>)> {
-        let mut buffered: Vec<(String, Vec<UrlPath>)> = Vec::new();
-        let mut seen = std::collections::HashSet::new();
-        for url in data {
-            if !seen.insert(url.as_str()) {
-                continue;
-            }
-            let Some((normalized, key, path)) = self.split(url) else { continue };
-            if self.language.is_some()
-                && !lang_filter(&normalized, self.language.as_deref(), self.strict, self.trailing_slash)
-            {
-                continue;
-            }
-            let tuple = UrlPath { path, visited };
-            match buffered.iter_mut().find(|(known, _)| *known == key) {
-                Some((_, tuples)) => tuples.push(tuple),
-                None => buffered.push((key, vec![tuple])),
-            }
-        }
-        buffered
+        let mut seen = HashSet::new();
+        group_by_key(data.iter().filter(|url| seen.insert(url.as_str())).filter_map(|url| {
+            let (normalized, key, path) = self.split(url)?;
+            let wanted = self.language.is_none()
+                || lang_filter(&normalized, self.language.as_deref(), self.strict, self.trailing_slash);
+            wanted.then_some((key, UrlPath { path, visited }))
+        }))
     }
 
     /// Add URLs (and some at the front), visited or not.
@@ -399,15 +368,6 @@ impl UrlStore {
         for (host, tuples) in left {
             inner.store_urls(&host, tuples, true);
         }
-    }
-
-    /// The links of a page worth crawling added, the navigation pages at the front.
-    pub fn add_from_html(&self, htmlstring: &str, url: &str, external: bool, lang: Option<&str>, with_nav: bool) {
-        let rules = self.get_rules(&get_base_url(url));
-        let lang = lang.or(self.language.as_deref());
-        let (links, priority) =
-            filter_links(htmlstring, Some(url), lang, rules.as_ref(), external, self.strict, with_nav);
-        self.add_urls(&links, &priority, false);
     }
 
     /// Declare hosts void (their twins too).
@@ -431,13 +391,7 @@ impl UrlStore {
     }
 
     pub fn get_known_domains(&self) -> Vec<String> {
-        self.lock().order.clone()
-    }
-
-    /// The hosts with URLs left to visit.
-    pub fn get_unvisited_domains(&self) -> Vec<String> {
-        let inner = self.lock();
-        inner.order.iter().filter(|key| inner.entries[*key].state == State::Open).cloned().collect()
+        self.lock().order.values().cloned().collect()
     }
 
     /// Whether the host is stored under this very key (no twin, no normalization).
@@ -445,18 +399,10 @@ impl UrlStore {
         self.lock().entries.contains_key(domain)
     }
 
-    pub fn is_known_domain(&self, domain: &str) -> bool {
-        self.lock().find(&host_key(domain)).is_some()
-    }
-
     /// Whether every URL known for the host was visited.
     pub fn is_exhausted_domain(&self, domain: &str) -> bool {
         let inner = self.lock();
         inner.find(&host_key(domain)).is_some_and(|key| inner.entries[&key].state != State::Open)
-    }
-
-    pub fn unvisited_websites_number(&self) -> usize {
-        self.get_unvisited_domains().len()
     }
 
     pub fn find_known_urls(&self, domain: &str) -> Vec<String> {
@@ -469,26 +415,6 @@ impl UrlStore {
     pub fn find_unvisited_urls(&self, domain: &str) -> Vec<String> {
         let inner = self.lock();
         inner.find(&host_key(domain)).map(|key| inner.unvisited(&key)).unwrap_or_default()
-    }
-
-    /// The URLs not yet stored.
-    pub fn filter_unknown_urls(&self, urls: &[String]) -> Vec<String> {
-        let splits: Vec<UrlSplit> = urls.iter().map(|url| (url.clone(), self.split(url))).collect();
-        self.lock().search_urls(&splits, false)
-    }
-
-    /// The URLs not yet visited.
-    pub fn filter_unvisited_urls(&self, urls: &[String]) -> Vec<String> {
-        let splits: Vec<UrlSplit> = urls.iter().map(|url| (url.clone(), self.split(url))).collect();
-        self.lock().search_urls(&splits, true)
-    }
-
-    pub fn has_been_visited(&self, url: &str) -> bool {
-        self.filter_unvisited_urls(&[url.to_owned()]).is_empty()
-    }
-
-    pub fn is_known(&self, url: &str) -> bool {
-        self.filter_unknown_urls(&[url.to_owned()]).is_empty()
     }
 
     /// The host's next URL, marked visited when asked (with the time).
@@ -518,59 +444,6 @@ impl UrlStore {
         }
         inner.set_done();
         urls
-    }
-
-    /// Up to `max_urls` URLs with when to download them (seconds from now), each host waiting
-    /// `time_limit` seconds between two of its URLs, starting after the last host served.
-    pub fn establish_download_schedule(&self, max_urls: usize, time_limit: f64) -> Vec<(f64, String)> {
-        let mut inner = self.lock();
-        let potential: Vec<(usize, String)> =
-            inner.rotated().into_iter().filter(|(_, domain)| inner.entries[domain].state == State::Open).collect();
-        if potential.is_empty() {
-            return Vec::new();
-        }
-        let per_domain = (max_urls / potential.len()).max(1);
-        let mut targets: Vec<(f64, String)> = Vec::new();
-        for (position, domain) in potential {
-            if targets.len() >= max_urls {
-                break;
-            }
-            let domain = inner.merge_twin(&domain);
-            let limit = per_domain.min(max_urls - targets.len());
-            let entry = inner.entries.get_mut(&domain).expect("a stored host");
-            let mut urlpaths = Vec::new();
-            let mut position_in = entry.cursor;
-            while position_in < entry.urls.len() && urlpaths.len() < limit {
-                let id = entry.urls[position_in];
-                if !entry.paths[id].visited {
-                    entry.paths[id].visited = true;
-                    urlpaths.push(entry.paths[id].path.clone());
-                    entry.cursor = position_in + 1;
-                }
-                position_in += 1;
-            }
-            if !urlpaths.is_empty() {
-                inner.offset = position + 1;
-            }
-            let entry = inner.entries.get_mut(&domain).expect("a stored host");
-            let current = now();
-            let mut schedule = match entry.timestamp {
-                Some(stamp) if current - stamp <= time_limit => {
-                    time_limit - ((current - stamp) * 100.0).round() / 100.0
-                }
-                _ => 0.0,
-            };
-            for path in &urlpaths {
-                targets.push((schedule, format!("{domain}{path}")));
-                schedule += time_limit;
-            }
-            entry.count += urlpaths.len();
-            entry.timestamp = Some(current + schedule - time_limit);
-            inner.update(&domain);
-        }
-        inner.set_done();
-        targets.sort_by(|a, b| a.0.total_cmp(&b.0));
-        targets
     }
 
     /// Store a host's robots.txt rules.
@@ -603,16 +476,11 @@ impl UrlStore {
     /// How many URLs were drawn from each host.
     pub fn get_all_counts(&self) -> Vec<usize> {
         let inner = self.lock();
-        inner.order.iter().map(|key| inner.entries[key].count).collect()
+        inner.order.values().map(|key| inner.entries[key].count).collect()
     }
 
     pub fn total_url_number(&self) -> usize {
         self.lock().entries.values().map(|entry| entry.total).sum()
-    }
-
-    /// Whether as many URLs as the threshold were drawn from one of the hosts.
-    pub fn download_threshold_reached(&self, threshold: f64) -> bool {
-        self.lock().entries.values().any(|entry| entry.count as f64 >= threshold)
     }
 
     /// Every URL known.
@@ -620,7 +488,7 @@ impl UrlStore {
         let inner = self.lock();
         inner
             .order
-            .iter()
+            .values()
             .flat_map(|key| {
                 let entry = &inner.entries[key];
                 entry.urls.iter().map(move |id| format!("{key}{}", entry.paths[*id].path))
@@ -631,43 +499,6 @@ impl UrlStore {
     /// Every unvisited URL, one per line (empty when there is none).
     pub fn unvisited_urls_text(&self) -> String {
         let inner = self.lock();
-        inner.order.iter().flat_map(|key| inner.unvisited(key)).collect::<Vec<_>>().join("\n")
-    }
-
-    pub fn print_unvisited_urls(&self) {
-        let text = self.unvisited_urls_text();
-        if !text.is_empty() {
-            println!("{text}");
-        }
-    }
-
-    /// Every URL and whether it was visited, tab-separated, one per line.
-    pub fn urls_text(&self) -> String {
-        let inner = self.lock();
-        inner
-            .order
-            .iter()
-            .flat_map(|key| {
-                let entry = &inner.entries[key];
-                entry.urls.iter().map(move |id| {
-                    let path = &entry.paths[*id];
-                    format!("{key}{}\t{}", path.path, if path.visited { "True" } else { "False" })
-                })
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    }
-
-    pub fn print_urls(&self) {
-        let text = self.urls_text();
-        if !text.is_empty() {
-            println!("{text}");
-        }
-    }
-
-    /// The host's state, if known.
-    pub fn state(&self, domain: &str) -> Option<State> {
-        let inner = self.lock();
-        inner.find(&host_key(domain)).map(|key| inner.entries[&key].state)
+        inner.order.values().flat_map(|key| inner.unvisited(key)).collect::<Vec<_>>().join("\n")
     }
 }

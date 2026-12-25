@@ -133,8 +133,3 @@ pub(super) fn filter_ymd_candidate(parts: Option<[&str; 3]>, copyear: i64, setti
     }
     None
 }
-
-/// The reference date written out, when within the bounds.
-pub(super) fn check_extracted_reference(reference: Option<Stamp>, settings: &Settings) -> Option<String> {
-    validate_and_convert(reference, settings)
-}

@@ -35,8 +35,8 @@ use trafilatura::config::Config;
 use trafilatura::decoding::{MAX_MEMBERS, decode_file, handle_compressed_file};
 use trafilatura::downloads::{
     MAX_BACKOFF, MAX_STATUS_RETRIES, Network as Http, Response, SslRetry, Transport, USER_AGENT,
-    add_to_compressed_dict, buffered_response_downloads, default_headers, determine_headers, fetch_response, fetch_url,
-    is_global, is_live_page, is_suitable_response, load_download_buffer, parse_curl_headers, send_request,
+    buffered_response_downloads, default_headers, determine_headers, fetch_response, fetch_url, input_url_store,
+    is_global, is_live_page, is_suitable_response, load_download_buffer, send_request,
 };
 use trafilatura::settings::Options;
 
@@ -785,17 +785,6 @@ fn test_cookie_file_malformed_url() {
 }
 
 #[test]
-fn test_parse_curl_headers() {
-    let raw = b"HTTP/1.1 301 Moved Permanently\r\nLocation: /final\r\n\r\nHTTP/2 200\r\nContent-Type: text/html; charset=utf-8\r\nX-Colon: a:b:c\r\njunk line without separator\r\n\r\n";
-    let expected: HashMap<String, String> = HashMap::from([
-        ("Content-Type".to_owned(), "text/html; charset=utf-8".to_owned()),
-        ("X-Colon".to_owned(), "a:b:c".to_owned()),
-    ]);
-    assert_eq!(parse_curl_headers(raw), expected);
-    assert!(parse_curl_headers(b"").is_empty());
-}
-
-#[test]
 fn test_decode() {
     let html_string = "<html><head/><body><div>ABC</div></body></html>";
     assert_eq!(decode_file(b" ", None), " ");
@@ -854,30 +843,25 @@ fn test_decode() {
 fn test_queue() {
     let _network = Network::canned();
     // conversion and storage
-    add_to_compressed_dict(&["ftps://www.example.org/".to_owned(), "http://".to_owned()], None, None, None, false);
+    input_url_store(&["ftps://www.example.org/".to_owned(), "http://".to_owned()], None, None);
     // blacklist and URL filter
     let blacklist: HashSet<String> = ["example.org/skip".to_owned()].into();
-    let store = add_to_compressed_dict(
+    let store = input_url_store(
         &["https://example.org/page".to_owned(), "https://example.org/skip".to_owned()],
         Some(&blacklist),
         Some(&["/page".to_owned()]),
-        None,
-        false,
     );
     assert_eq!(store.dump_urls(), ["https://example.org/page"]);
     // blacklist entries are compared without protocol and trailing slashes
     let urls: Vec<String> =
         ["https://example.org/a", "https://example.org/b", "http://example.org/c"].map(str::to_owned).to_vec();
     let blacklist: HashSet<String> = ["https://example.org/a/".to_owned(), "example.org/c".to_owned()].into();
-    assert_eq!(
-        add_to_compressed_dict(&urls, Some(&blacklist), None, None, false).dump_urls(),
-        ["https://example.org/b"]
-    );
+    assert_eq!(input_url_store(&urls, Some(&blacklist), None).dump_urls(), ["https://example.org/b"]);
     // response download buffer: empty input, no network
-    assert!(buffered_response_downloads(&[], 1, None).is_empty());
+    buffered_response_downloads(&[], 1, &Config::default(), |url, _| panic!("{url} was not asked for"));
     // download buffer
     let inputurls: Vec<String> = (1..7).flat_map(|i| (1..4).map(move |j| format!("https://test{i}.org/{j}"))).collect();
-    let store = add_to_compressed_dict(&inputurls, None, None, None, false);
+    let store = input_url_store(&inputurls, None, None);
     assert_eq!(load_download_buffer(&store, 5.0).len(), 6);
     std::thread::sleep(Duration::from_millis(250));
     assert_eq!(load_download_buffer(&store, 0.1).len(), 6);

@@ -8,6 +8,7 @@ use chrono::{Datelike, Timelike};
 use super::Settings;
 use super::stamp::{Stamp, read_iso};
 use super::validators::{convert_ymd, correct_year, in_range, is_valid_ymd, validate_and_convert};
+use crate::dateparser::fold_month_name;
 use crate::pattern::Pattern;
 use crate::tree::{Dom, Node};
 
@@ -67,11 +68,6 @@ const MONTHS: [&[&str]; 12] = [
     &["nov", "november", "kasım", "kas", "novembre"],
     &["dec", "dez", "dezember", "december", "desember", "décembre", "aralık", "ara"],
 ];
-
-/// A month name in lower case, the Turkish dotless and dotted I as i.
-fn fold_month_name(token: &str) -> String {
-    token.replace(['ı', 'İ'], "i").to_lowercase()
-}
 
 static MONTH_NUMBERS: LazyLock<HashMap<String, i64>> = LazyLock::new(|| {
     let mut numbers = HashMap::new();
@@ -297,9 +293,7 @@ fn has_date_cue(text: &str, settings: &Settings) -> bool {
         return i64::from(settings.min.year()) <= year && year <= i64::from(settings.max.year());
     }
     let words = crate::dateparser::month_words();
-    WORD.find_all(text)
-        .into_iter()
-        .any(|(start, end)| words.contains(&crate::dateparser::fold_month_name(&text[start..end])))
+    WORD.find_all(text).into_iter().any(|(start, end)| words.contains(&fold_month_name(&text[start..end])))
 }
 
 /// [`try_date`] written in the format.

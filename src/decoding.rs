@@ -47,7 +47,11 @@ pub fn handle_compressed_file(content: &[u8], max_size: Option<usize>) -> Vec<u8
     } else if content.starts_with(ZSTD_MAGIC) {
         members(content, max_size, zstd_frame)
     } else {
-        unbrotli(content, max_size).or_else(|| inflate(content, max_size))
+        // brotli has no magic number: a text may read as a short stream with bytes after it
+        unbrotli(content, max_size)
+            .filter(|(_, consumed)| *consumed == content.len())
+            .map(|(decompressed, _)| decompressed)
+            .or_else(|| inflate(content, max_size))
     };
     decompressed.unwrap_or_else(|| content.to_vec())
 }
@@ -68,7 +72,7 @@ pub fn decode_content(content_encoding: Option<&str>, body: Vec<u8>, max_size: u
             "gzip" | "x-gzip" => members(&data, max_size, gzip_member)?,
             // a zlib stream as the standard says, else raw deflate as some servers send
             "deflate" => inflate(&data, max_size).or_else(|| inflate_stream(&data, max_size, false))?,
-            "br" => unbrotli(&data, max_size)?,
+            "br" => unbrotli(&data, max_size)?.0,
             "zstd" => members(&data, max_size, zstd_frame)?,
             _ => data,
         };
@@ -76,11 +80,11 @@ pub fn decode_content(content_encoding: Option<&str>, body: Vec<u8>, max_size: u
     (data.len() <= max_size).then_some(data)
 }
 
-/// A concatenated multi-member stream decompressed, NUL padding between members skipped; None
-/// past `max_size`, past `MAX_MEMBERS`, or for a member that does not decompress whole.
 /// A member decompressed from the start of a stream: its content and the bytes it took.
 type Member = fn(&[u8], usize) -> Option<(Vec<u8>, usize)>;
 
+/// A concatenated multi-member stream decompressed, NUL padding between members skipped; None
+/// past `max_size`, past `MAX_MEMBERS`, or for a member that does not decompress whole.
 fn members(content: &[u8], max_size: usize, member: Member) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     let mut rest = content;
@@ -150,8 +154,9 @@ fn inflate_stream(content: &[u8], max_size: usize, zlib: bool) -> Option<Vec<u8>
     }
 }
 
-/// A brotli stream, None when the bytes are not one, it is truncated or past `max_size`.
-fn unbrotli(content: &[u8], max_size: usize) -> Option<Vec<u8>> {
+/// A brotli stream from the start of the bytes: its content and the bytes it took; None when they are not one,
+/// it is truncated or past `max_size`.
+fn unbrotli(content: &[u8], max_size: usize) -> Option<(Vec<u8>, usize)> {
     let mut state = BrotliState::new(StandardAlloc::default(), StandardAlloc::default(), StandardAlloc::default());
     let mut out = Vec::new();
     let mut buffer = vec![0u8; 1 << 16];
@@ -174,25 +179,11 @@ fn unbrotli(content: &[u8], max_size: usize) -> Option<Vec<u8>> {
             return None;
         }
         match result {
-            BrotliResult::ResultSuccess => return Some(out),
+            BrotliResult::ResultSuccess => return Some((out, content.len() - available_in)),
             BrotliResult::NeedsMoreOutput => continue,
             BrotliResult::NeedsMoreInput | BrotliResult::ResultFailure => return None,
         }
     }
-}
-
-/// The encodings the bytes may be in, most likely first: UTF-8 when they are valid UTF-8, else
-/// the encoding of their byte-order mark, the one the page declares and the one their byte
-/// patterns suggest. A page declaring UTF-8 is taken as UTF-8 with a few invalid bytes.
-pub fn detect_encoding(bytes: &[u8]) -> Vec<&'static Encoding> {
-    if std::str::from_utf8(bytes).is_ok() {
-        return vec![UTF_8];
-    }
-    let mut guesses = named_encodings(bytes);
-    if guesses.first() != Some(&UTF_8) {
-        add_guess(&mut guesses, detected_encoding(bytes));
-    }
-    guesses
 }
 
 /// A guess added once; the GBK decoder is the GB18030 one.
@@ -228,11 +219,6 @@ fn detected_encoding(bytes: &[u8]) -> &'static Encoding {
     detector.guess(None, Utf8Detection::Deny)
 }
 
-/// The name of an encoding as the detection reports it: lowercase.
-pub fn encoding_name(encoding: &'static Encoding) -> String {
-    encoding.name().to_lowercase()
-}
-
 /// The bytes as text: decompressed if need be (see `handle_compressed_file`), decoded as UTF-8
 /// or the first encoding detected that decodes them without error; else, and for a page
 /// declaring UTF-8, as UTF-8 with each invalid sequence replaced by U+FFFD.
@@ -242,8 +228,7 @@ pub fn decode_file(bytes: &[u8], max_size: Option<usize>) -> String {
         Ok(text) => return text,
         Err(error) => error.into_bytes(),
     };
-    // The guesses of `detect_encoding`, in its order; the statistics only read when what the page names does
-    // not decode it (it is the last guess).
+    // What the page names first; its bytes' statistics are only read when that does not decode it.
     let decode = |encoding: &'static Encoding| match Encoding::for_bom(&content) {
         Some((bom_encoding, length)) if bom_encoding == encoding => {
             encoding.decode_without_bom_handling_and_without_replacement(&content[length..])

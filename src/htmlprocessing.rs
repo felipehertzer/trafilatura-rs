@@ -11,8 +11,9 @@ use crate::tree::{Dom, Node};
 use crate::urls::join;
 use crate::utils::{
     RE_FILTER, RELATED_LABEL, casefold, char_len, image_src, py_isspace, safe_relative_url, textfilter, trim,
+    trimmed_len,
 };
-use crate::xmlout::{delete_element, separates_inline};
+use crate::xmlout::separates_inline;
 use crate::xpath::XPath;
 use crate::xpaths::{CHROME_CLASS, CHROME_ID};
 
@@ -39,10 +40,6 @@ static TEX_ANNOTATION: LazyLock<XPath> =
 
 fn text_len(dom: &Dom, node: Node) -> usize {
     char_len(&dom.text_content(node))
-}
-
-fn trimmed_len(dom: &Dom, node: Node) -> usize {
-    char_len(&trim(&dom.text_content(node)))
 }
 
 /// Turn MathML into its LaTeX source, kept in the tail, so formulas survive the cleaning of `<math>`.
@@ -119,7 +116,7 @@ fn handle_forms(dom: &mut Dom, tree: Node) {
             dom.set_tag(form, "div");
         } else {
             let widget = form_widget(dom, form, total);
-            delete_element(dom, widget, true);
+            dom.drop_tree(widget);
         }
     }
 }
@@ -202,7 +199,7 @@ pub fn reveal_hidden_continuation(dom: &mut Dom, tree: Node) {
                 && !in_story
                 && !STAND_IN_NOTICE.select(dom, notice).is_empty()
             {
-                delete_element(dom, notice, false);
+                dom.remove(notice);
             }
         }
     }
@@ -319,7 +316,7 @@ pub fn tree_cleaning(dom: &mut Dom, tree: Node, options: &Options) -> Node {
     }
     for template in dom.iter_tags(tree, &["template"]) {
         if dom.get(template, "shadowrootmode").or_else(|| dom.get(template, "shadowroot")).is_none() {
-            delete_element(dom, template, true);
+            dom.drop_tree(template);
         }
     }
     dom.strip_tags(tree, |tag| stripping.contains(tag));
@@ -370,7 +367,11 @@ pub fn prune_html(dom: &mut Dom, tree: Node, focus: Focus) -> Node {
         .filter(|elem| CUT_EMPTY_ELEMS.contains(&dom.tag(*elem)) && dom.text(*elem).is_none() && dom.is_empty(*elem))
         .collect();
     for element in empty {
-        delete_element(dom, element, tails);
+        if tails {
+            dom.drop_tree(element);
+        } else {
+            dom.remove(element);
+        }
     }
     tree
 }
@@ -395,7 +396,7 @@ pub fn prune_unwanted_nodes(
     if !with_backup {
         for expression in nodelist {
             for subtree in expression.select(dom, tree) {
-                delete_element(dom, subtree, true);
+                dom.drop_tree(subtree);
             }
         }
         return tree;
@@ -408,7 +409,7 @@ pub fn prune_unwanted_nodes(
     let removed: usize = outer.iter().map(|elem| text_len(dom, *elem)).sum();
     if (old_len as f64 - removed as f64) > old_len as f64 / 7.0 {
         for elem in outer {
-            delete_element(dom, elem, true);
+            dom.drop_tree(elem);
         }
     } else if beside_content {
         prune_beside_content(dom, tree, &matches, old_len);
@@ -441,7 +442,7 @@ fn main_text_block(dom: &Dom, tree: Node) -> Option<Node> {
 }
 
 fn class_name(dom: &Dom, elem: Node) -> String {
-    dom.get_or_empty(elem, "class").split_whitespace().collect::<Vec<_>>().join(" ")
+    trim(dom.get_or_empty(elem, "class"))
 }
 
 /// When pruning every match would gut the frame: keep the wrappers of its main text block and
@@ -475,7 +476,7 @@ fn prune_beside_content(dom: &mut Dom, tree: Node, matches: &[Node], old_len: us
     let removed: usize = outer.iter().map(|elem| text_len(dom, *elem)).sum();
     if !outer.is_empty() && (old_len as f64 - removed as f64) > old_len as f64 / 7.0 {
         for elem in outer {
-            delete_element(dom, elem, true);
+            dom.drop_tree(elem);
         }
     }
 }
@@ -489,7 +490,6 @@ fn collect_link_info(dom: &Dom, links: &[Node]) -> (usize, usize, usize, Vec<Str
     (lengths.iter().sum(), texts.len(), short, texts)
 }
 
-/// A document listing (every link alone in its paragraph), not a farm (links running together).
 /// A link's text long enough to be a headline or a menu entry, not a linked word inside a sentence
 /// (counted without whitespace).
 pub const LINK_TEXT_MIN_CHARS: usize = 15;
@@ -568,6 +568,7 @@ pub fn link_text_share<S: AsRef<str>>(lines: &[S], link_texts: &HashMap<String, 
     covered as f64 / total as f64
 }
 
+/// A document listing (every link alone in its paragraph), not a farm (links running together).
 fn is_paragraph_listing(dom: &Dom, links: &[Node]) -> bool {
     links.iter().all(|link| match dom.parent(*link) {
         Some(parent) => {
@@ -671,13 +672,11 @@ pub fn delete_by_link_density(
             if tagname == "p" && parent.is_some_and(|parent| matches!(dom.tag(parent), "item" | "td" | "th")) {
                 continue;
             }
-            if !deletions.contains(&elem) {
-                deletions.push(elem);
-            }
+            deletions.push(elem);
         }
     }
     for elem in deletions {
-        delete_element(dom, elem, true);
+        dom.drop_tree(elem);
     }
     subtree
 }
@@ -837,8 +836,8 @@ pub fn prune_related_lists(dom: &mut Dom, tree: Node) {
                 .iter()
                 .all(|item| !addresses(dom, *item).is_empty() && trimmed_len(dom, *item) <= RELATED_LIST_ITEM_MAX_CHARS)
         {
-            delete_element(dom, following, true);
-            delete_element(dom, label, true);
+            dom.drop_tree(following);
+            dom.drop_tree(label);
         }
     }
 }
@@ -891,7 +890,7 @@ pub fn prune_trailing_calls(dom: &mut Dom, tree: Node, url: Option<&str>, min_si
     let gone: usize = furniture.iter().map(|elem| trimmed_len(dom, *elem)).sum();
     if !furniture.is_empty() && 2 * gone < total && total - gone >= min_size {
         for elem in furniture {
-            delete_element(dom, elem, true);
+            dom.drop_tree(elem);
         }
     }
 }
@@ -1169,13 +1168,13 @@ pub fn convert_tags(dom: &mut Dom, tree: Node, options: &Options, url: Option<&s
                 continue;
             }
             let mut parent = dom.parent(anchor);
-            delete_element(dom, anchor, true);
+            dom.drop_tree(anchor);
             while let Some(wrapper) = parent {
                 if wrapper == heading || !dom.text_or_empty(wrapper).is_empty() || !dom.is_empty(wrapper) {
                     break;
                 }
                 parent = dom.parent(wrapper);
-                delete_element(dom, wrapper, true);
+                dom.drop_tree(wrapper);
             }
         }
     }
@@ -1202,7 +1201,7 @@ pub fn convert_tags(dom: &mut Dom, tree: Node, options: &Options, url: Option<&s
     }
     for elem in dom.iter_tags(tree, &["sub", "sup"]) {
         if dom.text_or_empty(elem).is_empty() && dom.is_empty(elem) {
-            delete_element(dom, elem, true);
+            dom.drop_tree(elem);
         }
     }
     if options.formatting {
@@ -1249,24 +1248,11 @@ pub fn convert_tags(dom: &mut Dom, tree: Node, options: &Options, url: Option<&s
             for reference in dom.iter_tags(tree, &["ref"]) {
                 let graphics = dom.iter_tags(reference, &["graphic"]);
                 for graphic in &graphics {
-                    if let Some(tail) = dom.tail(*graphic).filter(|tail| !tail.is_empty()).map(str::to_owned) {
-                        match (dom.previous(*graphic), dom.parent(*graphic)) {
-                            (Some(previous), _) => {
-                                let joined = format!("{}{tail}", dom.tail_or_empty(previous));
-                                dom.set_tail(previous, Some(joined));
-                            }
-                            (None, Some(parent)) => {
-                                let joined = format!("{}{tail}", dom.text_or_empty(parent));
-                                dom.set_text(parent, Some(joined));
-                            }
-                            _ => {}
-                        }
-                        dom.set_tail(*graphic, None);
-                    }
+                    dom.lift_tail(*graphic);
                     dom.add_previous(reference, *graphic);
                 }
                 if !graphics.is_empty() && dom.text_content(reference).trim().is_empty() {
-                    delete_element(dom, reference, true);
+                    dom.drop_tree(reference);
                 }
             }
         }

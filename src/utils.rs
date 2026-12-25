@@ -1,5 +1,6 @@
 //! Text helpers: spaces, control characters, line filters, image sources and base URLs.
 
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use crate::category::{GeneralCategory, get_general_category};
@@ -66,26 +67,9 @@ pub fn py_isspace(ch: char) -> bool {
     ch.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&ch)
 }
 
-/// Whether a character is a letter (the general categories Lu, Ll, Lt, Lm, Lo).
-pub fn py_isalpha(ch: char) -> bool {
-    matches!(
-        get_general_category(ch),
-        GeneralCategory::UppercaseLetter
-            | GeneralCategory::LowercaseLetter
-            | GeneralCategory::TitlecaseLetter
-            | GeneralCategory::ModifierLetter
-            | GeneralCategory::OtherLetter
-    )
-}
-
 /// Whether `text` is empty or only spaces.
 pub fn is_blank(text: &str) -> bool {
     text.chars().all(char::is_whitespace)
-}
-
-/// Whether `text` holds anything but spaces (and is not empty).
-pub fn is_space_only(text: &str) -> bool {
-    !text.is_empty() && is_blank(text)
 }
 
 /// The characters that print, the spaces and the zero-width joiners of `text`.
@@ -372,13 +356,31 @@ pub fn language_filter(text: &str, comments: &str, target_language: &str, docume
     detected.is_some_and(|detected| detected != target_language)
 }
 
+/// The items in groups by key, the keys in the order first seen.
+pub(crate) fn group_by_key<T>(items: impl IntoIterator<Item = (String, T)>) -> Vec<(String, Vec<T>)> {
+    let mut positions: HashMap<String, usize> = HashMap::new();
+    let mut groups: Vec<(String, Vec<T>)> = Vec::new();
+    for (key, item) in items {
+        match positions.get(&key) {
+            Some(&position) => groups[position].1.push(item),
+            None => {
+                positions.insert(key.clone(), groups.len());
+                groups.push((key, vec![item]));
+            }
+        }
+    }
+    groups
+}
+
 /// The number of characters (not bytes) of `text`.
 pub fn char_len(text: &str) -> usize {
     text.chars().count()
 }
 
-#[cfg(test)]
-mod tests;
+/// The number of characters of the element's text, its words one space apart.
+pub fn trimmed_len(dom: &Dom, node: Node) -> usize {
+    char_len(&trim(&dom.text_content(node)))
+}
 
 /// The tree's texts trimmed (spaces kept in code), control characters out, attributes with a
 /// namespace prefix out.
@@ -436,3 +438,6 @@ pub fn python_int(text: &str) -> Option<i64> {
 pub fn today() -> String {
     chrono::Local::now().format("%Y-%m-%d").to_string()
 }
+
+#[cfg(test)]
+mod tests;

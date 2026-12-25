@@ -42,7 +42,7 @@ use trafilatura::cli::{
     parse_args, probe_homepage, process_file, process_result, url_processing_pipeline, write_result,
 };
 use trafilatura::courlan::UrlStore;
-use trafilatura::downloads::{Response, add_to_compressed_dict};
+use trafilatura::downloads::{Response, input_url_store};
 use trafilatura::settings::Format;
 
 const RESOURCES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/resources");
@@ -401,13 +401,7 @@ fn test_archived_retry_exit_code() {
             if failing.contains(url) { None } else { page(&body, url) }
         }));
         let args = parse(&["-u", "https://example.org/a", "--archived", "-o", &TempDir::new("archived").str("out")]);
-        let store = add_to_compressed_dict(
-            &strings(&["https://example.org/a", "https://example.org/b"]),
-            None,
-            None,
-            None,
-            false,
-        );
+        let store = input_url_store(&strings(&["https://example.org/a", "https://example.org/b"]), None, None);
         network.log();
         let (console, _, _) = quiet();
         assert_eq!(url_processing_pipeline(&args, &store, &console), expected, "{id}");
@@ -1096,7 +1090,7 @@ fn test_url_processing_progress() {
     let args = parse(&["--output-dir", &dir.str(""), "--fast", "--progress"]);
     let urls = strings(&["https://a.example.org/ok", "https://b.example.org/missing", "https://c.example.org/ok"]);
     let (console, _, err) = quiet();
-    assert_eq!(url_processing_pipeline(&args, &add_to_compressed_dict(&urls, None, None, None, false), &console), 1);
+    assert_eq!(url_processing_pipeline(&args, &input_url_store(&urls, None, None), &console), 1);
     let err = err.take();
     assert!(err.contains("0/3 URL") && err.contains("3/3 URL"), "{err}");
     assert_eq!(err.matches("/3 URL").count(), 4);
@@ -1118,7 +1112,7 @@ fn test_archived_retry_progress() {
     let args = parse(&["--output-dir", &dir.str(""), "--fast", "--progress", "--archived"]);
     let urls = strings(&["https://a.example.org/ok", "https://b.example.org/missing", "https://c.example.org/missing"]);
     let (console, _, err) = quiet();
-    assert_eq!(url_processing_pipeline(&args, &add_to_compressed_dict(&urls, None, None, None, false), &console), 1);
+    assert_eq!(url_processing_pipeline(&args, &input_url_store(&urls, None, None), &console), 1);
     let err = err.take();
     assert!(err.contains("3/3 URL") && err.contains("2/2 URL"), "{err}");
     assert_eq!(err.matches("/3 URL").count() - 1 + err.matches("/2 URL").count() - 1, 5);
@@ -1389,7 +1383,7 @@ fn test_printing_modes_create_no_output_dir() {
 fn test_crawler_skips_domains_without_start_page() {
     // discarded hosts and hosts whose URLs were all visited are not crawled
     let network = Network::canned();
-    let store = UrlStore::new(false, None, false, true);
+    let store = UrlStore::default();
     store.add_urls(&strings(&["https://discarded.org/x"]), &[], false);
     store.discard(&strings(&["https://discarded.org"]));
     store.add_urls(&strings(&["https://visited.org/x"]), &[], true);
@@ -1794,7 +1788,7 @@ fn test_queue_cli() {
     // the command-line part of the fork's downloads test_queue
     let _network = Network::canned();
     let (console, _, _) = quiet();
-    let store = add_to_compressed_dict(&strings(&["https://www.example.org/"]), None, None, None, false);
+    let store = input_url_store(&strings(&["https://www.example.org/"]), None, None);
     assert_eq!(url_processing_pipeline(&parse(&["--list"]), &store, &console), 0);
     let mut args = parse(&["-v"]);
     args.archived = true;
@@ -1803,7 +1797,7 @@ fn test_queue_cli() {
     options.config.set("SLEEP_TIME", "0.2");
     let inputurls: Vec<String> =
         [301, 304, 200, 300, 400, 505].iter().map(|status| format!("https://httpbun.com/status/{status}")).collect();
-    let store = add_to_compressed_dict(&inputurls, None, None, None, false);
+    let store = input_url_store(&inputurls, None, None);
     let mut progress = cli::Progress::new(&console, false, None, "URL");
     let (errors, counter) = download_queue_processing(&store, &args, -1, &options, &mut progress, &console);
     assert_eq!(errors.len(), 5);
@@ -1832,7 +1826,7 @@ fn test_cli_crawler_crawl_delay() {
         let mut options = args_to_extractor(&Arguments::default());
         options.config.set("SLEEP_TIME", "0.2");
         options.config.set("USER_AGENTS", user_agents);
-        let store = UrlStore::new(false, None, false, true);
+        let store = UrlStore::default();
         store.add_urls(&["https://example.org/".to_owned()], &[], false);
         let (console, _, _) = quiet();
         let args = parse(&["--crawl", "https://example.org/", "--parallel", "1", "--list"]);

@@ -168,8 +168,7 @@ pub fn handle_link_list(linklist: &[String], params: &FeedParameters) -> Vec<Str
 }
 
 /// The links of a feed (Atom, RSS, JSON feed), the feed's own links left out.
-pub fn find_links(feed_string: &str, params: &FeedParameters) -> Vec<String> {
-    let _ = params;
+pub fn find_links(feed_string: &str) -> Vec<String> {
     if !is_potential_feed(feed_string) {
         if feed_string.starts_with('{') {
             let Ok(value) = serde_json::from_str::<serde_json::Value>(feed_string) else { return Vec::new() };
@@ -238,7 +237,7 @@ pub fn extract_links(feed_string: &str, params: &FeedParameters) -> Vec<String> 
     if feed_string.is_empty() {
         return Vec::new();
     }
-    let feed_links: Vec<String> = find_links(feed_string.trim(), params)
+    let feed_links: Vec<String> = find_links(feed_string.trim())
         .iter()
         .map(|link| {
             CHAR_REF.replace_with(link, |groups| {

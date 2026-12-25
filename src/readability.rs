@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 
 use crate::pattern::Pattern;
 use crate::tree::{Dom, Node};
-use crate::utils::{char_len, trim};
+use crate::utils::{char_len, trim, trimmed_len};
 
 static DOT_SPACE: LazyLock<Pattern> = LazyLock::new(|| Pattern::compiled(r"\.(?: |$)"));
 
@@ -45,10 +45,6 @@ const DIV_TO_P_PREFIXES: &[&str] =
 const FRAME_TAGS: &[&str] = &["body", "html"];
 const LIST_TAGS: &[&str] = &["ol", "ul"];
 
-fn text_length(dom: &Dom, elem: Node) -> usize {
-    char_len(&trim(&dom.text_content(elem)))
-}
-
 fn attribute_weight(attribute: &str) -> f64 {
     (if NEGATIVE.is_match(attribute) { -25.0 } else { 0.0 }) + (if POSITIVE.is_match(attribute) { 25.0 } else { 0.0 })
 }
@@ -62,13 +58,12 @@ fn class_weight(dom: &Dom, elem: Node) -> f64 {
 }
 
 fn link_density(dom: &Dom, elem: Node) -> f64 {
-    let total = text_length(dom, elem).max(1);
+    let total = trimmed_len(dom, elem).max(1);
     let links: usize =
-        dom.descendants(elem).into_iter().filter(|link| dom.is(*link, "a")).map(|link| text_length(dom, link)).sum();
+        dom.descendants(elem).into_iter().filter(|link| dom.is(*link, "a")).map(|link| trimmed_len(dom, link)).sum();
     links as f64 / total as f64
 }
 
-/// The candidates in the order they were first scored, with their scores.
 /// The scored candidates, in the order they were scored.
 #[derive(Default)]
 pub struct Candidates {
@@ -237,7 +232,7 @@ pub fn sanitize(dom: &mut Dom, node: Node, candidates: &Candidates) -> Node {
             .count() as isize;
         *counts.entry("input").or_default() -= hidden_inputs;
         let count = |tag: &str| counts.get(tag).copied().unwrap_or(0);
-        let content_length = text_length(dom, elem);
+        let content_length = trimmed_len(dom, elem);
         let density = link_density(dom, elem);
         let (p, img, li, input, embed) = (count("p"), count("img"), count("li"), count("input"), count("embed"));
         // Too many images, more items than paragraphs, more inputs than a third of the
@@ -255,7 +250,7 @@ pub fn sanitize(dom: &mut Dom, node: Node, candidates: &Candidates) -> Node {
             true
         } else if content_length == 0 {
             let nearest = |siblings: Vec<Node>| {
-                siblings.into_iter().map(|sibling| text_length(dom, sibling)).find(|length| *length > 0).unwrap_or(0)
+                siblings.into_iter().map(|sibling| trimmed_len(dom, sibling)).find(|length| *length > 0).unwrap_or(0)
             };
             nearest(dom.following_siblings(elem)) + nearest(dom.preceding_siblings(elem)) <= 1000
         } else {
@@ -268,10 +263,10 @@ pub fn sanitize(dom: &mut Dom, node: Node, candidates: &Candidates) -> Node {
     node
 }
 
-/// Readability's article from a copy of `tree`: the best candidate and its related siblings in a
-/// new `<div>`, or the page's body when no candidate scores.
-pub fn summary(dom: &mut Dom, tree: Node) -> Node {
-    let root = dom.deep_copy(tree);
+/// Readability's article: the best candidate and its related siblings in a new `<div>`, or the page's
+/// body when no candidate scores. The tree is used up: its chrome is removed and the article is taken
+/// out of it.
+pub fn summary(dom: &mut Dom, root: Node) -> Node {
     dom.set_tail(root, None);
     for elem in dom.iter_tags(root, &["script", "style", "fencedframe", "select"]) {
         if elem != root {

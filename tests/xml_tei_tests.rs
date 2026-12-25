@@ -117,7 +117,7 @@ fn one_term_per_category_and_tag() {
 fn cleaned_tags(text: &str) -> Vec<String> {
     let mut dom = Dom::new();
     let doc = xml(&mut dom, text);
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let div = find(&dom, cleaned, "div").unwrap();
     tags(&dom, div)
 }
@@ -125,7 +125,7 @@ fn cleaned_tags(text: &str) -> Vec<String> {
 fn cleaned_body(text: &str) -> String {
     let mut dom = Dom::new();
     let doc = xml(&mut dom, text);
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let body = find(&dom, cleaned, "body").unwrap();
     dom.to_xml(body)
 }
@@ -181,7 +181,7 @@ fn unwanted_siblings_of_div_removed() {
     let unchanged = "<TEI><text><body><div><p/><div/></div></body></text></TEI>";
     let mut dom = Dom::new();
     let doc = xml(&mut dom, unchanged);
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     assert_eq!(dom.to_xml(cleaned), unchanged);
     assert_eq!(cleaned_tags(&t("<div><div/><lb/>tail</div>")), ["div", "div", "div", "p"]);
 }
@@ -200,7 +200,7 @@ fn tail_on_p_like_elements_removed() {
       </div>
     </body></text></TEI>",
     );
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let paragraphs: Vec<(Option<String>, Option<String>)> = dom
         .iter_tags(cleaned, &["p"])
         .into_iter()
@@ -217,7 +217,7 @@ fn tail_on_p_like_elements_removed() {
     let below_div = |text: &str| {
         let mut dom = Dom::new();
         let doc = xml(&mut dom, text);
-        let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+        let cleaned = check_tei(&mut dom, doc);
         let div = find(&dom, cleaned, "div").unwrap();
         parts(&dom, dom.descendants(div))
     };
@@ -235,12 +235,12 @@ fn tail_on_p_like_elements_removed() {
     );
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<TEI><text><body><div><p/>tail</div></body></text></TEI>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let paragraph = find(&dom, cleaned, "p").unwrap();
     assert_eq!(parts(&dom, dom.iter(paragraph)), [part("p", Some("tail"), None)]);
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<TEI><text><body><div><p/>tail1<ab/>tail2<ab/>tail3</div></body></text></TEI>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let texts: Vec<&str> =
         dom.iter(cleaned).into_iter().filter_map(|elem| dom.text(elem)).filter(|t| !t.is_empty()).collect();
     assert_eq!(texts, ["tail1", "tail2", "tail3"]);
@@ -250,7 +250,7 @@ fn tail_on_p_like_elements_removed() {
 fn cleaned_parts(text: &str, below: Option<&str>) -> Vec<(String, Option<String>, Option<String>)> {
     let mut dom = Dom::new();
     let doc = xml(&mut dom, text);
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let start = match below {
         Some(tag) => find(&dom, cleaned, tag).unwrap(),
         None => cleaned,
@@ -262,7 +262,7 @@ fn cleaned_parts(text: &str, below: Option<&str>) -> Vec<(String, Option<String>
 fn head_with_children_converted_to_ab() {
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<text><head>heading</head><p>some text</p></text>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let found: Vec<(String, Option<String>)> = dom
         .iter(cleaned)
         .into_iter()
@@ -314,7 +314,7 @@ fn head_with_children_converted_to_ab() {
     let first_attrs = |text: &str| {
         let mut dom = Dom::new();
         let doc = xml(&mut dom, text);
-        let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+        let cleaned = check_tei(&mut dom, doc);
         attrs(&dom, dom.children(cleaned)[0])
     };
     assert_eq!(first_attrs("<text><head>heading</head><p>some text</p></text>"), pairs(&[("type", "header")]));
@@ -324,7 +324,7 @@ fn head_with_children_converted_to_ab() {
     );
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<TEI><teiheader/><text><body><head><p>text</p></head></body></text></TEI>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let ab = find(&dom, cleaned, "ab").unwrap();
     assert_eq!(dom.text(ab), Some("text"));
     assert_eq!(attrs(&dom, ab), pairs(&[("type", "header")]));
@@ -365,7 +365,7 @@ fn head_with_children_converted_to_ab() {
 fn p_and_ab(text: &str, blank_removed: bool, stripped_tails: bool) -> Vec<(String, Option<String>, Option<String>)> {
     let mut dom = Dom::new();
     let doc = xmlread::fromstring(&mut dom, text, blank_removed).unwrap();
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     dom.iter_tags(cleaned, &["p", "ab", "item"])
         .into_iter()
         .filter(|elem| dom.tag(*elem) != "item" || blank_removed)
@@ -380,26 +380,26 @@ fn p_and_ab(text: &str, blank_removed: bool, stripped_tails: bool) -> Vec<(Strin
 fn ab_with_p_parent_resolved() {
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<text><p><head>text1</head></p></text>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     assert!(find(&dom, cleaned, "ab").is_some());
     assert!(find(&dom, cleaned, "p").is_none());
 
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<body><p>text1<head>text2</head></p></body>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let ab = find(&dom, cleaned, "ab").unwrap();
     assert_eq!(dom.tag(dom.parent(ab).unwrap()), "body");
     assert_eq!(dom.text(ab), Some("text2"));
 
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<TEI><text><body><p><head>text1</head></p>text2</body></text></TEI>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     assert_eq!(dom.text(find(&dom, cleaned, "ab").unwrap()), Some("text1"));
     assert_eq!(dom.text(find(&dom, cleaned, "p").unwrap()), Some("text2"));
 
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<text><p><head rend='h3'>text</head></p></text>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let ab = dom.children(cleaned).iter().copied().find(|child| dom.is(*child, "ab")).unwrap();
     assert_eq!(attrs(&dom, ab), pairs(&[("type", "header"), ("rend", "h3")]));
 
@@ -416,18 +416,18 @@ fn ab_with_p_parent_resolved() {
 
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<TEI><text><body><p><head>text1</head>text2</p></body></text></TEI>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     assert_eq!(dom.text(find(&dom, cleaned, "p").unwrap()), Some("text2"));
 
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<TEI><text><body><p>text0<head>text1</head>text2</p></body></text></TEI>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     let ab = find(&dom, cleaned, "ab").unwrap();
     assert_eq!(dom.text(dom.next(ab).unwrap()), Some("text2"));
 
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<TEI><text><body><p>text0<list/><head>text1</head>text2</p>text3</body></text></TEI>");
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     assert!(dom.to_xml(cleaned).contains("text2"));
     let paragraph_list = dom
         .iter_tags(cleaned, &["list"])
@@ -502,7 +502,7 @@ fn ab_with_p_parent_resolved() {
     let children = |text: &str| {
         let mut dom = Dom::new();
         let doc = xml(&mut dom, text);
-        let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+        let cleaned = check_tei(&mut dom, doc);
         parts(&dom, dom.children(cleaned).to_vec())
     };
     assert_eq!(
@@ -524,7 +524,7 @@ fn ab_with_p_parent_resolved() {
         true,
     )
     .unwrap();
-    let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+    let cleaned = check_tei(&mut dom, doc);
     assert_eq!(
         parts(&dom, dom.iter(cleaned)),
         [
@@ -569,7 +569,7 @@ fn handling_of_text_content_in_div() {
     let first_p_text = |text: &str| {
         let mut dom = Dom::new();
         let doc = xml(&mut dom, text);
-        let cleaned = check_tei(&mut dom, doc, Some("fake_url"));
+        let cleaned = check_tei(&mut dom, doc);
         dom.text(find(&dom, cleaned, "p").unwrap()).map(str::to_owned)
     };
     assert_eq!(first_p_text("<TEI><text><body><div>text<head/></div></body></text></TEI>").as_deref(), Some("text"));
@@ -611,7 +611,7 @@ fn replace_element_text_renders_markdown() {
 fn no_markdown_marker_in_merged_item_content() {
     let mut dom = Dom::new();
     let doc = xml(&mut dom, "<TEI><text><body><div><list><item><foo>bar</foo></item></list></div></body></text></TEI>");
-    check_tei(&mut dom, doc, None);
+    check_tei(&mut dom, doc);
     assert!(dom.to_xml(doc).ends_with("<list><item>bar</item></list></div></body></text></TEI>"));
 }
 
